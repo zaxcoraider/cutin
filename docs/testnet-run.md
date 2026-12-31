@@ -58,7 +58,7 @@ The transaction succeeded but moved $0. The payer still had $500, and no fee, ca
 | pay $1,000                | 6.2 s  |
 | pay $5,000 with only $500 | 3.0 s  |
 
-The first one is slower because it also downloads Zama's public keys.
+The first one was slower, probably because it also downloads Zama's public keys. We did not measure that part separately.
 
 ## Every transaction
 
