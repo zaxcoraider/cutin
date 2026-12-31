@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { type Hex, encodeFunctionData, parseEventLogs, zeroHash } from 'viem';
 
 import { DomainError, companyId, isPretendCompany, normalizeDomain } from '../../shared/identity.js';
-import { type Done, cutIn, inGroups, newest, problemOf, pub, send } from './app/chain.js';
+import { type At, type Done, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import { Button, type Ready, Status, WalletPage, bnb, day, usd } from './app/ui.js';
@@ -68,18 +68,24 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
 
   useEffect(() => {
     let old = false;
-    const load = async () => {
+    const load = async (at: At) => {
       const [deposit, lifetime, most, active, count, handle] = await Promise.all([
-        pub.readContract({ ...cutIn, functionName: 'depositAmount' }),
-        pub.readContract({ ...cutIn, functionName: 'introductionLifetime' }),
-        pub.readContract({ ...cutIn, functionName: 'maxActivePerWallet' }),
-        pub.readContract({ ...cutIn, functionName: 'activeIntroductions', args: [address] }),
-        pub.readContract({ ...cutIn, functionName: 'introductionCount' }),
-        pub.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [address] }),
+        pub.readContract({ ...cutIn, functionName: 'depositAmount', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'introductionLifetime', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'maxActivePerWallet', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'activeIntroductions', args: [address], ...at }),
+        pub.readContract({ ...cutIn, functionName: 'introductionCount', ...at }),
+        pub.readContract({
+          address: TOKEN,
+          abi: tokenAbi,
+          functionName: 'confidentialBalanceOf',
+          args: [address],
+          ...at,
+        }),
       ]);
       const all = await inGroups(newest(count), async (id) => ({
         id,
-        info: await pub.readContract({ ...cutIn, functionName: 'introductionInfo', args: [id] }),
+        info: await pub.readContract({ ...cutIn, functionName: 'introductionInfo', args: [id], ...at }),
       }));
       if (old) return;
       setSettings({ deposit, days: Math.round(Number(lifetime) / 86_400), most, active });
@@ -90,7 +96,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
       );
       setBalance((b) => (b?.handle === handle ? b : { handle }));
     };
-    load().catch((error: unknown) => {
+    fresh(load).catch((error: unknown) => {
       if (!old) setProblem(problemOf(error));
     });
     return () => {
@@ -130,7 +136,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
   const openBalance = async () => {
     if (!balance) return;
     setDone('');
-    await run('Opening your balance.', 'about 10 seconds', async () => {
+    await run('Opening your balance.', 'about 30 seconds', async () => {
       const units = await open(wallet, balance.handle, TOKEN);
       setBalance({ handle: balance.handle, units });
     });

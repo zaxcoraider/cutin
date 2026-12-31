@@ -35,6 +35,24 @@ After a payment there is one button for everyone on the client's list, winners a
 - The page can warn about a low balance, but the contract cannot: a payment without enough money moves an encrypted zero.
 - Limits per visitor are kept in memory, so they only slow abuse down.
 
+## Measured on the real testnet, December 31, 2026
+
+One full run from one computer, on the demo copy of the contract, with two separate browsers. The introducer's page was refreshed right after its transaction was written down.
+
+| Step                                                   | Time |
+| ------------------------------------------------------ | ---- |
+| Encrypting the name in the browser, first time         | 11 s |
+| Saving it on the network                               | 4 s  |
+| Client proves a pretend company and joins              | 23 s |
+| Comparing the names                                    | 2 s  |
+| Paying: balance check, permission, encryption, payment | 19 s |
+| Paying everyone's claims                               | 8 s  |
+| Introducer opens the result, first time                | 31 s |
+
+The introducer got $400.00 and the client had $10,100.00 of $20,000 left after paying $10,000. None of the 559 requests from the introducer's browser held the company's name or the number made from it.
+
+Not tested yet: a real MetaMask, the firm's page with a real browser wallet, and the main contract.
+
 ## Try it without a real network
 
 ```bash

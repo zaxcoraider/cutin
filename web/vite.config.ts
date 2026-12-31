@@ -9,12 +9,14 @@ const headers = Object.fromEntries(
   hosting.headers[0].headers.map(({ key, value }) => [key, value.replace('; upgrade-insecure-requests', '')]),
 );
 
+const api = `http://127.0.0.1:${process.env.API_PORT ?? '8788'}`;
+
 export default defineConfig({
   appType: 'mpa', // unknown addresses give a 404 instead of the home page
   plugins: [react()],
   // /api goes to scripts/demo-local.ts: the server's own code on a simulated network.
-  server: { fs: { allow: ['..'] }, proxy: { '/api': 'http://127.0.0.1:8788' } },
-  preview: { headers, proxy: { '/api': 'http://127.0.0.1:8788' } },
+  server: { fs: { allow: ['..'] }, proxy: { '/api': api } },
+  preview: { headers, proxy: { '/api': api } },
   build: {
     assetsInlineLimit: 0, // the security policy allows files from our own site only, not data: links
     rolldownOptions: {

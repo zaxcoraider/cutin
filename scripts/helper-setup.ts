@@ -1,6 +1,6 @@
 // The wallet that gives new visitors test money (server/helper.ts).
 //   PART=status npx hardhat run scripts/helper-setup.ts --network bscTestnet
-//   PART=fund BNB=0.05 ...    tops it up to 0.05 test BNB and gives it test dollars for 100 visitors
+//   PART=fund BNB=0.05 ...    tops it up to 0.05 test BNB and gives it test dollars for 50 clients
 import { network } from 'hardhat';
 import { type Hex, formatEther, http, createWalletClient, getAddress, parseAbi, parseEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -14,7 +14,7 @@ import { secret } from './secret.js';
 
 const CUSDC = getAddress('0xbD875FBC6048461f703691793049Da082CeF9e78');
 const USDC = getAddress('0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC');
-const DOLLARS = BigInt(TEST_DOLLARS) * 100n * 1_000_000n;
+const DOLLARS = BigInt(TEST_DOLLARS) * 50n * 1_000_000n; // $1,000,000: the most that one mint may make
 const abi = parseAbi([
   'function mint(address to, uint256 amount)',
   'function balanceOf(address) view returns (uint256)',

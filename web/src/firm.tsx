@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type Hex, encodeFunctionData, zeroHash } from 'viem';
 
-import { MAX_LISTED, cutIn, inGroups, newest, problemOf, pub, send } from './app/chain.js';
+import { MAX_LISTED, type At, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, explorer, tokenAbi } from './app/config.js';
 import { Address, Button, type Ready, Status, WalletPage, bnb, day, usd } from './app/ui.js';
 import { open } from './app/zama.js';
@@ -16,15 +16,15 @@ function usePublic() {
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let old = false;
-    const load = async () => {
+    const load = async (at: At) => {
       const [firm, fee, cashback, deposit, lifetime, sealed, clients] = await Promise.all([
-        pub.readContract({ ...cutIn, functionName: 'firm' }),
-        pub.readContract({ ...cutIn, functionName: 'feeBps' }),
-        pub.readContract({ ...cutIn, functionName: 'cashbackBps' }),
-        pub.readContract({ ...cutIn, functionName: 'depositAmount' }),
-        pub.readContract({ ...cutIn, functionName: 'introductionLifetime' }),
-        pub.readContract({ ...cutIn, functionName: 'introductionCount' }),
-        pub.readContract({ ...cutIn, functionName: 'clientCount' }),
+        pub.readContract({ ...cutIn, functionName: 'firm', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'feeBps', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'cashbackBps', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'depositAmount', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'introductionLifetime', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'introductionCount', ...at }),
+        pub.readContract({ ...cutIn, functionName: 'clientCount', ...at }),
       ]);
       if (old) return;
       setSettings({ firm, fee, cashback, deposit, days: Math.round(Number(lifetime) / 86_400) });
@@ -34,18 +34,24 @@ function usePublic() {
             ...cutIn,
             functionName: 'introductionInfo',
             args: [id],
+            ...at,
           });
           return { key: `i${String(id)}`, at: expiresAt - lifetime, what: 'Sealed a name', wallet };
         }),
         inGroups(newest(clients), async (id): Promise<Row> => {
-          const [wallet, joinedAt] = await pub.readContract({ ...cutIn, functionName: 'clientInfo', args: [id] });
+          const [wallet, joinedAt] = await pub.readContract({
+            ...cutIn,
+            functionName: 'clientInfo',
+            args: [id],
+            ...at,
+          });
           return { key: `c${String(id)}`, at: joinedAt, what: 'Joined as a client', wallet };
         }),
       ]);
       setRows([...a, ...b].sort((x, y) => Number(y.at - x.at)).slice(0, MAX_LISTED));
       setProblem(false);
     };
-    load().catch(() => {
+    fresh(load).catch(() => {
       if (!old) setProblem(true);
     });
     return () => {
@@ -148,15 +154,18 @@ function Money({ wallet, work, version, refresh }: Ready) {
   const [done, setDone] = useState('');
   const { run, setProblem } = work;
   useEffect(() => {
-    Promise.all([
-      pub.readContract({ ...cutIn, functionName: 'unpaidFirm' }),
-      pub.readContract({
-        address: TOKEN,
-        abi: tokenAbi,
-        functionName: 'confidentialBalanceOf',
-        args: [wallet.address],
-      }),
-    ]).then(
+    fresh((at) =>
+      Promise.all([
+        pub.readContract({ ...cutIn, functionName: 'unpaidFirm', ...at }),
+        pub.readContract({
+          address: TOKEN,
+          abi: tokenAbi,
+          functionName: 'confidentialBalanceOf',
+          args: [wallet.address],
+          ...at,
+        }),
+      ]),
+    ).then(
       ([owed, balance]) => {
         setHandles({ owed, balance });
       },

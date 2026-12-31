@@ -4,7 +4,7 @@ import { type Hex, formatEther } from 'viem';
 
 import { ENOUGH_GAS, type HelpAnswer, type HelpError, type HelpKind } from '../../../shared/help.js';
 import { Page } from '../parts.js';
-import { AppError, type Done, forgetSending, problemOf, pub, resume, sendingOf } from './chain.js';
+import { AppError, type Done, arrived, forgetSending, fresh, problemOf, pub, resume, sendingOf } from './chain.js';
 import { SIMULATED, chain, explorer } from './config.js';
 import { load, save } from './store.js';
 import {
@@ -161,7 +161,9 @@ export async function askHelp(kind: HelpKind, wallet: Hex): Promise<string | und
       body: JSON.stringify({ wallet, kind }),
     });
     const answer = (await res.json()) as Partial<HelpAnswer> & { error?: HelpError };
-    return answer.error ? HELP[answer.error] : undefined;
+    if (answer.error) return HELP[answer.error];
+    if (answer.hash) await arrived(answer.hash as Hex);
+    return undefined;
   } catch {
     return HELP.TRY_AGAIN;
   }
@@ -247,7 +249,7 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
       },
       () => undefined,
     );
-    pub.getBalance({ address: wallet.address }).then(
+    fresh((at) => pub.getBalance({ address: wallet.address, ...at })).then(
       (b) => {
         if (!old) setBalance(b);
       },

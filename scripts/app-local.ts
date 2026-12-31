@@ -123,7 +123,7 @@ createServer((req, res) => {
       res.writeHead(500).end();
     }
   })();
-}).listen(8788, '127.0.0.1', () => {
+}).listen(Number(process.env.API_PORT ?? 8788), '127.0.0.1', () => {
   console.log(`VITE_SIMULATOR=1 VITE_CUTIN=${cutIn.address} VITE_TOKEN=${token.address}`);
 });
 await new Promise(() => undefined);

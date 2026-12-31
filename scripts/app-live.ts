@@ -43,7 +43,7 @@ createServer((req, res) => {
     );
     res.writeHead(a.status, { 'content-type': 'application/json' }).end(await a.text());
   })();
-}).listen(8788, '127.0.0.1', () => {
+}).listen(Number(process.env.API_PORT ?? 8788), '127.0.0.1', () => {
   console.log(`VITE_CUTIN=${contract}`);
 });
 await new Promise(() => undefined);

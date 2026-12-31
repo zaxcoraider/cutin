@@ -63,6 +63,28 @@ export function problemOf(error: unknown): AppError {
   return new AppError('NETWORK');
 }
 
+/** The block of this visitor's own newest transaction, and the next free number of each wallet. */
+let ownBlock = 0n;
+const nextNonce = new Map<Hex, number>();
+
+export type At = { blockNumber: bigint };
+/**
+ * Public nodes can be a second behind each other. All reads of one screen use one block that is not older than the
+ * visitor's own last transaction. A node that does not have it yet gives an error, and then we ask again.
+ */
+export async function fresh<T>(work: (at: At) => Promise<T>): Promise<T> {
+  for (const start = Date.now(); ;) {
+    try {
+      const newest = await pub.getBlockNumber({ cacheTime: 0 });
+      return await work({ blockNumber: newest > ownBlock ? newest : ownBlock });
+    } catch (error) {
+      const problem = problemOf(error);
+      if (problem.code !== 'NETWORK' || Date.now() - start > 8_000) throw problem;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  }
+}
+
 /** `note` stays in this browser. It can hold a company name. */
 export type Sending = { kind: string; nonce: number; hash?: Hex; raw?: Hex; note?: string };
 export type Done = { kind: string; note?: string; receipt: TransactionReceipt };
@@ -80,9 +102,17 @@ async function receiptOf(hash: Hex): Promise<TransactionReceipt> {
   throw new AppError('SLOW');
 }
 
+/** Our server sent something to this visitor: later reads must include it. */
+export async function arrived(hash: Hex) {
+  const { blockNumber } = await receiptOf(hash);
+  if (blockNumber > ownBlock) ownBlock = blockNumber;
+}
+
 async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
   const receipt = await receiptOf(sending.hash);
   forgetSending(address);
+  if (receipt.blockNumber > ownBlock) ownBlock = receipt.blockNumber;
+  nextNonce.set(address, Math.max(nextNonce.get(address) ?? 0, sending.nonce + 1));
   if (receipt.status !== 'success') throw new AppError('FAILED');
   return { kind: sending.kind, note: sending.note, receipt };
 }
@@ -105,12 +135,13 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
     try {
       if ((await chainOf(wallet)) !== chain.id) throw new AppError('WRONG_NETWORK');
       // Asking first shows a refusal before the wallet opens, and costs nothing.
-      const [gas, nonce, gasPrice, balance] = await Promise.all([
-        pub.estimateGas({ account: address, ...call }),
+      const [gas, counted, gasPrice, balance] = await Promise.all([
+        fresh((at) => pub.estimateGas({ account: address, ...call, ...at })),
         pub.getTransactionCount({ address, blockTag: 'pending' }),
         pub.getGasPrice(),
         pub.getBalance({ address }),
       ]);
+      const nonce = Math.max(counted, nextNonce.get(address) ?? 0);
       const limit = (gas * 125n) / 100n;
       if (balance < limit * gasPrice + (call.value ?? 0n)) throw new AppError('NO_GAS');
       const sending: Sending = { kind, nonce, note };
@@ -166,9 +197,9 @@ export const resume = (address: Hex): Promise<Done | undefined> =>
   });
 
 /** The client number of a wallet, or undefined. */
-export async function clientOf(address: Hex): Promise<bigint | undefined> {
+export async function clientOf(address: Hex, at: At): Promise<bigint | undefined> {
   try {
-    return await pub.readContract({ ...cutIn, functionName: 'clientOf', args: [address] });
+    return await pub.readContract({ ...cutIn, functionName: 'clientOf', args: [address], ...at });
   } catch (error) {
     if (problemOf(error).detail === 'UnknownClient') return undefined;
     throw problemOf(error);

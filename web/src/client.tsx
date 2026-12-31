@@ -3,7 +3,7 @@ import { type Hex, encodeFunctionData, isAddress, zeroHash } from 'viem';
 
 import { TEST_DOLLARS } from '../../shared/help.js';
 import { DomainError, normalizeDomain } from '../../shared/identity.js';
-import { clientOf, cutIn, inGroups, newest, problemOf, pub, send } from './app/chain.js';
+import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import { Address, Button, type Ready, Status, WalletPage, askHelp, usd } from './app/ui.js';
@@ -31,29 +31,29 @@ type Due = { next?: string };
 const dueKey = (id: bigint) => `due:${CUTIN}:${String(id)}`;
 const offeredKey = (address: Hex) => `offered:${address.toLowerCase()}`;
 
-async function readState(address: Hex): Promise<State> {
+async function readState(address: Hex, at: At): Promise<State> {
   const [id, balance, feeBps, cashbackBps] = await Promise.all([
-    clientOf(address),
-    pub.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [address] }),
-    pub.readContract({ ...cutIn, functionName: 'feeBps' }),
-    pub.readContract({ ...cutIn, functionName: 'cashbackBps' }),
+    clientOf(address, at),
+    pub.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [address], ...at }),
+    pub.readContract({ ...cutIn, functionName: 'feeBps', ...at }),
+    pub.readContract({ ...cutIn, functionName: 'cashbackBps', ...at }),
   ]);
   const base = { balance, feeBps, cashbackBps, offers: [], offered: [] };
   if (id === undefined) {
-    const count = await pub.readContract({ ...cutIn, functionName: 'clientCount' });
+    const count = await pub.readContract({ ...cutIn, functionName: 'clientCount', ...at });
     const asked = await inGroups(newest(count), async (client) => ({
       client,
-      isOffered: await pub.readContract({ ...cutIn, functionName: 'linkOffered', args: [address, client] }),
+      isOffered: await pub.readContract({ ...cutIn, functionName: 'linkOffered', args: [address, client], ...at }),
     }));
     const offers = asked.filter((a) => a.isOffered).map((a) => a.client);
     return { ...base, offers, start: 0n, upTo: 0n, checked: 0n, cashback: zeroHash };
   }
   const [[main, , start, upTo, checked], cashback, stillOffered] = await Promise.all([
-    pub.readContract({ ...cutIn, functionName: 'clientInfo', args: [id] }),
-    pub.readContract({ ...cutIn, functionName: 'unpaidCashbackOf', args: [id] }),
+    pub.readContract({ ...cutIn, functionName: 'clientInfo', args: [id], ...at }),
+    pub.readContract({ ...cutIn, functionName: 'unpaidCashbackOf', args: [id], ...at }),
     Promise.all(
       (load<Hex[]>(offeredKey(address)) ?? []).map(async (wallet) =>
-        (await pub.readContract({ ...cutIn, functionName: 'linkOffered', args: [wallet, id] })) ? [wallet] : [],
+        (await pub.readContract({ ...cutIn, functionName: 'linkOffered', args: [wallet, id], ...at })) ? [wallet] : [],
       ),
     ),
   ]);
@@ -85,7 +85,7 @@ function ClientSteps(ready: Ready) {
   }, [wallet]);
   useEffect(() => {
     let old = false;
-    readState(address).then(
+    fresh((at) => readState(address, at)).then(
       (s) => {
         if (!old) setState(s);
       },
@@ -421,12 +421,15 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
           setProblem(`You have ${usd(have)}, so you can't pay ${usd(units)}. Nothing was sent.`);
           return;
         }
-        const isAllowed = await pub.readContract({
-          address: TOKEN,
-          abi: tokenAbi,
-          functionName: 'isOperator',
-          args: [address, CUTIN],
-        });
+        const isAllowed = await fresh((at) =>
+          pub.readContract({
+            address: TOKEN,
+            abi: tokenAbi,
+            functionName: 'isOperator',
+            args: [address, CUTIN],
+            ...at,
+          }),
+        );
         if (!isAllowed) {
           say(
             wallet.kind === 'test'
