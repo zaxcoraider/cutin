@@ -26,6 +26,8 @@ void describe('CutIn: costs', () => {
     }
     await measure('join', await t.join(CLIENT, 'acme.com'));
     await measure('linkWallet', await t.cutIn.write.linkWallet([t.address(CLIENT2)], t.as(CLIENT)));
+    await measure('cancelLink', await t.cutIn.write.cancelLink([t.address(CLIENT2)], t.as(CLIENT)));
+    await t.cutIn.write.linkWallet([t.address(CLIENT2)], t.as(CLIENT));
     await measure('acceptLink', await t.cutIn.write.acceptLink([0n], t.as(CLIENT2)));
     for (const n of [5n, 10n, 25n]) {
       const snapshot = await t.networkHelpers.takeSnapshot();
@@ -37,15 +39,14 @@ void describe('CutIn: costs', () => {
     await measure('pay (later)', await t.pay(CLIENT, 10_000n * USD));
     await measure('claim', await t.cutIn.write.claim([0n, 3n]));
     await measure('claimBatch(8)', await t.cutIn.write.claimBatch([0n, 8n, 8n]));
-    await measure('claimBatch(10)', await t.cutIn.write.claimBatch([0n, 0n, 10n]));
     await measure('claimCashback', await t.cutIn.write.claimCashback([0n]));
     await measure('firmWithdraw', await t.cutIn.write.firmWithdraw(t.as(FIRM)));
     await t.networkHelpers.time.increase(Number(LIFETIME) + 1);
+    await measure('advanceFirstLive(25)', await t.cutIn.write.advanceFirstLive([25n]));
     await measure('refundDeposit', await t.cutIn.write.refundDeposit([0n], t.as(1)));
     console.table(rows);
 
     assert.ok(rows['pay (first)'].depth < 4_000_000 && rows['pay (later)'].depth < 4_000_000);
     for (const [name, r] of Object.entries(rows)) assert.ok(r.HCU < MAX_HCU && r.depth < MAX_DEPTH, name);
-    await assert.rejects(t.cutIn.write.claimBatch([0n, 0n, 12n])); // over the depth limit: fails cleanly
   });
 });

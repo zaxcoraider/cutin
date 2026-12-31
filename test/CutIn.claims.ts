@@ -130,6 +130,30 @@ void describe('CutIn: claims', () => {
     assert.deepEqual(await Promise.all([1, 2, 3, 4].map((i) => t.balance(i))), [400n * USD, 0n, 0n, 0n]);
   });
 
+  void it('limits: check stops at 25 and claimBatch at 8, whatever the caller asks for', async () => {
+    const t = await setup();
+    const huge = 2n ** 256n - 1n;
+    for (let i = 0; i < 27; i++) await t.introduce(i === 8 ? 2 : 1, i === 8 ? 'acme.com' : `company${i}.com`);
+    await t.join(CLIENT, 'acme.com');
+    const checked = async () => (await t.cutIn.read.clientInfo([0n]))[4];
+    await t.cutIn.write.check([0n, 26n]);
+    assert.equal(await checked(), 25n);
+    await t.cutIn.write.check([0n, huge]);
+    assert.equal(await checked(), 27n);
+    await t.fund(CLIENT);
+    await t.pay(CLIENT, 10_000n * USD);
+
+    const paidOut = async (from: bigint, max: bigint) =>
+      (await t.events(await t.cutIn.write.claimBatch([0n, from, max]))).map(
+        (e) => (e.args as { introduction: bigint }).introduction,
+      );
+    assert.deepEqual(await paidOut(0n, 8n), [0n, 1n, 2n, 3n, 4n, 5n, 6n, 7n]);
+    assert.deepEqual(await paidOut(0n, 9n), [0n, 1n, 2n, 3n, 4n, 5n, 6n, 7n]);
+    assert.equal(await t.balance(2), 0n); // the winner is number 8, just outside
+    assert.equal((await paidOut(8n, huge)).length, 8);
+    assert.equal(await t.balance(2), 400n * USD);
+  });
+
   void it('two clients stay separate, even with the same winner', async () => {
     const t = await setup();
     await t.introduce(1, 'acme.com');

@@ -2,7 +2,7 @@
 // cleartext, and the identity server is played by one of Hardhat's public test wallets.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { network } from 'hardhat';
-import { type Hex, parseEther, parseEventLogs, toHex, zeroHash } from 'viem';
+import { type Hex, parseAbiItem, parseEther, parseEventLogs, toHex, zeroHash } from 'viem';
 
 export const FEE_BPS = 400n;
 export const CASHBACK_BPS = 100n;
@@ -135,6 +135,14 @@ export async function setup(options: { maxActive?: bigint; feeBps?: bigint; cash
 
   const events = async (hash: Hex) =>
     parseEventLogs({ abi: cutIn.abi, logs: (await pub.getTransactionReceipt({ hash })).logs });
+  /** Every access grant CutIn made in one transaction. */
+  const grants = async (hash: Hex) =>
+    parseEventLogs({
+      abi: [parseAbiItem('event Allowed(address indexed caller, address indexed account, bytes32 handle)')],
+      logs: (await pub.getTransactionReceipt({ hash })).logs,
+    })
+      .map((l) => l.args)
+      .filter((a) => a.caller.toLowerCase() === cutIn.address.toLowerCase());
   const cost = async (hash: Hex) => {
     const { globalHCU, maxHCUDepth } = await fhevm.computeTransactionHCU(hash);
     return { hcu: globalHCU, depth: maxHCUDepth, gas: Number((await pub.getTransactionReceipt({ hash })).gasUsed) };
@@ -159,7 +167,7 @@ export async function setup(options: { maxActive?: bigint; feeBps?: bigint; cash
   };
 
   return {
-    ...{ trace, connection, fhevm, viem, networkHelpers, wallets, pub, usdc, token, cutIn, address, as, now },
+    ...{ grants, trace, connection, fhevm, viem, networkHelpers, wallets, pub, usdc, token, cutIn, address, as, now },
     ...{ sealId, introduce, identity, join, fund, approve, pay, read64, readBool, balance, escrow, events, cost },
   };
 }

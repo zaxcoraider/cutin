@@ -13,7 +13,7 @@ import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 ///         through this contract, the first introducer to have named it earns a fee.
 /// @dev    Chain: BNB Smart Chain testnet (97). Not audited. Test money only.
 ///
-///         Rule for every line below: code never branches or reverts on an encrypted value. Every `require` reads
+///         Rule for every line below: code never branches or reverts on an encrypted value. Every revert depends on
 ///         public data only, so neither a failure nor a success says anything about a secret.
 contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     struct Introduction {
@@ -26,8 +26,11 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     struct Client {
         address wallet; // the wallet that joined; receives the cashback
         uint64 joinedAt;
-        uint256 upTo; // only introductions with an index below this were sealed before the client joined
-        uint256 checked; // introductions compared so far
+        // Introductions `start` to `upTo - 1` count for this client: those before had expired when it joined, those
+        // after were sealed too late. `checked` is the next one to compare.
+        uint256 start;
+        uint256 upTo;
+        uint256 checked;
         euint128 companyId; // readable by nobody
         ebool noWinner; // true until an introduction matches; readable by nobody
         euint64 unpaidFee; // readable by nobody
@@ -35,6 +38,10 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     }
 
     uint256 private constant BPS = 10_000;
+    /// @notice Most introductions one `check` call compares. A larger `max` is lowered, not refused.
+    uint256 public constant MAX_CHECKS = 25;
+    /// @notice Most introductions one `claimBatch` call pays. More would pass Zama's depth limit.
+    uint256 public constant MAX_CLAIMS = 8;
     bytes32 private constant JOIN_TYPEHASH =
         keccak256("Join(address client,bytes32 encryptedId,bytes32 companyTag,uint256 expiry)");
 
@@ -50,8 +57,11 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     Introduction[] private _introductions;
     Client[] private _clients;
     euint64 private _unpaidFirm; // readable by `firm`
+    /// @notice Every introduction before this one has expired. New clients start here.
+    uint256 public firstLive;
 
-    /// @dev client => introduction => "this one won"; readable by the introduction's owner
+    /// @dev client => introduction => "this one won"; readable by nobody. If owners could read it, anyone could seal
+    ///      guesses and learn which company a new client wallet belongs to, without a payment.
     mapping(uint256 => mapping(uint256 => ebool)) private _won;
     /// @dev wallet => client number + 1 (0 means not a client)
     mapping(address => uint256) private _clientOf;
@@ -61,9 +71,11 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     mapping(address => uint256) public activeIntroductions;
 
     event Introduced(uint256 indexed introduction, address indexed owner, uint64 expiresAt);
-    event Joined(uint256 indexed client, address indexed wallet, uint256 upTo);
+    event Joined(uint256 indexed client, address indexed wallet, uint256 start, uint256 upTo);
+    event FirstLiveAdvanced(uint256 firstLive);
     event Checked(uint256 indexed client, uint256 checked, uint256 upTo);
     event LinkOffered(uint256 indexed client, address indexed wallet);
+    event LinkCancelled(uint256 indexed client, address indexed wallet);
     event Linked(uint256 indexed client, address indexed wallet);
     /// @dev `amount` is what really moved; an encrypted zero if the payer's balance was too low.
     event Paid(uint256 indexed client, address indexed payer, euint64 amount);
@@ -181,12 +193,14 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         Client storage c = _clients.push();
         c.wallet = msg.sender;
         c.joinedAt = uint64(block.timestamp);
+        c.start = firstLive;
+        c.checked = firstLive;
         c.upTo = _introductions.length;
         c.companyId = _importId(encId, proof);
         c.noWinner = FHE.allowThis(FHE.asEbool(true));
         c.unpaidFee = FHE.allowThis(FHE.asEuint64(0));
         c.unpaidCashback = FHE.allow(FHE.allowThis(FHE.asEuint64(0)), msg.sender);
-        emit Joined(client, msg.sender, c.upTo);
+        emit Joined(client, msg.sender, c.start, c.upTo);
     }
 
     /// @notice Step 1 of 2: the client's main wallet offers to add another wallet.
@@ -196,6 +210,15 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         if (_clientOf[wallet] != 0) revert AlreadyClient();
         linkOffered[wallet][client] = true;
         emit LinkOffered(client, wallet);
+    }
+
+    /// @notice Take back an offer that has not been accepted yet. An accepted link stays.
+    function cancelLink(address wallet) external {
+        uint256 client = _callerClient();
+        if (_clients[client].wallet != msg.sender) revert NotClientWallet();
+        if (!linkOffered[wallet][client]) revert NoLinkOffer();
+        delete linkOffered[wallet][client];
+        emit LinkCancelled(client, wallet);
     }
 
     /// @notice Step 2 of 2: the other wallet agrees. Its payments then count for that client.
@@ -233,9 +256,22 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
 
     // ------------------------------------------------------------------ anyone
 
-    /// @notice Compare the client with its next `max` introductions. Repeat until done; about 25 per call.
+    /// @notice Move `firstLive` past up to `max` expired introductions, so new clients need not check them.
+    /// @dev    The lifetime is fixed, so expiry times never decrease along the list: the first live introduction
+    ///         ends the walk and none behind it can have expired.
+    function advanceFirstLive(uint256 max) external {
+        uint256 i = firstLive;
+        uint256 left = _introductions.length - i;
+        uint256 end = i + (max < left ? max : left);
+        while (i < end && _introductions[i].expiresAt < block.timestamp) i++;
+        firstLive = i;
+        emit FirstLiveAdvanced(i);
+    }
+
+    /// @notice Compare the client with its next `max` introductions (at most MAX_CHECKS). Repeat until done.
     /// @dev    Expired introductions (public) skip the comparison and are stored as an encrypted "no".
     function check(uint256 client, uint256 max) external {
+        if (max > MAX_CHECKS) max = MAX_CHECKS;
         Client storage c = _client(client);
         uint256 i = c.checked;
         uint256 left = c.upTo - i;
@@ -251,7 +287,7 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
                 hit = FHE.and(FHE.eq(intro.companyId, c.companyId), noWinner);
                 noWinner = FHE.and(noWinner, FHE.not(hit));
             }
-            _won[client][i] = FHE.allow(FHE.allowThis(hit), intro.owner);
+            _won[client][i] = FHE.allowThis(hit);
         }
         c.noWinner = FHE.allowThis(noWinner);
         c.checked = end;
@@ -262,16 +298,18 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     ///         Non-winners receive an encrypted zero, with the same steps and events as a winner.
     function claim(uint256 client, uint256 introduction) external nonReentrant {
         Client storage c = _client(client);
-        if (introduction >= c.checked) revert NotChecked();
+        if (introduction < c.start || introduction >= c.checked) revert NotChecked();
         _claim(c, client, introduction);
     }
 
-    /// @notice Pay out up to `max` introductions in a row, starting at `from`, winners and losers together.
+    /// @notice Pay out up to `max` introductions in a row, starting at `from`, winners and losers together
+    ///         (at most MAX_CLAIMS).
     /// @dev    Takes a range, not a list, so the caller does not reveal a choice.
     function claimBatch(uint256 client, uint256 from, uint256 max) external nonReentrant {
+        if (max > MAX_CLAIMS) max = MAX_CLAIMS;
         Client storage c = _client(client);
         uint256 checked = c.checked;
-        if (from >= checked) revert NotChecked();
+        if (from < c.start || from >= checked) revert NotChecked();
         uint256 left = checked - from;
         uint256 end = from + (max < left ? max : left);
         for (uint256 i = from; i < end; i++) _claim(c, client, i);
@@ -316,9 +354,9 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
 
     function clientInfo(
         uint256 client
-    ) external view returns (address wallet, uint64 joinedAt, uint256 upTo, uint256 checked) {
+    ) external view returns (address wallet, uint64 joinedAt, uint256 start, uint256 upTo, uint256 checked) {
         Client storage c = _client(client);
-        return (c.wallet, c.joinedAt, c.upTo, c.checked);
+        return (c.wallet, c.joinedAt, c.start, c.upTo, c.checked);
     }
 
     /// @notice The client a wallet belongs to. Reverts if none.
@@ -326,11 +364,6 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         uint256 n = _clientOf[wallet];
         if (n == 0) revert UnknownClient();
         return n - 1;
-    }
-
-    /// @notice Encrypted "did this introduction win?". Only its owner can decrypt it.
-    function wonOf(uint256 client, uint256 introduction) external view returns (ebool) {
-        return _won[client][introduction];
     }
 
     /// @notice Encrypted. Only the client's main wallet can decrypt it.

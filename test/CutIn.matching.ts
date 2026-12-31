@@ -16,10 +16,6 @@ void describe('CutIn: matching, expiry and money split', () => {
     await t.cutIn.write.claimBatch([0n, 0n, 8n]);
 
     assert.deepEqual([await t.balance(1), await t.balance(2), await t.balance(3)], [0n, 400n * USD, 0n]);
-    const won = await Promise.all(
-      [1, 2, 3].map(async (i) => t.readBool(await t.cutIn.read.wonOf([0n, BigInt(i - 1)]), i)),
-    );
-    assert.deepEqual(won, [false, true, false]);
     await t.cutIn.write.claimCashback([0n]);
     await t.cutIn.write.firmWithdraw(t.as(FIRM));
     assert.equal(await t.balance(CLIENT), (100_000n - 10_000n + 100n) * USD);
@@ -102,6 +98,25 @@ void describe('CutIn: matching, expiry and money split', () => {
     assert.equal(await t.balance(1), 400n * USD);
     assert.equal(await t.balance(CLIENT), 100n * USD); // cashback goes to the main wallet
     assert.equal(await t.balance(CLIENT2), 90_000n * USD);
+  });
+
+  void it('4b. the main wallet can cancel a link offer until it is accepted', async () => {
+    const t = await setup();
+    const refuse = (p: Promise<`0x${string}`>, error: string) =>
+      t.viem.assertions.revertWithCustomError(p, t.cutIn, error as never);
+    await t.join(CLIENT, 'acme.com');
+    const wallet = t.address(CLIENT2);
+    await refuse(t.cutIn.write.cancelLink([wallet], t.as(CLIENT)), 'NoLinkOffer');
+    await t.cutIn.write.linkWallet([wallet], t.as(CLIENT));
+    await refuse(t.cutIn.write.cancelLink([wallet], t.as(STRANGER)), 'UnknownClient');
+    await t.cutIn.write.cancelLink([wallet], t.as(CLIENT));
+    await refuse(t.cutIn.write.acceptLink([0n], t.as(CLIENT2)), 'NoLinkOffer');
+
+    await t.cutIn.write.linkWallet([wallet], t.as(CLIENT)); // a new offer works again
+    await t.cutIn.write.acceptLink([0n], t.as(CLIENT2));
+    await refuse(t.cutIn.write.cancelLink([wallet], t.as(CLIENT)), 'NoLinkOffer'); // too late
+    await refuse(t.cutIn.write.cancelLink([wallet], t.as(CLIENT2)), 'NotClientWallet');
+    assert.equal(await t.cutIn.read.clientOf([wallet]), 0n);
   });
 
   void it('5. with no matching introduction the firm receives everything', async () => {

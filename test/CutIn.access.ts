@@ -98,14 +98,37 @@ void describe('CutIn: identity, access and failed payments', () => {
       assert.equal(await read(reader), expected);
       for (const i of everyone) if (i !== reader) await assert.rejects(read(i), /not (authorized|allowed)|allow/i);
     };
-    const won = await t.cutIn.read.wonOf([0n, 0n]);
-    await onlyReader(1, (i) => t.readBool(won, i), true);
     await onlyReader(1, (i) => t.read64(amountOf(claimed), i), 400n * USD);
     await onlyReader(CLIENT2, (i) => t.read64(amountOf(payment), i), 10_000n * USD);
     const cashback = await t.cutIn.read.unpaidCashbackOf([0n]);
     await onlyReader(CLIENT, (i) => t.read64(cashback, i), 100n * USD);
     const firm = await t.cutIn.read.unpaidFirm();
     await onlyReader(FIRM, (i) => t.read64(firm, i), 9_500n * USD);
+  });
+
+  void it('9b. no introducer can learn from check() whether a guess matched', async () => {
+    const t = await setup();
+    await t.introduce(1, 'acme.com'); // a correct guess
+    await t.introduce(1, 'other.com'); // a wrong guess
+    await t.join(CLIENT, 'acme.com');
+    const hash = await t.cutIn.write.check([0n, 25n]);
+    const grants = await t.grants(hash);
+    assert.ok(grants.length >= 3); // two results and the "no winner yet" flag
+    const results = [];
+    for (const { account, handle } of grants) {
+      assert.equal(account, getAddress(t.cutIn.address)); // only the contract itself gets access
+      results.push(await t.fhevm.cleartextDb.readBool({ ebool: handle }));
+      for (const i of [FIRM, 1, SERVER, CLIENT, STRANGER])
+        await assert.rejects(t.readBool(handle, i), /not (authorized|allowed)|allow/i);
+    }
+    assert.ok(results.includes(true)); // the matching result really was among the values tried
+    assert.ok(!t.cutIn.abi.some((f) => 'name' in f && /won/i.test(f.name)));
+
+    // Claiming before any payment tells the guesser nothing either: both pay an encrypted zero.
+    for (const i of [0n, 1n]) {
+      const [claimed] = await t.events(await t.cutIn.write.claim([0n, i], t.as(1)));
+      assert.equal(await t.read64((claimed.args as unknown as { amount: Hex }).amount, 1), 0n);
+    }
   });
 
   void it('every access grant CutIn ever makes is on the expected list', async () => {
@@ -118,8 +141,6 @@ void describe('CutIn: identity, access and failed payments', () => {
     const expected = new Set<string>();
     const add = (handle: Hex, i: number) => expected.add(`${handle} ${getAddress(t.address(i))}`);
     const snapshot = async () => {
-      add(await t.cutIn.read.wonOf([0n, 0n]), 1);
-      add(await t.cutIn.read.wonOf([0n, 1n]), 2);
       add(await t.cutIn.read.unpaidCashbackOf([0n]), CLIENT);
       add(await t.cutIn.read.unpaidFirm(), FIRM);
     };
@@ -140,7 +161,7 @@ void describe('CutIn: identity, access and failed payments', () => {
       fromBlock: 0n,
     });
     const toOthers = logs.filter((l) => l.args.account !== getAddress(t.cutIn.address));
-    assert.ok(logs.length > 20 && toOthers.length >= 8);
+    assert.ok(logs.length > 20 && toOthers.length >= 6);
     for (const l of toOthers)
       assert.ok(
         expected.has(`${String(l.args.handle)} ${String(l.args.account)}`),
