@@ -506,8 +506,9 @@ async function expiry() {
   const info = await cutIn.read.clientInfo([2n]);
   check('the new client starts at', info[2] === 27n, info[2]);
   check('introductions it must check', info[3] - info[2] === 1n, info[3] - info[2]);
-  await call('check for the late client', DEPLOYER, onCutIn('check', [2n, 25n]));
-  const after = await cutIn.read.clientInfo([2n]);
+  const checked = await call('check for the late client', DEPLOYER, onCutIn('check', [2n, 25n]));
+  // Read at the block of the transaction: a public RPC can answer from a node that is slightly behind.
+  const after = await cutIn.read.clientInfo([2n], { blockNumber: checked.blockNumber });
   check('ready to pay (all checked)', after[4] === after[3], `${after[4]} of ${after[3]}`);
   let refused = '';
   try {

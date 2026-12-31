@@ -480,6 +480,38 @@
       "gas": "490839",
       "costWei": "49083900000000",
       "seconds": 2.423
+    },
+    {
+      "step": "advanceFirstLive",
+      "by": "deployer",
+      "hash": "0x29000db17bcefb48b4a73e607ba47b07dc939bba1f31465bfd2f9255cfbe0d07",
+      "gas": "113845",
+      "costWei": "11384500000000",
+      "seconds": 2.146
+    },
+    {
+      "step": "Ana seals a fresh name",
+      "by": "Ana",
+      "hash": "0x7e0f1541af54964be04b64806e77b96f53c60601fd141dd7f24cb42876f1807d",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.07
+    },
+    {
+      "step": "late client joins",
+      "by": "client (after one hour)",
+      "hash": "0xb690f604deb6fb0c07a759650804c6f34ad6c00389c60ca0fc8738d403bf9042",
+      "gas": "633490",
+      "costWei": "63349000000000",
+      "seconds": 1.732
+    },
+    {
+      "step": "check for the late client",
+      "by": "deployer",
+      "hash": "0x857b15d32b0a33c96934f26c52d5842af6d42d53d55ce3ad7be9763283143998",
+      "gas": "238459",
+      "costWei": "23845900000000",
+      "seconds": 1.65
     }
   ],
   "values": [
@@ -616,7 +648,9 @@
     3.234,
     3.592,
     3.546,
-    20.239
+    20.239,
+    11.532,
+    2.912
   ],
   "cutIn": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
   "deployHash": "0x4a970831ce04f9d1f680f82e4c2aa8194d1e1df555d7e6b282294a87a79ba9bc",
