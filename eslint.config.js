@@ -11,6 +11,8 @@ const typescriptFiles = [
   'tasks/**/*.ts',
   'test/**/*.ts',
   'test-support/**/*.ts',
+  'web/src/**/*.{ts,tsx}',
+  'web/vite.config.ts',
 ];
 
 export default [
