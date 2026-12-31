@@ -7,7 +7,7 @@ import { createDemoServer } from '../server/demo.js';
 import { countKits } from '../server/demo-kits.js';
 import { memoryLimiter } from '../server/limits.js';
 import { USD } from '../test-support/cutin.js';
-import { askDemo, setupDemo, visit } from '../test-support/demo.js';
+import { askDemo, readyFor, setupDemo, visit } from '../test-support/demo.js';
 
 const EXPECTED = { ana: 400, ben: 0, client: 100, firm: 9_500 };
 
@@ -37,7 +37,7 @@ void describe('live demo', () => {
   void it('pays when more than eight sealed names lie between Ana and Ben, and compares more than 25', async () => {
     const s = await setupDemo(1);
     const { run } = await askDemo(s.demo, 'start', { company: 'harbor-studio' });
-    const { prepared } = await askDemo(s.demo, 'prepare', { run, part: 'seal' });
+    const prepared = await readyFor(s.demo, 'seal', run);
     // Ben's seal arrives late, after 27 others.
     let held: (() => Promise<unknown>) | undefined;
     const ben = s.wallets(0, 'ben').address.toLowerCase();
@@ -63,10 +63,9 @@ void describe('live demo', () => {
     let current = (await sealing).run;
     let compared;
     let labels: string[] = [];
-    for (const step of ['join', 'pay', 'claim']) {
-      const ready =
-        step === 'claim' ? { prepared: undefined } : await askDemo(s.demo, 'prepare', { run: current, part: step });
-      const a = await askDemo(s.demo, 'step', { run: current, step, prepared: ready.prepared });
+    for (const step of ['join', 'pay', 'claim'] as const) {
+      const prepared = await readyFor(s.demo, step, current);
+      const a = await askDemo(s.demo, 'step', { run: current, step, prepared });
       assert.equal(a.error, undefined, step);
       current = a.run;
       compared = a.compared;
@@ -81,9 +80,8 @@ void describe('live demo', () => {
   void it('pays once, however often a step is asked for', async () => {
     const s = await setupDemo(1);
     let run = (await askDemo(s.demo, 'start', { company: 'harbor-studio' })).run;
-    for (const step of ['seal', 'join', 'pay', 'claim']) {
-      const { prepared } =
-        step === 'claim' ? { prepared: undefined } : await askDemo(s.demo, 'prepare', { run, part: step });
+    for (const step of ['seal', 'join', 'pay', 'claim'] as const) {
+      const prepared = await readyFor(s.demo, step, run);
       const body = { run, step, prepared };
       // Twice at once, then once more, as an impatient visitor or a lost answer would.
       const answers = [...(await Promise.all([1, 2].map(() => askDemo(s.demo, 'step', body))))];
@@ -123,7 +121,7 @@ void describe('live demo', () => {
       broadcast: () => Promise.reject(new Error('down')),
     });
     const { run } = await askDemo(s.demo, 'start', { company: 'harbor-studio' });
-    const { prepared } = await askDemo(s.demo, 'prepare', { run, part: 'seal' });
+    const prepared = await readyFor(s.demo, 'seal', run);
     const first = await askDemo(stuck, 'step', { run, step: 'seal', prepared });
     assert.deepEqual([first.error, first.status], ['SLOW', 504]);
     assert.equal((await askDemo(s.demo, 'step', { run, step: 'seal', prepared })).error, undefined);
@@ -134,9 +132,9 @@ void describe('live demo', () => {
     // Two copies of the server cannot see what the other handed out.
     const other = createDemoServer(s.config);
     const [a, b] = await Promise.all([s.demo, other].map((d) => askDemo(d, 'start', { company: 'harbor-studio' })));
-    const ready = await Promise.all([a, b].map((x) => askDemo(s.demo, 'prepare', { run: x.run, part: 'seal' })));
-    const one = await askDemo(s.demo, 'step', { run: a.run, step: 'seal', prepared: ready[0].prepared });
-    const two = await askDemo(other, 'step', { run: b.run, step: 'seal', prepared: ready[1].prepared });
+    const ready = await Promise.all([a, b].map((x) => readyFor(s.demo, 'seal', x.run)));
+    const one = await askDemo(s.demo, 'step', { run: a.run, step: 'seal', prepared: ready[0] });
+    const two = await askDemo(other, 'step', { run: b.run, step: 'seal', prepared: ready[1] });
     assert.equal(one.error, undefined);
     assert.deepEqual([two.error, two.status], ['TAKEN', 409]);
     assert.equal((await askDemo(s.demo, 'start', { company: 'harbor-studio' })).error, 'BUSY');
@@ -145,7 +143,7 @@ void describe('live demo', () => {
   void it('refuses changed notes, wrong order and nonsense', async () => {
     const s = await setupDemo(1);
     const { run = '' } = await askDemo(s.demo, 'start', { company: 'harbor-studio' });
-    const { prepared } = await askDemo(s.demo, 'prepare', { run, part: 'seal' });
+    const prepared = await readyFor(s.demo, 'seal', run);
     const [text, mac] = run.split('.');
     const forged = Buffer.from(
       JSON.stringify({ ...(JSON.parse(Buffer.from(text, 'base64url').toString()) as object), kit: 5 }),
@@ -156,10 +154,12 @@ void describe('live demo', () => {
       ['start', 'null'],
       ['start', 'x'.repeat(70_000)],
       ['prepare', { run, part: 'claim' }],
-      ['prepare', { run: `${forged}.${mac}`, part: 'seal' }],
-      ['prepare', { run: prepared, part: 'seal' }], // a real note of the wrong kind
+      ['prepare', { run: `${forged}.${mac}`, part: 'ana' }],
+      ['prepare', { run: prepared[0], part: 'ana' }], // a real note of the wrong kind
       ['step', { run, step: 'seal' }],
-      ['step', { run, step: 'seal', prepared: `${String(prepared)}x` }],
+      ['step', { run, step: 'seal', prepared: [prepared[0], `${String(prepared[1])}x`] }],
+      ['step', { run, step: 'seal', prepared: [prepared[1], prepared[0]] }], // swapped
+      ['step', { run, step: 'seal', prepared: prepared[0] }],
       ['step', { run, step: 'join', prepared }],
       ['step', { run, step: 'pay', prepared }],
       ['step', { run, step: 'claim' }],

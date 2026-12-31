@@ -5,6 +5,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 
 import { type DemoConfig, createDemoServer } from '../server/demo.js';
 import { type Role, kitWallets } from '../server/demo-kits.js';
+import { NEEDS } from '../shared/demo.js';
 import type { DemoError, Reader, StepAnswer, StepName } from '../shared/demo.js';
 import { USD, setup } from './cutin.js';
 
@@ -115,6 +116,10 @@ export const askDemo = async (demo: Demo, name: keyof Demo, body: unknown) => {
   return { ...((await res.json()) as Answer), status: res.status };
 };
 
+/** Everything a step needs, as the browser would send it. */
+export const readyFor = async (demo: Demo, step: StepName, run?: string) =>
+  Promise.all(NEEDS[step].map(async (part) => (await askDemo(demo, 'prepare', { run, part })).prepared));
+
 /** One visitor, from the first button to the four results. */
 export async function visit(demo: Demo, company = 'harbor-studio') {
   const ask = async (name: keyof Demo, body: object) => {
@@ -126,7 +131,7 @@ export async function visit(demo: Demo, company = 'harbor-studio') {
   const txs = [];
   let compared = 0;
   for (const step of ['seal', 'join', 'pay', 'claim'] as StepName[]) {
-    const prepared = step === 'claim' ? undefined : (await ask('prepare', { run, part: step })).prepared;
+    const prepared = await readyFor(demo, step, run);
     const a = await ask('step', { run, step, prepared });
     run = a.run;
     txs.push(...(a.txs ?? []));

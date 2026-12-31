@@ -9,6 +9,7 @@ import type { Hex } from 'viem';
 
 import { DEMO_SEED } from '../hardhat.config.js';
 import { answer } from '../server/demo-live.js';
+import { NEEDS } from '../shared/demo.js';
 import type { DemoTx, Part, Reader, StepAnswer, StepName } from '../shared/demo.js';
 
 const FILE = 'docs/live-runs.json';
@@ -85,18 +86,17 @@ async function visit(visitor: number): Promise<Result> {
   };
   try {
     let run = (await timed('start', () => ask('start', { company: 'harbor-studio' }, visitor))).run;
-    // As in the browser: encryption goes on in the background, one after the other.
+    // As in the browser: all encryption starts at once, in the background.
     const first = run;
-    const ready = {} as Record<Part, Promise<Answer>>;
-    let before: Promise<unknown> = Promise.resolve();
-    for (const part of ['seal', 'join', 'pay'] as Part[]) {
-      ready[part] = before.then(() => ask('prepare', { run: first, part }, visitor));
-      ready[part].catch(() => undefined);
-      before = ready[part];
-    }
+    const prepare = (part: Part) => {
+      const answer = ask('prepare', { run: first, part }, visitor);
+      answer.catch(() => undefined); // reported by the step that needs it
+      return answer;
+    };
+    const ready = { ana: prepare('ana'), ben: prepare('ben'), join: prepare('join'), pay: prepare('pay') };
     for (const step of ['seal', 'join', 'pay', 'claim'] as StepName[]) {
       const a = await timed(step, async () => {
-        const prepared = step === 'claim' ? undefined : (await ready[step]).prepared;
+        const prepared = (await Promise.all(NEEDS[step].map((part) => ready[part]))).map((a) => a.prepared);
         return ask('step', { prepared, run, step }, visitor);
       });
       run = a.run;

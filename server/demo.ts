@@ -22,6 +22,7 @@ import {
   type DemoError,
   type DemoTx,
   type OpenAnswer,
+  NEEDS,
   PAYMENT,
   type PrepareAnswer,
   type Reader,
@@ -113,7 +114,7 @@ type Run = {
   paid?: { before: Hex | null; after: Hex };
   results?: { ana: Hex; ben: Hex; client: Hex };
 };
-type Prepared = { id: string; part: string; values: Sealed[]; signature?: Hex; tag?: Hex; advance?: boolean };
+type Prepared = { id: string; part: string; sealed: Sealed; signature?: Hex; tag?: Hex; advance?: boolean };
 
 class Refused extends Error {
   readonly code: DemoError;
@@ -274,12 +275,9 @@ export function createDemoServer(config: DemoConfig) {
     const wallet = (role: 'ana' | 'ben' | 'client') => wallets(run.kit, role).address;
     const base = { id: idOf(run), part: String(body.part) };
     let prepared: Prepared;
-    if (body.part === 'seal') {
-      const values = await Promise.all([
-        config.seal(companyId(domainOf(run, 'company')), 'euint128', wallet('ana')),
-        config.seal(companyId(domainOf(run, 'other')), 'euint128', wallet('ben')),
-      ]);
-      prepared = { ...base, values };
+    if (body.part === 'ana' || body.part === 'ben') {
+      const id = companyId(domainOf(run, body.part === 'ana' ? 'company' : 'other'));
+      prepared = { ...base, sealed: await config.seal(id, 'euint128', wallet(body.part)) };
     } else if (body.part === 'join') {
       const domain = domainOf(run, 'company');
       const first = await client.readContract({ ...read, functionName: 'firstLive' });
@@ -295,15 +293,15 @@ export function createDemoServer(config: DemoConfig) {
         companyTag: tag,
         expiry: BigInt(run.expires + 600),
       });
-      prepared = { ...base, values: [sealed], signature, tag, advance };
+      prepared = { ...base, sealed, signature, tag, advance };
     } else if (body.part === 'pay') {
-      prepared = { ...base, values: [await config.seal(BigInt(PAYMENT) * 1_000_000n, 'euint64', wallet('client'))] };
+      prepared = { ...base, sealed: await config.seal(BigInt(PAYMENT) * 1_000_000n, 'euint64', wallet('client')) };
     } else throw new Refused('BAD_REQUEST');
     return { prepared: notes.write('prepared', prepared) };
   }
 
   const STEPS = {
-    async seal(run: Run, { values }: Prepared): Promise<DemoTx[]> {
+    async seal(run: Run, ana: Prepared, ben: Prepared): Promise<DemoTx[]> {
       const seal = (role: 'ana' | 'ben', v: Sealed) =>
         send(run, wallets(run.kit, role), 0, {
           functionName: 'introduce',
@@ -311,7 +309,7 @@ export function createDemoServer(config: DemoConfig) {
           gas: GAS.introduce,
         });
       if (run.introductions) throw new Refused('BAD_REQUEST');
-      const sent = await Promise.all([seal('ana', values[0]), seal('ben', values[1])]);
+      const sent = await Promise.all([seal('ana', ana.sealed), seal('ben', ben.sealed)]);
       const [a, b] = await Promise.all(sent.map((s) => s.receipt));
       run.introductions = [
         Number(eventOf(a, 'Introduced').args.introduction),
@@ -323,7 +321,7 @@ export function createDemoServer(config: DemoConfig) {
       ];
     },
 
-    async join(run: Run, { values, signature, tag, advance }: Prepared): Promise<DemoTx[]> {
+    async join(run: Run, { sealed, signature, tag, advance }: Prepared): Promise<DemoTx[]> {
       if (!run.introductions || run.client !== undefined) throw new Refused('BAD_REQUEST');
       const me = wallets(run.kit, 'client');
       let nonce = CLIENT_START_NONCE;
@@ -333,7 +331,7 @@ export function createDemoServer(config: DemoConfig) {
         : undefined;
       const joining = await send(run, me, nonce++, {
         functionName: 'join',
-        args: [values[0].handle, values[0].proof, tag, BigInt(run.expires + 600), signature],
+        args: [sealed.handle, sealed.proof, tag, BigInt(run.expires + 600), signature],
         gas: GAS.join,
       });
       await skip?.receipt;
@@ -358,11 +356,11 @@ export function createDemoServer(config: DemoConfig) {
       return txs;
     },
 
-    async pay(run: Run, { values }: Prepared): Promise<DemoTx[]> {
+    async pay(run: Run, { sealed }: Prepared): Promise<DemoTx[]> {
       if (run.client === undefined || run.nonce === undefined || run.paid) throw new Refused('BAD_REQUEST');
       const sent = await send(run, wallets(run.kit, 'client'), run.nonce, {
         functionName: 'pay',
-        args: [values[0].handle, values[0].proof],
+        args: [sealed.handle, sealed.proof],
         gas: GAS.pay,
       });
       const receipt = await sent.receipt;
@@ -435,13 +433,13 @@ export function createDemoServer(config: DemoConfig) {
     const run = readRun(body.run);
     const name = body.step;
     if (name !== 'seal' && name !== 'join' && name !== 'pay' && name !== 'claim') throw new Refused('BAD_REQUEST');
-    let txs: DemoTx[];
-    if (name === 'claim') txs = await STEPS.claim(run);
-    else {
-      const prepared = notes.read('prepared', body.prepared) as Prepared | null;
-      if (prepared?.id !== idOf(run) || prepared.part !== name) throw new Refused('BAD_REQUEST');
-      txs = await STEPS[name](run, prepared);
-    }
+    const given: unknown[] = Array.isArray(body.prepared) ? body.prepared : [];
+    const [first, second] = NEEDS[name].map((part, i) => {
+      const prepared = notes.read('prepared', given[i]) as Prepared | null;
+      if (prepared?.id !== idOf(run) || prepared.part !== part) throw new Refused('BAD_REQUEST');
+      return prepared;
+    });
+    const txs = await STEPS[name](run, first, second);
     return { run: notes.write('run', run), txs, compared: run.compared };
   }
 
@@ -473,7 +471,7 @@ export function createDemoServer(config: DemoConfig) {
     Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
   const ACTIONS = {
     start: { work: start, perHour: 30 },
-    prepare: { work: prepare, perHour: 90 },
+    prepare: { work: prepare, perHour: 120 },
     step: { work: step, perHour: 120 },
     open: { work: open, perHour: 120 },
   };

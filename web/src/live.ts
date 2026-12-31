@@ -12,6 +12,7 @@ import type {
   StepAnswer,
   StepName,
 } from '../../shared/demo.js';
+import { NEEDS } from '../../shared/demo.js';
 
 export class LiveError extends Error {
   readonly code: DemoError;
@@ -80,7 +81,7 @@ function newSession(company: string, signal: AbortSignal): Session {
   const session: Session = {
     signal,
     start,
-    prepare: { seal: prepare('seal'), join: prepare('join'), pay: prepare('pay') },
+    prepare: { ana: prepare('ana'), ben: prepare('ben'), join: prepare('join'), pay: prepare('pay') },
     open: Object.fromEntries(
       READERS.map((reader) => [reader, keep(() => openPatiently({ run: session.note, reader }, signal))]),
     ) as Session['open'],
@@ -109,15 +110,13 @@ export function useLive(company: string, on: boolean) {
     const s = newSession(company, stop.signal);
     session.current = s;
     setLive({ txs: {}, dollars: {} });
-    // The encryption takes a few seconds each, so it is done while the visitor reads.
+    // The encryption takes several seconds, so it is done while the visitor reads.
     void (async () => {
       try {
         const { company: name, other } = await s.start();
         if (stop.signal.aborted) return;
         setLive((l) => ({ ...l, names: { company: name, other } }));
-        await s.prepare.seal();
-        await s.prepare.join();
-        await s.prepare.pay();
+        await Promise.all(Object.values(s.prepare).map((prepare) => prepare()));
       } catch (e) {
         // Problems while preparing show only if nothing can start. A later step asks again and reports its own.
         if (!stop.signal.aborted && e instanceof LiveError)
@@ -150,7 +149,8 @@ export function useLive(company: string, on: boolean) {
     async (step: StepName) => {
       const answer = await wait(step, async (s) => {
         const { run } = await s.start();
-        const prepared = step === 'claim' ? undefined : (await s.prepare[step]()).prepared;
+        const ready = await Promise.all(NEEDS[step].map((part) => s.prepare[part]()));
+        const prepared = ready.map((r) => r.prepared);
         // Asking again is safe: the server sends exactly the same transaction, and it can only count once.
         return ask<StepAnswer>('step', { run: s.note ?? run, step, prepared }, s.signal);
       });

@@ -7,8 +7,11 @@ export const COMPANIES = [
 ] as const;
 export const PAYMENT = 10_000; // dollars of test money
 
-export type Part = 'seal' | 'join' | 'pay';
+/** One encryption each, asked for all at once: the host then spreads them over several computers. */
+export type Part = 'ana' | 'ben' | 'join' | 'pay';
 export type StepName = 'seal' | 'join' | 'pay' | 'claim';
+/** What each step needs to have prepared, in this order. */
+export const NEEDS: Record<StepName, Part[]> = { seal: ['ana', 'ben'], join: ['join'], pay: ['pay'], claim: [] };
 export type Reader = 'ana' | 'ben' | 'client' | 'firm';
 
 export type DemoError =
