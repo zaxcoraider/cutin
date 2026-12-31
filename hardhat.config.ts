@@ -2,6 +2,17 @@ import fhevmPlugin from '@fhevm/hardhat-plugin-v3';
 import hardhatToolboxViemPlugin from '@nomicfoundation/hardhat-toolbox-viem';
 import { configVariable, defineConfig } from 'hardhat/config';
 
+/** Keystore names of the test wallets, in account order. */
+export const WALLETS = [
+  'CUTIN_DEPLOYER_KEY',
+  'CUTIN_IDENTITY_SIGNER_KEY',
+  'CUTIN_FIRM_KEY',
+  'CUTIN_INTRODUCER_RIGHT_KEY',
+  'CUTIN_INTRODUCER_WRONG_KEY',
+  'CUTIN_CLIENT_KEY',
+  'CUTIN_CLIENT_SECOND_WALLET_KEY',
+];
+
 const solc = {
   version: '0.8.27',
   settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 200 } },
@@ -26,16 +37,12 @@ export default defineConfig({
       type: 'http',
       chainType: 'l1',
       chainId: 97,
-      // Both values live in Hardhat's encrypted keystore, never in this file:
-      //   npx hardhat keystore set BSC_TESTNET_RPC_URL
-      //   npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY   (new wallet, test funds only)
-      url: configVariable('BSC_TESTNET_RPC_URL'),
-      accounts: [configVariable('BSC_TESTNET_PRIVATE_KEY')],
+      url: 'https://bsc-testnet-dataseed.bnbchain.org',
+      // Test wallets only. The keys live in Hardhat's encrypted keystore, never in this repository.
+      // `npx hardhat run scripts/create-wallets.ts` creates them. The order matters: see scripts/testnet-run.ts.
+      accounts: WALLETS.map((name) => configVariable(name)),
     },
   },
-  verify: {
-    etherscan: {
-      apiKey: configVariable('ETHERSCAN_API_KEY'),
-    },
-  },
+  // Sourcify needs no API key.
+  verify: { etherscan: { enabled: false }, blockscout: { enabled: false }, sourcify: { enabled: true } },
 });
