@@ -147,11 +147,11 @@ export async function setup(options: { maxActive?: bigint; feeBps?: bigint; cash
     const options = { disableStorage: true, disableMemory: true };
     const { structLogs } = await request({ method: 'debug_traceTransaction', params: [hash, options] });
     const wanted = new Set(contracts.map((a) => BigInt(a)));
-    const running: bigint[] = [0n, BigInt((await pub.getTransaction({ hash })).to!)]; // contract at each call depth
+    const running: bigint[] = [0n, BigInt(String((await pub.getTransaction({ hash })).to))]; // contract at each call depth
     const steps: string[] = [];
     for (const { pc, op, depth, gasCost, stack } of structLogs) {
       const isCall = ['CALL', 'STATICCALL', 'DELEGATECALL', 'CALLCODE'].includes(op);
-      if (isCall) running[depth + 1] = BigInt('0x' + stack.at(-2)!.replace(/^0x/, ''));
+      if (isCall) running[depth + 1] = BigInt('0x' + String(stack.at(-2)).replace(/^0x/, ''));
       // The reported price of a call includes the gas passed on, so only its position is compared.
       if (wanted.has(running[depth])) steps.push(`${depth} ${pc} ${op} ${isCall ? '' : gasCost}`);
     }
