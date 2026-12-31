@@ -51,7 +51,9 @@ One full run from one computer, on the demo copy of the contract, with two separ
 
 The introducer got $400.00 and the client had $10,100.00 of $20,000 left after paying $10,000. None of the 559 requests from the introducer's browser held the company's name or the number made from it.
 
-Not tested yet: a real MetaMask, the firm's page with a real browser wallet, and the main contract.
+A second full run on the public website and the main contract gave the same amounts in 100 s. None of its 149 requests from the introducer's browser held the name or the number made from it.
+
+Not tested yet: a real MetaMask, and the firm's page on the real network.
 
 ## Try it without a real network
 
