@@ -5,8 +5,8 @@ import { useLive } from './live.js';
 import { Bar, MoneyStrip, Page, type Piece, SealedName } from './parts.js';
 import { amounts, demoRun, dollars, recordedOn, step, txLink } from './record.js';
 
-/** Seconds: the medians of ten real runs, rounded up. See docs/live-demo.md. */
-const USUAL: Record<StepName | 'open', number> = { seal: 6, join: 5, pay: 2, claim: 3, open: 20 };
+/** Seconds: the medians of single runs on the website itself, rounded up. See docs/live-demo.md. */
+const USUAL: Record<StepName | 'open', number> = { seal: 19, join: 3, pay: 2, claim: 2, open: 24 };
 const TOO_LONG = 60;
 
 type Step = { id: StepName; title: string; story: string; button: string; waiting: string; done: string };

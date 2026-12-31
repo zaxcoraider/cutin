@@ -29,7 +29,33 @@ The server plays all four people, so in this demo it knows the names. In real us
 | `RUNS=10 npx hardhat run scripts/live-runs.ts --network bscTestnet`     | Measures real runs                                             |
 | `npx hardhat run scripts/demo-local.ts`                                 | The demo's server on the simulator, for working on the website |
 
-## Measured on December 31, 2026
+## Measured on the website, December 31, 2026
+
+`cutin-eight.vercel.app`, free plan. The visitor pressed every button at once, so nothing could be prepared while reading. All 10 runs gave the right amounts.
+
+### One visitor at a time (median 47 s)
+
+| Time (UTC) | Total | Sealing | Opening | Names compared | Result        |
+| ---------- | ----- | ------- | ------- | -------------- | ------------- |
+| 12:02      | 81 s  | 36 s    | 39 s    | 54             | Right amounts |
+| 12:04      | 59 s  | 18 s    | 34 s    | 56             | Right amounts |
+| 12:38      | 45 s  | 17 s    | 23 s    | 18             | Right amounts |
+| 12:39      | 47 s  | 18 s    | 23 s    | 20             | Right amounts |
+| 12:39      | 47 s  | 18 s    | 23 s    | 22             | Right amounts |
+
+### Five visitors at once (median 171 s)
+
+| Time (UTC) | Total | Sealing | Opening | Names compared | Result        |
+| ---------- | ----- | ------- | ------- | -------------- | ------------- |
+| 12:35      | 175 s | 100 s   | 67 s    | 16             | Right amounts |
+| 12:35      | 136 s | 99 s    | 31 s    | 8              | Right amounts |
+| 12:35      | 165 s | 99 s    | 58 s    | 16             | Right amounts |
+| 12:35      | 171 s | 100 s   | 63 s    | 16             | Right amounts |
+| 12:35      | 185 s | 100 s   | 77 s    | 16             | Right amounts |
+
+**Known problem: a crowd is slow.** One encryption keeps the free server busy for several seconds, and each visitor needs four. These five came while the server was asleep, so 20 encryptions waited for one small computer. In a later test of the encryption alone, with the server awake, the names of five visitors were ready after 17 to 31 seconds. Opening is slower too when several people do it at once, and the cause of that is not fully known. After a minute the page says so and offers the recording. Encrypting in the visitor's browser would take this work off the server.
+
+## Measured from one computer, December 31, 2026
 
 From this computer, not from the website's host. The visitor pressed every button at once. Ana got $400, Ben $0, the client $100 and the firm $9,500 in all 20 runs, and no run failed. Every transaction is in `live-runs.json`.
 
@@ -63,8 +89,6 @@ From this computer, not from the website's host. The visitor pressed every butto
 | 19  | 87 s  | opening the results, 56 s | 40             | 8,907,366 | Right amounts |
 | 20  | 106 s | opening the results, 74 s | 40             | 8,760,219 | Right amounts |
 
-**Known problem:** with five visitors at once, opening the results takes about a minute, against about 20 seconds for one. A log of Zama's service showed no refused or slowed requests: the results were not computed yet. The likely cause is the number of comparisons, because each of the five visitors was compared with 30 to 40 names left by earlier runs. Not proven yet.
-
-A third try with five visitors is not in the table: the computer fell asleep in the middle, so its times mean nothing and its results were not saved.
+Opening took about a minute with five at once here as well. Zama's service refused no requests: the results were not computed yet. A third try is not in the table, because the computer fell asleep in the middle and its results were not saved.
 
 Gas grows with each run because every client is compared with all names from the last hour.

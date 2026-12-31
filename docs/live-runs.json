@@ -1102,5 +1102,591 @@
       }
     ],
     "compared": 40
+  },
+  {
+    "at": "2026-12-31T12:02:52.833Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 1.231,
+      "seal": 35.728,
+      "join": 3.378,
+      "pay": 1.127,
+      "claim": 0.717,
+      "open firm": 34.872,
+      "open ana": 36.847,
+      "open ben": 36.954,
+      "open client": 38.707,
+      "open": 38.708
+    },
+    "total": 80.893,
+    "gas": 10647225,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x80f5ae15ee6bc963c928bfdb1e7e62b94d5604554788eec5972de9a56e59eebd"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x8a0c3be5c0585914bb9bdaae67fe516055c3d0144a573b772658e3afb1ee0c12"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x9a34d1947e925d9b561dabeee3e62ff1b908715e033027262853cf13dc73a42f"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xba3d3c89507ed2cce33b0b9eecc59c18bdbdb172763c86ef477616a8c22b14e2"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x3689487f8536b38427e1ec9e862a438840a4dea5e65dbc5a1cbebc11436918be"
+      },
+      {
+        "label": "Comparing 3",
+        "hash": "0x812248e6a1992191277e3f8e73a37336ae0773ccbb98bd220f030ff87cfaf68f"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x16781b6900b09f44ec1f075a57de3099666f6d27862b3c2274e2432034a36945"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xca30524eaefad0022c335fc462f0d4c0b6bca9314609df7a633c7037d33cba7a"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x9da25f8e305358953292db2c02a498506a07da8c2fb0b029b09e5144cec1251d"
+      }
+    ],
+    "compared": 54
+  },
+  {
+    "at": "2026-12-31T12:04:16.303Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 0.661,
+      "seal": 18.406,
+      "join": 3.033,
+      "pay": 1.559,
+      "claim": 1.198,
+      "open firm": 29.704,
+      "open ben": 31.801,
+      "open ana": 31.832,
+      "open client": 33.806,
+      "open": 33.806
+    },
+    "total": 58.664,
+    "gas": 10894713,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x7264f27a6e427d6f0f101074233f6b071cd822641d8368f8b7120d619fc94745"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xbbfa8fb56aa738ce319d9b45debce18ebe46920962f2d3c570d64029af646e0a"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x8488dd1f3aca4daeed632b2d06f03f997ed37faba912edd7b7b905277d7dd9b6"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xd0a3b9434b876f6349e0603490afc1292b82612060ceffa3db9dddc14552bc00"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xdc362f8d598e28a96bb81c8044820bf2f23aed5cae2610da812acc9ab0c80a06"
+      },
+      {
+        "label": "Comparing 3",
+        "hash": "0xfafd4cecccbbbfbc6b10db04f672fc06d2f56a9d6eb67cc66d21bf52ae1c6c7e"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xda90ff28d9ce394f2e3678b8fb9318e6212400b76c07e4d73c21502369edadce"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xb0bf54d556a17cd84c51efa3ff67fb5380e407d9307aba38e935edc0a67f3854"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xd4c4fbb3ceab3abd4970619e40d58991176752666346e4431dea12f8d872ddf1"
+      }
+    ],
+    "compared": 56
+  },
+  {
+    "at": "2026-12-31T12:35:04.395Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 3.091,
+      "seal": 100.06,
+      "join": 2.133,
+      "pay": 1.091,
+      "claim": 1.264,
+      "open firm": 45.363,
+      "open client": 65.195,
+      "open ana": 66.321,
+      "open ben": 67.483,
+      "open": 67.484
+    },
+    "total": 175.127,
+    "gas": 6891363,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ana": 400,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x53517921e5419baac9b9ba0c097107a1bccf93ab8fcdde081bc8550487827b6b"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x3a58d1e84723c49f5a676a9271415721987c23ac4f3efd0636b742367c499c01"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x50c586bd14fe5f1b53dfe95253f15f88c91d3e392a1a5f7340fa8f03b23fd911"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x41faa341bce162d774481b31689c106f554bf7d5cdadc98d830023a7c3b75006"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x2c00af3c49f0b64da43112ca3fb6ca23d9d38fd7027ec3ff7cda221de9f62b07"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x2b9857f93f76be3bc19f5b52d30bf8628354bae1cba881e12adf79d0e2a810cb"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xb6f47247a920ca8b8cf81321b2c21c5306bbf2d235ac864db3e97ecfaea69cb0"
+      }
+    ],
+    "compared": 16
+  },
+  {
+    "at": "2026-12-31T12:35:04.404Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 0.735,
+      "seal": 99.381,
+      "join": 2.815,
+      "pay": 1.113,
+      "claim": 1.527,
+      "open firm": 19.06,
+      "open ben": 28.175,
+      "open ana": 30.221,
+      "open client": 30.58,
+      "open": 30.581
+    },
+    "total": 136.154,
+    "gas": 4725488,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xe3121c3b3867e4aff6381c8a6aa2a0bfc3cc85e701a3581137e9e885c1c93442"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x14e1977648c7fbefdded83c25b0f721f761ca6c3c4a5e33953fbdc69ce8df5b7"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xd1cb561bd24e73109aa8278210f0f938170f828ddc569aac614db99a724a6c32"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xb30020deddf74e82253139488057cc9909ef464886b9ee10b50166f781651374"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x20f468422bed3962d19b75b7b7205965f03c32803a63d3dfbf41b940b78a9a47"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xd61be341918e0d1766e9634c9b14c7c68efe5997bc725c1523816c50e4fb71e1"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x7bbc1a2dfba7e0a6f36c1e42e9cad1b1f7da6f7be32d2585206b9042cb0233bd"
+      }
+    ],
+    "compared": 8
+  },
+  {
+    "at": "2026-12-31T12:35:04.404Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 3.232,
+      "seal": 99.076,
+      "join": 1.934,
+      "pay": 1.512,
+      "claim": 1.092,
+      "open firm": 25.364,
+      "open ben": 57.429,
+      "open client": 57.55,
+      "open ana": 57.978,
+      "open": 57.978
+    },
+    "total": 164.826,
+    "gas": 5715417,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "client": 100,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xda22bab30f75135cf7718c7b1d4897f00b2b5aa8ff55897d159284ea2383b8c7"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x494c823204572d88916aaa841f66d080f648837d62ae69a870eb0f994aea5df2"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x09abe991b7630fa22df175cf84a12981d8ca711bf8e20924c302c53aed1ce032"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x79104b4bbf7e10aef977560ca500d0c2d48ff7901093901c7dcb360213fb7513"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x9653a89a87cab60f97fa20632fb8be51b0e57b5aa81b0006eeefb907f59aa0dd"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xe9c213ad32f0b45bb6ef3ced62bdd40df0f4185cdb0a344318d67306877e2995"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xb5c78fc62287982fa1838292c57668e9e41daf7e67d2fbebe1c6ea287c9892f4"
+      }
+    ],
+    "compared": 16
+  },
+  {
+    "at": "2026-12-31T12:35:04.404Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 3.243,
+      "seal": 99.578,
+      "join": 2.048,
+      "pay": 1.087,
+      "claim": 1.681,
+      "open firm": 35.633,
+      "open ana": 59.699,
+      "open client": 61.131,
+      "open ben": 62.975,
+      "open": 62.976
+    },
+    "total": 170.614,
+    "gas": 5715445,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "client": 100,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x25c002b65a71910c200925cb16777b06c98e6942ddcb94e259d4a12ae27418f2"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xff0793ed5443e669d65a232b78499bbb980f8e5ead86cb893b48e7dec46d7a45"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x35cfacf0c69001aca2ea0960f733ebefe63f6ea17df6e63d7793920fd38b01e5"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x7acb96faf242af9164d4ed602222674bccb3135b1daa0b06026e5ec142d3a5bd"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xec1dca964554d5ad091918724abd8156dafd50ff08d7706033c34c2527b32685"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x3e9e6dff126401aa3d1e079a560028ba7cf5480fa9a24640239d0f96c3a94660"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x8baa1e79765d6e2d2c36390ae1f4aa0dba236e5f2970b1a219fd0a9c9669a277"
+      }
+    ],
+    "compared": 16
+  },
+  {
+    "at": "2026-12-31T12:35:04.405Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 3.274,
+      "seal": 99.933,
+      "join": 2.391,
+      "pay": 1.11,
+      "claim": 1.086,
+      "open firm": 54.007,
+      "open ben": 76.537,
+      "open ana": 76.538,
+      "open client": 77.048,
+      "open": 77.049
+    },
+    "total": 184.844,
+    "gas": 6073566,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x3a8f7543776507106666dee774b534e333ccdb47a97ae8841d5cbea5783353fd"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x3f77ac6f2df57727a1d632a80ab45b182d15457ec0d3a1652e39e83cae1e3a3c"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x3ef86d218297a31f2d52b7b9091556667bc7bddbd2d68f84a3389120497b00d9"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x06f97d6ecaf65bc4ad469431b3000c3a81df17ce2cd8ad5d2a921698a6996535"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x730d748790a57d94592e1226ea3e3432a4221aaf46a71cb28735155f3b8df2fe"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x0ae28451ab8ca0a2df2fff6d003ae18a23ccbf9f41f418775b433b708e067e7f"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xba0ca53a2adb8a15eda5e57ac346dd8045ddca1947162054d63fa3caf256a33b"
+      }
+    ],
+    "compared": 16
+  },
+  {
+    "at": "2026-12-31T12:38:14.105Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 0.783,
+      "seal": 16.891,
+      "join": 1.956,
+      "pay": 1.122,
+      "claim": 1.116,
+      "open firm": 14.567,
+      "open client": 21.195,
+      "open ben": 21.197,
+      "open ana": 23.264,
+      "open": 23.264
+    },
+    "total": 45.137,
+    "gas": 5962982,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ben": 0,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xf24efeff8bbe87199a7fc4df46ff12bfb3fed012aeb68a87c17d709ac17ccded"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x5b88201fc8e2e65134bd02027392e3865d64ad1037db869d66651498d47c301c"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x9a22ac0dc2915bd2e37201d5a0f59a89ade722e6327bc200583ab8976b5758f6"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x7f47b77fcce2a0d8db55aea8079e9a6568918a726fb4dce26bdb6fa8b0cb22ec"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x525820e9facc2ccd2e54f4ff47ec9a1c00482c21e8b727aafebaf19efc041d96"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xb992158aed3395e581a034dfcabb2565ed4962b8aa48d126363d97177eb62675"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x1c8ac3fd2f4198e3d12f8905c2b09edeae5bbcab0559b74c2dccdf3dc1e950c2"
+      }
+    ],
+    "compared": 18
+  },
+  {
+    "at": "2026-12-31T12:39:01.033Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 0.646,
+      "seal": 18.228,
+      "join": 2.457,
+      "pay": 1.637,
+      "claim": 1.228,
+      "open firm": 19.15,
+      "open ben": 20.787,
+      "open ana": 21.095,
+      "open client": 22.836,
+      "open": 22.837
+    },
+    "total": 47.034,
+    "gas": 6210460,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x572dae0f36f0a3190c91140812d6c1eb3983e41c0f269c5c94bc59db1607385c"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x13bc9b5d6a881d4e6698e6a7e99a0cb7f8f4968f0f3aa0557e3dc17ec342cde0"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x2d03a513b5afee7c70ea2015658ccff2df193347c33b69b58eaae88c8402ebba"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x55abf532db922e80c037e8dcaf3472024d5b36a72f580bedbd8e8221a08ea207"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x4a7b6f02770608e388b913145fc77c38f4df8cf5930c8728e0977c90661a62ca"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x998b049193556e9e1edc08bc1aedb964b745b282180bb5f6116d101087e2252c"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x6e70c474d7213040543eab8413914e3847280585c17ae51339366692a49c8b39"
+      }
+    ],
+    "compared": 20
+  },
+  {
+    "at": "2026-12-31T12:39:50.183Z",
+    "server": "cutin-eight.vercel.app",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 0.647,
+      "seal": 18.126,
+      "join": 2.044,
+      "pay": 1.232,
+      "claim": 1.228,
+      "open firm": 20.891,
+      "open ben": 22.938,
+      "open client": 23.202,
+      "open ana": 23.25,
+      "open": 23.25
+    },
+    "total": 46.529,
+    "gas": 6457903,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "client": 100,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xfd3fdde30a8d22cdbbf891d16cd4e873ddcacd226c4365715ff512efcdc41385"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x997bb12e8dee2c4109005a61ef6ce92143cbb2d3bb8475af3fa52dad3f3ff594"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x9a3bcf168e8b57f014184875edc37a06424c9daf6d075266efb88c2027c7f0fa"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xf3a8e76e2dc0266480394e7bc1770b5470ef115a5b5e45f3335bd955e1391ccd"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x41a169f0cdcffe3b120f17584542c49aa2166f2abf13ed6d57ab4209388b056c"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x1ecb144f9f5e20d8802c16f725aef9585a5b701257cc0188443d315d25d0417c"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x26072a01a0bfcb374a843a151c47ddbb9af9baa71f1ec3e1a3a81795fa17cc7c"
+      }
+    ],
+    "compared": 22
   }
 ]
