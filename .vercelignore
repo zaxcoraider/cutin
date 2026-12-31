@@ -1,0 +1,13 @@
+# Vercel does not read .gitignore for uploads. Send only what the website and its server functions need.
+/*
+!/api
+!/server
+!/shared
+!/web
+/web/dist
+!/deployments-public
+!/docs
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vercel.json
