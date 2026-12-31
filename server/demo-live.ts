@@ -1,11 +1,13 @@
 // Connects the live demo to BNB Smart Chain testnet (chain 97) and Zama.
-import { type Hex, createPublicClient, http, isAddress, isHex, size } from 'viem';
+import { type Hex, type LocalAccount, createPublicClient, http, isAddress, isHex, size } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 
 import { type DemoConfig, createDemoServer } from './demo.js';
 import { kitWallets } from './demo-kits.js';
 import { RPCS, connect, zama } from './live.js';
+
+const MAX_READERS = 200; // 50 visitors
 
 /** Reads the settings. Error messages name the setting, never its value. */
 export function demoConfig(env: NodeJS.ProcessEnv = process.env): DemoConfig & { stop: () => void } {
@@ -22,6 +24,20 @@ export function demoConfig(env: NodeJS.ProcessEnv = process.env): DemoConfig & {
 
   const client = connect();
   const sdk = zama(client);
+  // Setting up a reader takes seconds, and a result is asked for again until it is ready. So each reader is set up once.
+  const readers = new Map<Hex, ReturnType<typeof zama>>();
+  const sdkOf = (reader: LocalAccount) => {
+    const known = readers.get(reader.address);
+    const readerSdk = known ?? zama(client, reader);
+    readers.delete(reader.address);
+    readers.set(reader.address, readerSdk); // the most recently used is last
+    if (readers.size > MAX_READERS) {
+      const [oldest, old] = [...readers][0];
+      readers.delete(oldest);
+      old.terminate();
+    }
+    return readerSdk;
+  };
   // Every address gets the transaction, so one that drops it does not matter. It is the same one each time.
   const doors = RPCS.map((url) => createPublicClient({ chain: bscTestnet, transport: http(url, { retryCount: 0 }) }));
   return {
@@ -40,22 +56,17 @@ export function demoConfig(env: NodeJS.ProcessEnv = process.env): DemoConfig & {
       return { handle: sealed.encryptedValues[0], proof: sealed.inputProof };
     },
     open: async (handles: Hex[], reader) => {
-      const readerSdk = zama(client, reader);
-      try {
-        const values = await readerSdk.decryption.decryptValues(
-          handles.map((encryptedValue) => ({ encryptedValue, contractAddress: contract })),
-        );
-        return handles.map((handle) => {
-          const value = values[handle];
-          if (typeof value !== 'bigint') throw new Error('Expected a number');
-          return value;
-        });
-      } finally {
-        readerSdk.terminate();
-      }
+      const values = await sdkOf(reader).decryption.decryptValues(
+        handles.map((encryptedValue) => ({ encryptedValue, contractAddress: contract })),
+      );
+      return handles.map((handle) => {
+        const value = values[handle];
+        if (typeof value !== 'bigint') throw new Error('Expected a number');
+        return value;
+      });
     },
     stop: () => {
-      sdk.terminate();
+      for (const one of [sdk, ...readers.values()]) one.terminate();
     },
   };
 }

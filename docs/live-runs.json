@@ -1,0 +1,1106 @@
+[
+  {
+    "at": "2026-12-31T11:13:00.923Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.65,
+      "seal": 12.908,
+      "join": 9.011,
+      "pay": 1.889,
+      "claim": 2.169,
+      "open": 13.83
+    },
+    "total": 42.459,
+    "gas": 3983094,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ana": 400,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x8c69c2cbf115e8c01471b5a52525e8c81781d847d3ca3f2c393a50a7a06dea72"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xfdaf35afc2ce4c8113224c8df4d5f16c177e14494aa18c1f1d2e4e5ffe342378"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xf9e78114fec5b8aa1bd0cb4ec6c2c31a232b8318e36a5ca7106c0c44c54ef284"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x358de8bdf9f49e0925b30502105569aa8eddd7760d14cfc3d498fa756578ae50"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x3079b7c41e1763f7968c2db21195806dd695b5a6243c7ba084a6ee8a8c73f718"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x928ed6fbb5c6f4a9fd7bf9e39dc8f4b6ed2404beabfdc25cc7f57ca518486806"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x4b95c3ee96cb81ea4dfa5c96a213ab0cd7ee32b8af399ae9e045a84125d5d77f"
+      }
+    ],
+    "compared": 2
+  },
+  {
+    "at": "2026-12-31T11:13:59.491Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.792,
+      "seal": 11.953,
+      "join": 5.148,
+      "pay": 1.883,
+      "claim": 2.249,
+      "open": 16.28
+    },
+    "total": 40.306,
+    "gas": 4230559,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x0019c33a02e494d55fab4aa7980b67ad897bea2f2febfccb7c3a50bb6b67777e"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xce851d459de8a998957bc9c5272c3e0330394de791689407ab3ff0fe9fc07765"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x537c25e7f90b40739cb2a2fb6788a3b504e4dbcb8325a7d65349da9caead4e79"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xe07ec58616ef248accd96627d9fe284fb910592e91a9f1e1c480545e00469afa"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xc6ac55b2a1cf2637dde0c06baf1a95064b9958167d75d8fd8c4228002f00623e"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x43528e39a41744639f30d4b52d41f7646b3e2af7192d3640528c942b60319585"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x54eb6c87772fb39771ba86e8ff51c6c256f145cc06575a9b8bf00a5ea8300cbc"
+      }
+    ],
+    "compared": 4
+  },
+  {
+    "at": "2026-12-31T11:14:41.762Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 1.768,
+      "seal": 5.84,
+      "join": 4.574,
+      "pay": 1.124,
+      "claim": 2.08,
+      "open": 21.873
+    },
+    "total": 37.26,
+    "gas": 4478035,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xccf5182cdd23fcadc0b83a61edcaca5d65e7fb621acc32c267bc129be15af3d5"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x85ef55a43af42bdbd4bb80990d5c618c5d298b8d1dcd01859662104ffe45feae"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x277bd51f59e6e01e4c56dd7794c8ca0b672c6235ff375c1a2c086be1fded0d39"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x8bbf526a2480616f533ed13a8d487017309ffcc06794f2d03059594f332b8fae"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x9ff73eff6ae9d48e3b3972b84b8345171680201810650bae5e07c87f70782300"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x06a01d9a451697050beeb0b8f0ceb2a1cc4d3ef24aa35fc7415e7d2eeff995be"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x7e4ccf89c48703813ad1d8ab49399757fc4895c74005a5244fa828c256ae6045"
+      }
+    ],
+    "compared": 6
+  },
+  {
+    "at": "2026-12-31T11:15:20.871Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.419,
+      "seal": 6.985,
+      "join": 4.463,
+      "pay": 1.958,
+      "claim": 2.259,
+      "open": 19.752
+    },
+    "total": 37.837,
+    "gas": 4725544,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "client": 100,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xd469e7a7c0bf2a8e7cb70a90ae477fa441f5d41dbb94027528025776f727f733"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xcc9327313ae7e77848f03d5269a38e5139491f1740ba85014d20d61369d82954"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x1c67d757cdb0be330b52ac6f42cf4b511f8dc019c2d21d89380f497d96bfbcf5"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xd4b67c091a2c039ed5237f221e75748849dcfe545bca68019d1d017315630137"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xf7fef227cb8fb3da704d3f35c8f5cae0a893b54d1a7e427430979d2e9006c9cc"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x1121b91760293ca33525ffa340c13c6aea57a050a8c5abb60637cfae04b6eed1"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x137d61f708f7462a02a4e67d46d8e6d3ac5db286193d67e56b482b384dd3f37b"
+      }
+    ],
+    "compared": 8
+  },
+  {
+    "at": "2026-12-31T11:16:01.120Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 1.481,
+      "seal": 5.614,
+      "join": 4.15,
+      "pay": 1.99,
+      "claim": 2.181,
+      "open": 17.996
+    },
+    "total": 33.412,
+    "gas": 4973038,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xb51d9c3a80b76d15df6fb2b2bbc4f3f27fec16bf085209a46657bf5b5657a6cc"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x16b891cc5935012a56b13ba86e169bf149679bffa920d2b3b0d1473bb8895df2"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x5244229e9fd3796265f78f87b8c4969300780ce177c560d562593a8abf05b9b4"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x9623019c711bffe6066f1ae611b59b0c6a27e30cbb950ed5b2148813026f6c96"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xa691f16fafb5eaeb96303d09c4014bb0564906d3ca102218805a0cd2fffc4bec"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x4e50e3063efef32adc590c7d87d447827ef3d5191cf7d30d82c0160d81728bb6"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x5ac12134bba09ed6211cc277c575ea27eb4e225bf2dddb34f56935ecd9449ccd"
+      }
+    ],
+    "compared": 10
+  },
+  {
+    "at": "2026-12-31T11:16:36.510Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.515,
+      "seal": 5.702,
+      "join": 5.122,
+      "pay": 1.814,
+      "claim": 2.085,
+      "open": 21.865
+    },
+    "total": 39.103,
+    "gas": 5220479,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x54ed2811e234ae4742294f682f7acee58f18db9cc962f2c6d942473243a841f5"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x541c19c25b174b16555754b7604a7aa6e3a3663aa034bfaded8183aaa9aad0c8"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x8126d97908c90f97780023a1be5779f7f4b9b996fe3580cdf1135287fd277b12"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x9253f63019985fb22ae49632a9baa2f49b64f05a61d5eb6276337f957d22cdb2"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x73a88b3c867100114712311613aaf4d12f19ab7bbe109670eac0398000c8a1dd"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x39a648c7485b82423280e8a2f2abfdde648b64e74bbb33ca3510ec967595e9d0"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xd9a815a607eed84e3624bc2fae99bdb7a19c64280797fb636ae6e3a2e4580d45"
+      }
+    ],
+    "compared": 12
+  },
+  {
+    "at": "2026-12-31T11:17:17.467Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 1.502,
+      "seal": 6.411,
+      "join": 3.937,
+      "pay": 2.076,
+      "claim": 2.147,
+      "open": 19.611
+    },
+    "total": 35.684,
+    "gas": 5468041,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xed084ed4cedc639b764b2739abfbbd45d60e6aab7383628128bb1e7e663c46b4"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x555f00dfe73dc19f3c330d382663caaf19fc525398cc5b07bcfcd71885b3b939"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x097abb1af389f91e66ff3942fc5876d2132448f10d82127b8db234f40ef114d2"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xeaf53092668cfb151219d1a54884ffacb8f98a536e9c94cde9c8a3545afac2eb"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xe34df6fc7404c04bebf972015c3ef2141187c595c2dbbde2854b4bf3b564ce45"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x9747c0b0c21c1ece18de5df92cb6563b1bc1113edeb4eb7ae9eec1093c0ac6ac"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x9679e3975186d3165b863ba7e75b9165310999cf5b2c841bbf0e83a69adb3607"
+      }
+    ],
+    "compared": 14
+  },
+  {
+    "at": "2026-12-31T11:17:54.876Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.43,
+      "seal": 5.552,
+      "join": 4.304,
+      "pay": 1.16,
+      "claim": 1.486,
+      "open": 19.388
+    },
+    "total": 34.32,
+    "gas": 5715419,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "client": 100,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x920a809308b4e82a22ad2684db0fc20957ca025f952199cfdc00ca95cf18519b"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x72ab4483ff162b5aa35cdd02345cdd00e0a38108f969535961c049ad4f713360"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x351028d0406e8389f3049c946c0691ddf3d629fe5dfe3c3e279af86eba2ad2f7"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x456e59fb960c0fc59e78445a0210e0a5e9bef3e95888b1178793cb11928b55c5"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x7376deb4fee8dba097d21c7bb6d4b46c48fba3817bd9ea723135abe869e6a0d7"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x306a6252796f2f80b4b244653e26d5c4badf1c549dd8257f0466aa7316cac004"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x94905b2092be27712eca7eade86e422f44410b9dce8f4bf3d8f392e2629b7ebb"
+      }
+    ],
+    "compared": 16
+  },
+  {
+    "at": "2026-12-31T11:18:31.207Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 1.45,
+      "seal": 5.876,
+      "join": 4.707,
+      "pay": 1.949,
+      "claim": 2.215,
+      "open": 21.91
+    },
+    "total": 38.107,
+    "gas": 5962974,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x63fe4bd0a3443b9879a502554915720959793aded52f0878f7ff80a0b57887f7"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xb77c845d34ceba6b3980bd995c28a2449a816f6f71da576dc921b19552406f30"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x14584d6fc8fcc88d1a0fa45ca40b6b76def62b87340596c6533fd635ada3d815"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x4f7d1d6c0025f9eb55935b9f56fab8816a29af69c290a200791176746594b963"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x99dabe09f1a25ef43dc7eabc243c27d43ff180ea600d4df2796fb80a5931ce84"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x34dec181866328f0c4fa7c712cfdde7ec1d2c9aacbc92b6d6dc87e798ec4b31e"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x0d5ee3e687f662030256b57dd57f38a05b2d13283cba1b75a8e295caafe9cee6"
+      }
+    ],
+    "compared": 18
+  },
+  {
+    "at": "2026-12-31T11:19:11.253Z",
+    "server": "local",
+    "together": 1,
+    "ok": true,
+    "seconds": {
+      "start": 2.521,
+      "seal": 5.783,
+      "join": 4.099,
+      "pay": 1.88,
+      "claim": 2.11,
+      "open": 21.725
+    },
+    "total": 38.118,
+    "gas": 6210464,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xff59b1b6754a608bec71a9dcb0024ec12555ba5d96f1bab8dba5786e478f7c12"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x7b5e3a49565a95329bd28d845db19d50e77681f912af0476a3f2faa63cf4fc05"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xb1130bc7fab8ccc4560475cf52f88b05b47e9e3e8c4c538dadb63dd6843715df"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xe6c1759e7bce170f77af5df12bbe124ec04a0d77dcab9575af374ee26d0f7fe7"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xafaf7f1af64b0d0fb793ffb2b56e55ebc84f0bbc6af88cb15ec7b5f8e70aaff8"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x70fa6b161c03b7f7e7c1cafdfdc9b9d6866a081123ca9cad369b93b45b83cf13"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x32ee5d3712c04b295ee21e6b8f3e05f98668bd6d53b0d255bfbca1f24a6cde63"
+      }
+    ],
+    "compared": 20
+  },
+  {
+    "at": "2026-12-31T11:19:54.068Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.588,
+      "seal": 19.004,
+      "join": 4.956,
+      "pay": 1.814,
+      "claim": 0.971,
+      "open": 72.846
+    },
+    "total": 102.18,
+    "gas": 7522784,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ben": 0,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xc1aee2276c5cf8b9ec2d22ef681ffe68a3feb79776685b56f68374f2b628eccb"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x12087ef42c52ea897679d289055d27606a864274a6c09d03e0bd0f22f6b993c2"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x7c6cc8f8c17db3d47b53fbf77f99a5706a7d4b96ca3229a5271a1a2bfbdc491d"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x553b4916cdcc253b755052b8f4993b7fe3e5f4167ff6f16aa223e847723bd73c"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x7cf29e6a2b765db9b5b75fec75faeb57aa18c3ad76c30876604f0acfcc8bc751"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xde72eb28e97988a64b1cce4e7973eae7fcab48ffae65f46c93070b9752520c95"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x056d32f0928006e2b4a1845fe25afebfb06f240da2fdec8e2027563e5837bee3"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x671d0dac56aedda0ca60df33096f572d32c26be7c82974e385be547b6e0ac68a"
+      }
+    ],
+    "compared": 30
+  },
+  {
+    "at": "2026-12-31T11:19:54.110Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.562,
+      "seal": 16.833,
+      "join": 5.452,
+      "pay": 1.809,
+      "claim": 1.668,
+      "open": 53.085
+    },
+    "total": 81.41,
+    "gas": 7562604,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xc5e5057d5d51e5b941ec41596907bc77ea4021bddb70fb1e97c4ee98229baf96"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xc60753bafa53ae6c7cd0e881c309d174cfadcef1b24f0c473fd21adc25bca025"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x49378208272c349837701d83fec27fb3dece9b45ac825c5374a3c915b42a18c9"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xfae809307f51d106bc3bd02f21a3a36c099f6767c5d2483a1bcb7070d7503139"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x1a8c1943cc8926eb5bb4fd621f2a141d057d3b234871c0291028d6a3d78aa701"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x0183b6753db13fbc765b67ac3e4dfeb784fd057f6b3db7d2100d4f5072dd47f6"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x647df0a56af81ed723ac395cf2e850ae976f5d89dab5976e010b44c93de7e10f"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x463cd7e7d9d2e6d3702fdfa5d84c449dfe7f90a15a6c9d243ac272a835f2a931"
+      }
+    ],
+    "compared": 30
+  },
+  {
+    "at": "2026-12-31T11:19:54.110Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.571,
+      "seal": 18.975,
+      "join": 3.305,
+      "pay": 1.795,
+      "claim": 1.657,
+      "open": 54.726
+    },
+    "total": 83.029,
+    "gas": 7562584,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x1826ffcdae1339d4c143514c0637b8c5f70bfa7888edc357c8f2c704f3641df8"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xe4f27fc9ddf0efb8c38899807a8333a4de59d136b2b11531ee899416103460ad"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xb87f0f26630041d91ff8b352ad1c82b415929e26698265a170423f926e80c149"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x21ad1988906f00acbd4e66cc7483b32b4a558c27ebba965dc2acacea19c433df"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xab7ef394dd49b9d8111fde7a431240519c6689415b4ddefb0769543e53bbcae3"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x1880a4c12c219b7bf7094dcc36436e37cd8a05f169512b77d72a044df2f2a822"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xbcbd62eb87e836cc27eb4852ae5d696f32f683ddd4408e75acc3a654d1934db6"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x7709ef740a227e92411f8284202a7a170b6a908098689e77a0014d0d5c5e4995"
+      }
+    ],
+    "compared": 30
+  },
+  {
+    "at": "2026-12-31T11:19:54.110Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.565,
+      "seal": 18.979,
+      "join": 4.82,
+      "pay": 1.808,
+      "claim": 1.683,
+      "open": 66.541
+    },
+    "total": 96.396,
+    "gas": 8738560,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "client": 100,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x0c05dcebbbc8170863c59e512e1a53db362397a1dd1711d45c64192aad7925f6"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x627b74114b39edbd1d79a6e9372c63fb7163cfb72a39154ec3325e62bd72fc4b"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x9ee63e11d8b4c9e66baa91c6e32b0ef78c6d69e0785820b7247d2b13ba6c24cf"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xd50c5b66dffc92aa63564802e93787095a73ebfba66247be8ea9ba3f56da9db6"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x12196eeffb88d0648d88ce613e28ac593d94ec2f39cf861574edffa460c040fc"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xee73e4de87e470e2b211bdd4c14d728c33ed635d16a630589df61185d9881a2a"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x845277c8c773d3fce831ef906b5fafd187a14e3e099a28478b7c35d7e1f2d305"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xbf730ec8e12de3121ce0d132e5175476061509bf01028a83368716be7710d636"
+      }
+    ],
+    "compared": 30
+  },
+  {
+    "at": "2026-12-31T11:19:54.110Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.568,
+      "seal": 18.983,
+      "join": 5.1,
+      "pay": 1.83,
+      "claim": 1.695,
+      "open": 78.175
+    },
+    "total": 108.351,
+    "gas": 9414941,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "client": 100,
+      "ben": 0
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x7ea34db8928661e4531f93f0d2fc8ada54f46baac2e737a49db7c4539b0ca428"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x166c0d5545a967713f0a024416780beb7579660b51a71c622ec7f94f5301bb04"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x3ed89eff025d4f3d119951aac6f92d074b6b9cba943a8774f1ee3a76587bdf0a"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0xac55a693d3c12b9ef21771394282f262046b89ecee28121813e64036770bb594"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xf34045301b6a1f975ad1877264ac6e99d3e590b5b469b76f1224107a28c6879d"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x827a6ba98309d0a372cd32aaf36a0da332e0017e598974d73b524a644bb78aac"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xd6b8eff9336fb6ff0c1718321bc538b3a371eb5ee6323769c94a28a2e4f1b467"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x1194641b0626efc6dbedbae991c1f8ceb99529c7bebdfe41cb7938a2cbf22649"
+      }
+    ],
+    "compared": 30
+  },
+  {
+    "at": "2026-12-31T11:22:52.262Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.691,
+      "seal": 19.238,
+      "join": 6.096,
+      "pay": 1.805,
+      "claim": 0.983,
+      "open": 73.225
+    },
+    "total": 104.04,
+    "gas": 9950564,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ben": 0,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x36fe8786f6e3f829c4cab340ab8072843ef8926c35a6af6bc150a631a708f21d"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x0bcfc18f59fbe26e827b2f44eed0bfcdd1ce39416bb5172270dbc41ad4153691"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x818f2b1a886c029ed2bc8eaa601abeecac7f78150bf168fca47460e9b2aaf853"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x1668b8c05777ae41f1737b04eafb6043207637bb90b25761d11c07abad1ce4ed"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xfbec7e52e998abdc75fdd284287d86afdc00a3dcff5a5710fed7020df68008bd"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x22711fd969b68b18ed6bead203cb05e45f048a60becb663118761ff2e491572a"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x65f4f6b16a59c09eee6e2caa9b030738b5d1aaa3dcc399fb383347e837236379"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x5c195354a153520558952bc0dc7575e5aabd0c3f8a557fa52d9fe8f22e532550"
+      }
+    ],
+    "compared": 40
+  },
+  {
+    "at": "2026-12-31T11:22:52.322Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.634,
+      "seal": 19.247,
+      "join": 5.831,
+      "pay": 1.803,
+      "claim": 1.688,
+      "open": 58.32
+    },
+    "total": 89.523,
+    "gas": 8800047,
+    "results": {
+      "firm": 9500,
+      "client": 100,
+      "ben": 0,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x083775b553ec6faaa76dfe5a5bec458d294a49672ba0409f8716086ad45074e5"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x7acb15c7eabaabd6f8436ad04f984db06b758cc55ac89b6cfabae2f91c0d30d2"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xafcb372ab56b7e28821e5cea2f30d463b111bb937b41b73356d5e5b5a08bdcb8"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x821ec62a65b30a7bfc1b5d7cf58f50ab70ccae1bce2adae95e6e9fd364308c7a"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xe3d7a92fb6e5a73b93fbac8a92c759108f9218e1fd9eb04c6fcb5507f0611787"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xdf3467ffaa5e1e1de60179706f36d10677b5985a75d1618fb4e86231c72db055"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xab0e3322177c833e65241aae1fff57dbfc8e0b9a468a2b20606f173faac36b0a"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x545ddfae6ddb0ea3c5296cf369499a70b8cc240368277c6963bbd80a5ba5f062"
+      }
+    ],
+    "compared": 40
+  },
+  {
+    "at": "2026-12-31T11:22:52.322Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.612,
+      "seal": 19.262,
+      "join": 5.823,
+      "pay": 1.831,
+      "claim": 1.665,
+      "open": 61.101
+    },
+    "total": 92.294,
+    "gas": 8760211,
+    "results": {
+      "firm": 9500,
+      "ana": 400,
+      "ben": 0,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x7599b8feff07ced8b5a8be8a05c2c8b1cc3eaa5d6c8d5606f470b06b83bf0e6f"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x60e4d6fdb7866705df9d56f5d57eb20c5e60fc08a03672e3008f8523ae06b84d"
+      },
+      {
+        "label": "Joining",
+        "hash": "0xcefbcd2a9d45298ab8bbb4d80ffa438bfa1bb5a41af83ea7219357550ea62ba8"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x5347181110c90ed4e6d24b222bfe3d6f7a06957bc5df200a09353b0ddcc2a5b2"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x68bfd69bc94d8da461e976bf532ab989d83ac62263e1986f412e3f5177c4e0e0"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x437062d684bda590a1de6704dd83a5231c40a45b02b4f12ada4145e6ec280819"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0x02a008d226bce6e80c85fe74a76836f849a4518c606ec852c7acb5dfc6760f19"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x14f600a705ef1836c97d348c9cb24abfbfbbcd7e3f2f80b0de6dd2a1e96c31f0"
+      }
+    ],
+    "compared": 40
+  },
+  {
+    "at": "2026-12-31T11:22:52.322Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.63,
+      "seal": 19.245,
+      "join": 4.15,
+      "pay": 2.22,
+      "claim": 2.087,
+      "open": 56.258
+    },
+    "total": 86.59,
+    "gas": 8907366,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "client": 100,
+      "ana": 400
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0xeeb5634dc374bb8e01d79eda6b9b1b11b03135340258db488f0d6832e05296f1"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0xdc198607950df60e77e1de1cf60335c4694a4850b8909036d27587c030f715ed"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x5fb113add13bf106fc68ccbb4f94b235340909b4e680a3f4964a18f0d205abdd"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x86bac5fde0ef963a9e305d3a3dbf77132825ea3f0e35bbb03f59b4406325744f"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0xfd8ccd2017492df32b4fe784b95c9e0018ad2ddc27b135e73a7ab02ac1dbf487"
+      },
+      {
+        "label": "The payment",
+        "hash": "0x64d622dc83f237a24fa8bfe84a87ae959b3573c74a830f1810431d5675d72ddd"
+      },
+      {
+        "label": "Ben",
+        "hash": "0x6dfc74ab685afd28a20cb523bda5db353b1a78f0f7b1dddb3895e7ae50e42ceb"
+      },
+      {
+        "label": "Ana",
+        "hash": "0xfb4cc9e9e0dc241ffe8a43313878550979a4ad6e9ab4167f94dda38177f7856f"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0x7cadb1071f71fa99ae56922d7690c55a06c480282ec75d932051a90c0203e2f1"
+      }
+    ],
+    "compared": 40
+  },
+  {
+    "at": "2026-12-31T11:22:52.322Z",
+    "server": "local",
+    "together": 5,
+    "ok": true,
+    "seconds": {
+      "start": 2.605,
+      "seal": 19.275,
+      "join": 6.36,
+      "pay": 1.811,
+      "claim": 1.709,
+      "open": 74.063
+    },
+    "total": 105.823,
+    "gas": 8760219,
+    "results": {
+      "firm": 9500,
+      "ben": 0,
+      "ana": 400,
+      "client": 100
+    },
+    "transactions": [
+      {
+        "label": "Ana's seal",
+        "hash": "0x795113668e6bc65f715d468b26e9ceb7c5701cce4a1cc55666c5f985cedb6a98"
+      },
+      {
+        "label": "Ben's seal",
+        "hash": "0x3ce0e510269e9633a89639ac3e5b05dc60843058ce9c0655ab3517223a4276ac"
+      },
+      {
+        "label": "Joining",
+        "hash": "0x8762f7463969a3600b82514c4186a408d0c75d3ccf50387059931558b62ee41d"
+      },
+      {
+        "label": "Comparing",
+        "hash": "0x8fbae134ea7d443f7469d0ff52f73e6182aaadeccbe664d5508b032bb1782e32"
+      },
+      {
+        "label": "Comparing 2",
+        "hash": "0x0b3bbc991b8d042cc5ffb8ae3c7525ca8fa3f9fa25580f1577fa8d130db42568"
+      },
+      {
+        "label": "The payment",
+        "hash": "0xa96f559a8fe21b338c30ba373924bb8f1bcb574867fbdf647aefafe30aae2753"
+      },
+      {
+        "label": "Ana and Ben",
+        "hash": "0xb9a051ff0b809f1806a349570612cdd063c6511bd5c9f4edb636f373c5b23d78"
+      },
+      {
+        "label": "Cashback",
+        "hash": "0xcd1ab2b078aa25e16df2eaec45efb924de478e9d6f76b3e4613a782448db477a"
+      }
+    ],
+    "compared": 40
+  }
+]

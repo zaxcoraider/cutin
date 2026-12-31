@@ -106,7 +106,7 @@ async function visit(visitor: number): Promise<Result> {
     await timed('open', () =>
       Promise.all(
         (['ana', 'ben', 'client', 'firm'] as Reader[]).map(async (reader) => {
-          r.results[reader] = (await ask('open', { run, reader }, visitor)).dollars;
+          r.results[reader] = (await timed(`open ${reader}`, () => ask('open', { run, reader }, visitor))).dollars;
         }),
       ),
     );
