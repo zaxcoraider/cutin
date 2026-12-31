@@ -30,5 +30,6 @@ yarn.lock
 
 # private notes (research and plans, not for the public repo)
 CUTIN_PLAN.md
+CUTIN_BUILD.md
 hackathondetails.md
 private/

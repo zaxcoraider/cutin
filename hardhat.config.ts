@@ -11,7 +11,17 @@ export const WALLETS = [
   'CUTIN_INTRODUCER_WRONG_KEY',
   'CUTIN_CLIENT_KEY',
   'CUTIN_CLIENT_SECOND_WALLET_KEY',
+  // Demo copy of the contract: see scripts/demo-run.ts.
+  'CUTIN_DEMO_IDENTITY_SIGNER_KEY',
+  'CUTIN_DEMO_FIRM_KEY',
+  'CUTIN_DEMO_ANA_KEY',
+  'CUTIN_DEMO_BEN_KEY',
+  'CUTIN_DEMO_CLIENT_KEY',
+  'CUTIN_DEMO_CLIENT_LOAD_KEY',
+  'CUTIN_DEMO_CLIENT_LATE_KEY',
 ];
+/** Keystore name of the website's permanent secret for company tags. */
+export const TAG_SECRET = 'CUTIN_TAG_SECRET';
 
 const solc = {
   version: '0.8.27',
