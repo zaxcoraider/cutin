@@ -23,3 +23,6 @@ coverage.json
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+
+# prototype, kept exactly as written
+test/FirstIntroV2.ts
