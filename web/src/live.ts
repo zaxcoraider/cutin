@@ -39,6 +39,19 @@ async function ask<T>(name: string, body: object, signal: AbortSignal): Promise<
   return answer;
 }
 
+/** The server gives up after a minute, but a busy network can need longer. Opening only reads, so asking again is safe. */
+async function openPatiently(body: object, signal: AbortSignal) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      return await ask<OpenAnswer>('open', body, signal);
+    } catch (e) {
+      const isSlow = e instanceof LiveError && e.code === 'SLOW';
+      if (!isSlow || signal.aborted || Date.now() - start > 180_000) throw e;
+    }
+  }
+}
+
 /** Keeps a result that is still on its way. A failed one is asked for again next time. */
 function keep<T>(make: () => Promise<T>) {
   let kept: Promise<T> | undefined;
@@ -69,7 +82,7 @@ function newSession(company: string, signal: AbortSignal): Session {
     start,
     prepare: { seal: prepare('seal'), join: prepare('join'), pay: prepare('pay') },
     open: Object.fromEntries(
-      READERS.map((reader) => [reader, keep(() => ask<OpenAnswer>('open', { run: session.note, reader }, signal))]),
+      READERS.map((reader) => [reader, keep(() => openPatiently({ run: session.note, reader }, signal))]),
     ) as Session['open'],
   };
   return session;

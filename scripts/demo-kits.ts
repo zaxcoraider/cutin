@@ -128,18 +128,16 @@ if (PART === 'plan' || PART === 'prepare') {
 
 if (PART === 'sweep') {
   let swept = 0n;
-  for (let kit = 0; kit < total; kit++) {
-    if (await isFree(pub, wallets, kit)) continue;
-    const last = await pub.getTransactionCount({ address: wallets(kit, 'client').address });
-    if (last < 4) {
+  const sweepKit = async (kit: number) => {
+    if (await isFree(pub, wallets, kit)) return;
+    if ((await pub.getTransactionCount({ address: wallets(kit, 'client').address })) < 4) {
       console.log(`  run ${String(kit)} was started but not finished: left alone, it may still be running`);
-      continue;
+      return;
     }
     for (const role of ROLES) {
       const account = wallets(kit, role);
       const value = (await pub.getBalance({ address: account.address })) - GAS.send * gasPrice;
       if (value <= 0n) continue;
-      const nonce = await pub.getTransactionCount({ address: account.address });
       const raw = await account.signTransaction({
         type: 'legacy',
         chainId: 97,
@@ -147,12 +145,15 @@ if (PART === 'sweep') {
         value,
         gas: GAS.send,
         gasPrice,
-        nonce,
+        nonce: await pub.getTransactionCount({ address: account.address }),
       });
       await confirmed(await pub.sendRawTransaction({ serializedTransaction: raw }));
       swept += value;
     }
-  }
+  };
+  // Different wallets, so five can go at once.
+  for (let kit = 0; kit < total; kit += 5)
+    await Promise.all([0, 1, 2, 3, 4].filter((k) => kit + k < total).map((k) => sweepKit(kit + k)));
   console.log(`swept back ${bnb(swept)}`);
 }
 if (PART === 'status' && total && !(await isReady(pub, wallets, total - 1))) throw new Error('Unexpected gap');

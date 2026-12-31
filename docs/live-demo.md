@@ -63,6 +63,8 @@ From this computer, not from the website's host. The visitor pressed every butto
 | 19  | 87 s  | opening the results, 56 s | 40             | 8,907,366 | Right amounts |
 | 20  | 106 s | opening the results, 74 s | 40             | 8,760,219 | Right amounts |
 
-**Known problem:** with five visitors at once, opening the results takes about a minute, against about 20 seconds for one. Setting up Zama's SDK once per person (runs 16 to 20) did not fix it. The cause is not known yet.
+**Known problem:** with five visitors at once, opening the results takes about a minute, against about 20 seconds for one. A log of Zama's service showed no refused or slowed requests: the results were not computed yet. The likely cause is the number of comparisons, because each of the five visitors was compared with 30 to 40 names left by earlier runs. Not proven yet.
+
+A third try with five visitors is not in the table: the computer fell asleep in the middle, so its times mean nothing and its results were not saved.
 
 Gas grows with each run because every client is compared with all names from the last hour.
