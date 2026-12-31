@@ -1,68 +1,81 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { COMPANIES, type DemoError, type DemoTx, PAYMENT, type Reader, type StepName } from '../../shared/demo.js';
+import { useLive } from './live.js';
 import { Bar, MoneyStrip, Page, type Piece, SealedName } from './parts.js';
 import { amounts, demoRun, dollars, recordedOn, step, txLink } from './record.js';
 
-const { Ana: ANA_KNOWS, Ben: BEN_KNOWS } = demoRun.sealedNames;
+/** Seconds, rounded up. First guesses from the Phase 0 measurements: replaced by the medians of the live runs. */
+const USUAL: Record<StepName | 'open', number> = { seal: 5, join: 8, pay: 5, claim: 5, open: 12 };
+const TOO_LONG = 60;
 
-type Tx = { label: string; name: string };
-type Step = { title: string; story: string; button: string; done: string; txs: Tx[] };
-const STEPS: Step[] = [
+type Step = { id: StepName; title: string; story: string; button: string; waiting: string; done: string };
+const stepsFor = (company: string, other: string, compared: number): Step[] => [
   {
+    id: 'seal',
     title: 'Two introducers seal a name',
-    story: `Ana thinks ${ANA_KNOWS} will hire this firm. Ben thinks it will be ${BEN_KNOWS}. Each seals a name before telling the firm anything.`,
+    story: `Ana thinks ${company} will hire this firm. Ben thinks it will be ${other}. Each seals a name before telling the firm anything.`,
     button: 'Seal both names',
+    waiting: 'Sealing both names.',
     done: 'Both names are sealed.',
-    txs: [
-      { label: "Ana's seal", name: 'Ana seals Harbor Studio' },
-      { label: "Ben's seal", name: 'Ben seals Pine & Co' },
-    ],
   },
   {
+    id: 'join',
     title: 'The client signs up',
-    story: `${ANA_KNOWS} proves who it is and joins.`,
+    story: `${company} proves who it is and joins.`,
     button: 'Compare the names',
-    done: 'Compared 2 names. The result is sealed.',
-    txs: [
-      { label: 'Joining', name: 'Harbor Studio joins' },
-      { label: 'Comparing', name: 'compare the names' },
-    ],
+    waiting: 'Joining and comparing the sealed names.',
+    done: `Compared ${String(compared)} names. The result is sealed.`,
   },
   {
+    id: 'pay',
     title: 'The client pays',
-    story: `${ANA_KNOWS} pays the firm ${dollars(amounts.payment)} through CutIn.`,
-    button: `Pay ${dollars(amounts.payment)}`,
+    story: `${company} pays the firm ${dollars(PAYMENT)} through CutIn.`,
+    button: `Pay ${dollars(PAYMENT)}`,
+    waiting: 'Paying.',
     done: 'Paid. The split is sealed.',
-    txs: [{ label: 'The payment', name: 'Harbor Studio pays $10,000' }],
   },
   {
+    id: 'claim',
     title: 'Everyone gets paid',
     story: 'One transaction pays Ana and Ben together. Both amounts stay sealed.',
     button: "Pay everyone's claims",
+    waiting: "Paying everyone's claims.",
     done: 'Each of them has a sealed result.',
-    txs: [
-      { label: 'Ana and Ben', name: 'one claimBatch pays Ana and Ben' },
-      { label: 'Cashback', name: 'claim cashback' },
-      { label: 'The firm', name: 'firm withdraws' },
-    ],
   },
 ];
 
-type Reader = 'ana' | 'ben' | 'client' | 'firm';
-const RESULTS: { id: Reader; who: string; text: string }[] = [
-  { id: 'ana', who: 'Ana', text: `Your cut: ${dollars(amounts.ana, true)}` },
-  { id: 'ben', who: 'Ben', text: 'Nothing from this client.' },
-  { id: 'client', who: 'Client', text: `Your cashback: ${dollars(amounts.client, true)}` },
-  { id: 'firm', who: 'Firm', text: `Your share: ${dollars(amounts.firm, true)}` },
-];
+const tx = (label: string, name: string): DemoTx => ({ label, hash: step(name).hash });
+const RECORDED: { txs: Record<StepName, DemoTx[]>; dollars: Record<Reader, number> } = {
+  txs: {
+    seal: [tx("Ana's seal", 'Ana seals Harbor Studio'), tx("Ben's seal", 'Ben seals Pine & Co')],
+    join: [tx('Joining', 'Harbor Studio joins'), tx('Comparing', 'compare the names')],
+    pay: [tx('The payment', 'Harbor Studio pays $10,000')],
+    claim: [
+      tx('Ana and Ben', 'one claimBatch pays Ana and Ben'),
+      tx('Cashback', 'claim cashback'),
+      tx('The firm', 'firm withdraws'),
+    ],
+  },
+  dollars: { ana: amounts.ana, ben: amounts.ben, client: amounts.client, firm: amounts.firm },
+};
 
-const Transactions = ({ txs }: { txs: Tx[] }) => (
+const READERS: { id: Reader; who: string; label: string }[] = [
+  { id: 'ana', who: 'Ana', label: 'Your cut' },
+  { id: 'ben', who: 'Ben', label: 'Your cut' },
+  { id: 'client', who: 'Client', label: 'Your cashback' },
+  { id: 'firm', who: 'Firm', label: 'Your share' },
+];
+const resultText = (label: string, amount: number) =>
+  amount ? `${label}: ${dollars(amount, true)}` : 'Nothing from this client.';
+
+const Transactions = ({ txs }: { txs: DemoTx[] }) => (
   <p className="muted">
     {txs.length > 1 ? 'Real testnet transactions: ' : 'Real testnet transaction: '}
-    {txs.map(({ label, name }, i) => (
-      <span key={name}>
+    {txs.map(({ label, hash }, i) => (
+      <span key={hash}>
         {i > 0 && ', '}
-        <a href={txLink(step(name).hash)} target="_blank" rel="noreferrer">
+        <a href={txLink(hash)} target="_blank" rel="noreferrer">
           {label}
         </a>
       </span>
@@ -70,16 +83,118 @@ const Transactions = ({ txs }: { txs: Tx[] }) => (
   </p>
 );
 
+/** Real waiting time, counted here. No progress bar, because nobody knows how far the network is. */
+function Waiting({ text, usual, since }: { text: string; usual: number; since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  const seconds = Math.max(0, Math.round((now - since) / 1_000));
+  return (
+    <>
+      <p>
+        {text} This usually takes about {usual} seconds. <span aria-hidden="true">{seconds} so far.</span>
+      </p>
+      {seconds >= TOO_LONG && (
+        <p>The test network is slower than usual. You can keep waiting, or watch the recording instead.</p>
+      )}
+    </>
+  );
+}
+
+const PROBLEMS: Record<DemoError, string> = {
+  NETWORK: "The test network isn't answering. Watch the recording instead.",
+  FAILED: 'The test network refused a transaction. Start again, or watch the recording instead.',
+  SLOW: 'The test network is taking too long. Try again: nothing can be paid twice. Or watch the recording instead.',
+  BUSY: 'The live demo has no free wallets right now. Watch the recording instead, or come back later.',
+  TOO_MANY_REQUESTS: 'You have used the live demo a lot this hour. Watch the recording instead, or come back later.',
+  TAKEN: 'Another visitor was faster and got these pretend people. Start again to get new ones.',
+  EXPIRED: 'This run is more than 30 minutes old. Start again to get a new one.',
+  BAD_REQUEST: 'This run got mixed up. Start again to get a new one.',
+};
+const TRY_AGAIN: DemoError[] = ['NETWORK', 'SLOW'];
+
+type Mode = 'live' | 'recorded';
+const modeNow = (): Mode => (location.hash === '#recorded' ? 'recorded' : 'live');
+
 export function Demo() {
+  const [mode, setMode] = useState(modeNow);
+  useEffect(() => {
+    const change = () => {
+      setMode(modeNow());
+    };
+    addEventListener('hashchange', change);
+    return () => {
+      removeEventListener('hashchange', change);
+    };
+  }, []);
+  return (
+    <Page here="demo">
+      <div className="mode">
+        <p>
+          {mode === 'live'
+            ? 'Live on BNB Smart Chain testnet. Pretend people, test money.'
+            : `Recorded on ${recordedOn}. Real testnet transactions, pretend people.`}
+        </p>
+        <nav aria-label="Demo version">
+          <a href="#live" aria-current={mode === 'live' ? 'true' : undefined}>
+            Live
+          </a>
+          <a href="#recorded" aria-current={mode === 'recorded' ? 'true' : undefined}>
+            Recorded
+          </a>
+        </nav>
+      </div>
+      <Run key={mode} isLive={mode === 'live'} />
+    </Page>
+  );
+}
+
+function Run({ isLive }: { isLive: boolean }) {
   const [done, setDone] = useState(0);
   const [opened, setOpened] = useState<Reader[]>([]);
   const [person, setPerson] = useState(0);
+  const [slug, setSlug] = useState<string>(COMPANIES[0].slug);
+  const { live, take, open, restart } = useLive(slug, isLive);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+
+  const chosen = COMPANIES.findIndex((c) => c.slug === slug);
+  const names = isLive
+    ? (live.names ?? { company: COMPANIES[chosen].name, other: COMPANIES[(chosen + 1) % COMPANIES.length].name })
+    : { company: demoRun.sealedNames.Ana, other: demoRun.sealedNames.Ben };
+  const { company: ANA_KNOWS, other: BEN_KNOWS } = names;
+  const STEPS = stepsFor(ANA_KNOWS, BEN_KNOWS, isLive ? (live.compared ?? 2) : 2);
+  const money = isLive ? live.dollars : RECORDED.dollars;
+
   const finished = done === STEPS.length;
   const next = STEPS.at(done);
   const last = done > 0 ? STEPS[done - 1] : undefined;
+  const lastTxs = last && (isLive ? live.txs[last.id] : RECORDED.txs[last.id]);
   const isOpen = (r: Reader) => opened.includes(r);
+  const { waiting, problem } = live;
+  const waitingStep = STEPS.find((s) => s.id === waiting?.for);
+  const waitingReader = READERS.find((r) => r.id === waiting?.for);
+  const mustRestart = problem !== undefined && !TRY_AGAIN.includes(problem.code);
+
+  const press = async (id: StepName) => {
+    if (waiting) return;
+    if (!isLive || (await take(id))) setDone(done + 1);
+  };
+  const pressOpen = async (r: Reader) => {
+    if (isOpen(r) || waiting) return;
+    if (!isLive || (await open(r))) setOpened((o) => [...o, r]);
+  };
+  const startAgain = () => {
+    setDone(0);
+    setOpened([]);
+    if (isLive) restart();
+  };
 
   // The main button goes away at the end, so the keyboard position moves to the new heading instead of getting lost.
   useEffect(() => {
@@ -96,10 +211,9 @@ export function Demo() {
       <p className="muted">{sealed ? `${who} can still read it: ${name}.` : 'Not sealed yet.'}</p>
     </>
   );
+  const textOf = (r: Reader) => resultText(READERS.find((x) => x.id === r)?.label ?? '', money[r] ?? 0);
   const result = (r: Reader) =>
-    finished && (
-      <p className="outcome">{isOpen(r) ? RESULTS.find((x) => x.id === r)?.text : 'A sealed result is waiting.'}</p>
-    );
+    finished && <p className="outcome">{isOpen(r) ? textOf(r) : 'A sealed result is waiting.'}</p>;
   const twoBars = (
     <p>
       <Bar /> <Bar />
@@ -154,112 +268,144 @@ export function Demo() {
   ];
 
   return (
-    <Page here="demo">
-      <p className="recorded">Recorded on {recordedOn}. Real testnet transactions, pretend people.</p>
-      <div className="demo">
-        <section className="story" aria-labelledby="story-title">
-          <p className="muted">{finished ? 'All paid' : `Step ${String(done + 1)} of ${String(STEPS.length)}`}</p>
-          <h1 id="story-title" ref={heading} tabIndex={-1}>
-            {next ? next.title : 'Open each result'}
-          </h1>
-          <p className="lead">{next ? next.story : 'Each person can open their own result, and nobody else can.'}</p>
+    <div className="demo">
+      <section className="story" aria-labelledby="story-title">
+        <p className="muted">{finished ? 'All paid' : `Step ${String(done + 1)} of ${String(STEPS.length)}`}</p>
+        <h1 id="story-title" ref={heading} tabIndex={-1}>
+          {next ? next.title : 'Open each result'}
+        </h1>
+        <p className="lead">{next ? next.story : 'Each person can open their own result, and nobody else can.'}</p>
 
-          {done >= 3 && (
-            <figure className="payment in-story">
-              <figcaption>
-                <span>The payment, to scale</span>
-                <strong>{dollars(amounts.payment)}</strong>
-              </figcaption>
-              <MoneyStrip open={opened.filter((r): r is Piece => r !== 'ben')} />
-              <p className="muted">
-                {opened.length === 0 && `Only ${ANA_KNOWS} can read this amount. The split is sealed.`}
-                {opened.length > 0 && opened.length < RESULTS.length && 'Dark parts are still sealed.'}
-                {opened.length === RESULTS.length &&
-                  `Firm ${dollars(amounts.firm)}, Ana ${dollars(amounts.ana)}, client ${dollars(amounts.client)}.`}
+        {done >= 3 && (
+          <figure className="payment in-story">
+            <figcaption>
+              <span>The payment, to scale</span>
+              <strong>{dollars(PAYMENT)}</strong>
+            </figcaption>
+            <MoneyStrip open={opened.filter((r): r is Piece => r !== 'ben')} />
+            <p className="muted">
+              {opened.length === 0 && `Only ${ANA_KNOWS} can read this amount. The split is sealed.`}
+              {opened.length > 0 && opened.length < READERS.length && 'Dark parts are still sealed.'}
+              {opened.length === READERS.length &&
+                `Firm ${dollars(money.firm ?? 0)}, Ana ${dollars(money.ana ?? 0)}, client ${dollars(money.client ?? 0)}.`}
+            </p>
+          </figure>
+        )}
+
+        {next ? (
+          <>
+            {isLive && done === 0 && (
+              <p className="choose">
+                <label htmlFor="company">The client in this run</label>
+                <select
+                  id="company"
+                  value={slug}
+                  disabled={waiting !== undefined}
+                  onChange={(e) => {
+                    setSlug(e.target.value);
+                  }}
+                >
+                  {COMPANIES.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <span className="muted">A pretend company</span>
               </p>
-            </figure>
-          )}
-
-          {next ? (
+            )}
             <button
               className="button"
               type="button"
+              aria-disabled={waiting !== undefined || mustRestart}
               onClick={() => {
-                setDone(done + 1);
+                if (!mustRestart) void press(next.id);
               }}
             >
               {next.button}
             </button>
-          ) : (
-            <ul className="results">
-              {RESULTS.map((r) => (
-                <li key={r.id} className={isOpen(r.id) ? `is-open ${r.id}` : ''}>
-                  <span className="who">{r.who}</span>
-                  <button
-                    className={isOpen(r.id) ? 'opened' : 'button second'}
-                    type="button"
-                    aria-disabled={isOpen(r.id)}
-                    onClick={() => {
-                      if (!isOpen(r.id)) setOpened([...opened, r.id]);
-                    }}
-                  >
-                    {isOpen(r.id) ? r.text : `Open as ${r.who}`}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <div role="status" className={finished ? 'status at-end' : 'status'}>
-            {last && !finished && <p>{last.done}</p>}
-            {opened.length === RESULTS.length && (
-              <p className="ending">Ana got paid. Ben didn't. Only they can read their own result.</p>
-            )}
-          </div>
-          {last && <Transactions txs={last.txs} />}
-          {finished && (
-            <p>
-              <a href="/proof">Check it yourself</a>
-              <button
-                className="link"
-                type="button"
-                onClick={() => {
-                  setDone(0);
-                  setOpened([]);
-                }}
-              >
-                Start again
-              </button>
-            </p>
-          )}
-        </section>
-
-        <section className="people" aria-label="What each person sees">
-          <div className="tabs">
-            {people.map((p, i) => (
-              <button
-                key={p.name}
-                type="button"
-                aria-pressed={i === person}
-                onClick={() => {
-                  setPerson(i);
-                }}
-              >
-                {p.name}
-              </button>
+          </>
+        ) : (
+          <ul className="results">
+            {READERS.map((r) => (
+              <li key={r.id} className={isOpen(r.id) ? `is-open ${r.id}` : ''}>
+                <span className="who">{r.who}</span>
+                <button
+                  className={isOpen(r.id) ? 'opened' : 'button second'}
+                  type="button"
+                  aria-disabled={isOpen(r.id) || waiting !== undefined}
+                  onClick={() => {
+                    void pressOpen(r.id);
+                  }}
+                >
+                  {isOpen(r.id) ? textOf(r.id) : `Open as ${r.who}`}
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
+        )}
+
+        <div role="status" className={finished ? 'status at-end' : 'status'}>
+          {waiting && waitingStep && (
+            <Waiting text={waitingStep.waiting} usual={USUAL[waitingStep.id]} since={waiting.since} />
+          )}
+          {waiting && waitingReader && (
+            <Waiting text={`Opening as ${waitingReader.who}.`} usual={USUAL.open} since={waiting.since} />
+          )}
+          {problem && (
+            <div className="problem">
+              <p>{PROBLEMS[problem.code]}</p>
+              <p>
+                <a href="#recorded">Watch the recording</a>
+                {(mustRestart || !problem.at) && (
+                  <button className="link" type="button" onClick={startAgain}>
+                    Start again
+                  </button>
+                )}
+              </p>
+            </div>
+          )}
+          {last && !finished && !waiting && !problem && <p>{last.done}</p>}
+          {opened.length === READERS.length && (
+            <p className="ending">Ana got paid. Ben didn't. Only they can read their own result.</p>
+          )}
+        </div>
+        {lastTxs && <Transactions txs={lastTxs} />}
+        {finished && (
+          <p>
+            <a href="/proof">Check it yourself</a>
+            <button className="link" type="button" onClick={startAgain}>
+              Start again
+            </button>
+          </p>
+        )}
+      </section>
+
+      <section className="people" aria-label="What each person sees">
+        <div className="tabs">
           {people.map((p, i) => (
-            <article key={p.name} className={i === person ? 'person is-shown' : 'person'}>
-              <h2>
-                {p.name}
-                <span className="muted">{p.role}</span>
-              </h2>
-              <div>{p.view}</div>
-            </article>
+            <button
+              key={p.name}
+              type="button"
+              aria-pressed={i === person}
+              onClick={() => {
+                setPerson(i);
+              }}
+            >
+              {p.name}
+            </button>
           ))}
-        </section>
-      </div>
-    </Page>
+        </div>
+        {people.map((p, i) => (
+          <article key={p.name} className={i === person ? 'person is-shown' : 'person'}>
+            <h2>
+              {p.name}
+              <span className="muted">{p.role}</span>
+            </h2>
+            <div>{p.view}</div>
+          </article>
+        ))}
+      </section>
+    </div>
   );
 }

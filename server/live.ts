@@ -2,14 +2,26 @@
 import { MemoryStorage, ZamaSDK, createConfig } from '@zama-fhe/sdk';
 import { bscTestnet as zamaBscTestnet } from '@zama-fhe/sdk/chains';
 import { node } from '@zama-fhe/sdk/node';
-import { ViemProvider } from '@zama-fhe/sdk/viem';
-import { type Hex, createPublicClient, fallback, http, isAddress, isHex, parseAbi, size } from 'viem';
+import { ViemProvider, createConfig as createViemConfig } from '@zama-fhe/sdk/viem';
+import {
+  type Hex,
+  type LocalAccount,
+  type PublicClient,
+  createPublicClient,
+  createWalletClient,
+  fallback,
+  http,
+  isAddress,
+  isHex,
+  parseAbi,
+  size,
+} from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 
 import { type IdentityConfig, createIdentityServer } from './identity.js';
 
-const RPCS = [
+export const RPCS = [
   'https://bsc-testnet-dataseed.bnbchain.org',
   'https://bsc-testnet.bnbchain.org',
   'https://bsc-prebsc-dataseed.bnbchain.org',
@@ -20,6 +32,36 @@ const abi = parseAbi([
   'function clientOf(address) view returns (uint256)',
   'error UnknownClient()',
 ]);
+
+/** Reads try the next address when one fails. */
+export const connect = () =>
+  createPublicClient({ chain: bscTestnet, transport: fallback(RPCS.map((url) => http(url))) });
+
+/** Without an account the SDK can only encrypt. That needs no wallet, so it never gets a key it does not need. */
+export function zama(client: PublicClient, account?: LocalAccount) {
+  // The SDK bundles its own viem version; the clients are compatible at run time but not by type.
+  const shared = {
+    storage: new MemoryStorage(),
+    relayers: { [zamaBscTestnet.id]: node() },
+  };
+  if (!account)
+    return new ZamaSDK(
+      createConfig({
+        chains: [zamaBscTestnet],
+        provider: new ViemProvider({ publicClient: client as never }),
+        ...shared,
+      }),
+    );
+  const wallet = createWalletClient({ account, chain: bscTestnet, transport: http(RPCS[0]) });
+  return new ZamaSDK(
+    createViemConfig({
+      chains: [zamaBscTestnet],
+      publicClient: client as never,
+      walletClient: wallet as never,
+      ...shared,
+    }),
+  );
+}
 
 export type Secrets = { signerKey: Hex; tagSecret: Hex; contract: Hex };
 
@@ -34,17 +76,8 @@ export function secretsFromEnvironment(env: NodeJS.ProcessEnv = process.env): Se
 }
 
 export function liveConfig({ signerKey, tagSecret, contract }: Secrets): IdentityConfig & { stop: () => void } {
-  const client = createPublicClient({ chain: bscTestnet, transport: fallback(RPCS.map((url) => http(url))) });
-  // No wallet: encrypting needs none, so the SDK never gets the signer key.
-  // The SDK bundles its own viem version; the client is compatible at run time but not by type.
-  const sdk = new ZamaSDK(
-    createConfig({
-      chains: [zamaBscTestnet],
-      provider: new ViemProvider({ publicClient: client as never }),
-      storage: new MemoryStorage(),
-      relayers: { [zamaBscTestnet.id]: node() },
-    }),
-  );
+  const client = connect();
+  const sdk = zama(client);
   return {
     chainId: bscTestnet.id,
     contract,

@@ -28,7 +28,8 @@ const serverSecret = randomBytes(32); // new for every run; never stored
 export const companyTag = (domain: string): Hex =>
   toHex(createHmac('sha256', serverSecret).update(normalize(domain)).digest());
 
-export async function setup(options: { maxActive?: bigint; feeBps?: bigint; cashbackBps?: bigint } = {}) {
+type Options = Partial<Record<'maxActive' | 'feeBps' | 'cashbackBps' | 'deposit' | 'lifetime', bigint>>;
+export async function setup(options: Options = {}) {
   const connection = await network.create();
   const { fhevm, viem, networkHelpers } = connection;
   const wallets = await viem.getWalletClients();
@@ -45,9 +46,9 @@ export async function setup(options: { maxActive?: bigint; feeBps?: bigint; cash
     address(SERVER),
     options.feeBps ?? FEE_BPS,
     options.cashbackBps ?? CASHBACK_BPS,
-    DEPOSIT,
+    options.deposit ?? DEPOSIT,
     options.maxActive ?? 100n,
-    LIFETIME,
+    options.lifetime ?? LIFETIME,
   ]);
 
   const now = () => networkHelpers.time.latest().then(BigInt);

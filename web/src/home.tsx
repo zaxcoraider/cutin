@@ -25,6 +25,9 @@ export function Home() {
           <a className="button" href="/demo">
             Try the demo
           </a>
+          <a className="second-link" href="/demo#recorded">
+            Watch the recording
+          </a>
           <p className="muted">No wallet. Test money only.</p>
         </div>
         <figure className="payment">

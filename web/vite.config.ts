@@ -12,8 +12,9 @@ const headers = Object.fromEntries(
 export default defineConfig({
   appType: 'mpa', // unknown addresses give a 404 instead of the home page
   plugins: [react()],
-  server: { fs: { allow: ['..'] } },
-  preview: { headers },
+  // /api goes to scripts/demo-local.ts: the server's own code on a simulated network.
+  server: { fs: { allow: ['..'] }, proxy: { '/api': 'http://127.0.0.1:8788' } },
+  preview: { headers, proxy: { '/api': 'http://127.0.0.1:8788' } },
   build: {
     assetsInlineLimit: 0, // the security policy allows files from our own site only, not data: links
     rolldownOptions: {

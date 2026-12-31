@@ -84,6 +84,27 @@ async function readBody(request: Request) {
   return { domain: name, wallet, token: typeof token === 'string' ? token : '', pretend };
 }
 
+/** The signature that CutIn's `join` checks. */
+export const signJoin = (
+  signer: LocalAccount,
+  chainId: number,
+  contract: Hex,
+  message: { client: Hex; encryptedId: Hex; companyTag: Hex; expiry: bigint },
+) =>
+  signer.signTypedData({
+    domain: { name: 'CutIn', version: '1', chainId, verifyingContract: contract },
+    types: {
+      Join: [
+        { name: 'client', type: 'address' },
+        { name: 'encryptedId', type: 'bytes32' },
+        { name: 'companyTag', type: 'bytes32' },
+        { name: 'expiry', type: 'uint256' },
+      ],
+    },
+    primaryType: 'Join',
+    message,
+  });
+
 export function createIdentityServer(config: IdentityConfig) {
   const { chainId, contract, signer, tagSecret, checkWebsite = checkWebsiteFile } = config;
   const limiter = config.limiter ?? memoryLimiter();
@@ -144,18 +165,11 @@ export function createIdentityServer(config: IdentityConfig) {
 
     const { encryptedId, proof } = await config.seal(companyId(domain), wallet);
     const expiry = now() + SIGNATURE_LIFETIME;
-    const signature = await signer.signTypedData({
-      domain: { name: 'CutIn', version: '1', chainId, verifyingContract: contract },
-      types: {
-        Join: [
-          { name: 'client', type: 'address' },
-          { name: 'encryptedId', type: 'bytes32' },
-          { name: 'companyTag', type: 'bytes32' },
-          { name: 'expiry', type: 'uint256' },
-        ],
-      },
-      primaryType: 'Join',
-      message: { client: wallet, encryptedId, companyTag, expiry: BigInt(expiry) },
+    const signature = await signJoin(signer, chainId, contract, {
+      client: wallet,
+      encryptedId,
+      companyTag,
+      expiry: BigInt(expiry),
     });
     return { domain, pretend, encryptedId, proof, companyTag, expiry, signature };
   });

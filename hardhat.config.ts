@@ -22,6 +22,8 @@ export const WALLETS = [
 ];
 /** Keystore name of the website's permanent secret for company tags. */
 export const TAG_SECRET = 'CUTIN_TAG_SECRET';
+/** Keystore name of the seed that every pretend person's wallet in the live demo comes from. Test money only. */
+export const DEMO_SEED = 'CUTIN_DEMO_SEED';
 
 const solc = {
   version: '0.8.27',

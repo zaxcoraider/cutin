@@ -8,6 +8,9 @@
   "functions": {
     "api/identity/*.ts": {
       "maxDuration": 60
+    },
+    "api/demo/*.ts": {
+      "maxDuration": 120
     }
   },
   "headers": [
