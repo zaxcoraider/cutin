@@ -18,7 +18,9 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 0, // the security policy allows files from our own site only, not data: links
     rolldownOptions: {
-      input: ['index.html', 'demo.html', 'proof.html'].map((f) => new URL(f, import.meta.url).pathname),
+      input: ['index.html', 'demo.html', 'proof.html', 'introduce.html', 'client.html', 'firm.html'].map(
+        (f) => new URL(f, import.meta.url).pathname,
+      ),
     },
   },
 });

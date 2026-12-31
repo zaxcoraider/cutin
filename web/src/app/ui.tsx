@@ -1,0 +1,486 @@
+// The parts that the three wallet pages share: choosing a wallet, waiting, and problems.
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type Hex, formatEther } from 'viem';
+
+import { ENOUGH_GAS, type HelpAnswer, type HelpError, type HelpKind } from '../../../shared/help.js';
+import { Page } from '../parts.js';
+import { AppError, type Done, forgetSending, problemOf, pub, resume, sendingOf } from './chain.js';
+import { SIMULATED, chain, explorer } from './config.js';
+import { load, save } from './store.js';
+import {
+  type Found,
+  type Role,
+  type Wallet,
+  browserWallet,
+  chainOf,
+  findWallets,
+  switchChain,
+  testWallet,
+} from './wallet.js';
+
+export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+export const Address = ({ of }: { of: Hex }) => (
+  <a href={explorer('address', of)} target="_blank" rel="noreferrer">
+    {short(of)}
+  </a>
+);
+export const day = (seconds: bigint | number) =>
+  new Date(Number(seconds) * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+export const usd = (units: bigint) =>
+  (Number(units) / 1e6).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const bnb = (wei: bigint) => Number(formatEther(wei)).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+
+const REASONS: Record<string, string> = {
+  TooManyIntroductions: 'This wallet already has 10 sealed names. Take back the deposit of an expired one first.',
+  CompanyAlreadyJoined: 'This company already joined with another wallet.',
+  AlreadyClient: 'That wallet already belongs to a client.',
+  SignatureExpired: 'The proof is more than 15 minutes old. Prove the company again.',
+  StillChecking: 'The sealed names are not all compared yet. Compare them first.',
+  NoLinkOffer: 'This offer was taken back.',
+  NotExpired: 'The 90 days are not over yet, so the deposit has to stay.',
+  AlreadyRefunded: 'This deposit was already paid back.',
+};
+const PROBLEMS: Record<AppError['code'], string> = {
+  REJECTED: 'You said no in your wallet, so nothing was sent. Press the button again when you are ready.',
+  NO_GAS:
+    'This wallet has too little test BNB for the network fee. Press "Get more" next to your balance, then try again.',
+  WRONG_NETWORK: `Your wallet is on another network. Switch it to ${chain.name}, then try again.`,
+  NETWORK: "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
+  SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
+  FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
+  BUSY: 'Another tab is using this wallet. Finish there first.',
+  UNSURE: 'This page closed while your wallet was asking.',
+  NO_STORAGE:
+    'This browser does not let the page save anything, so a refresh could lose your place. Use a normal window.',
+  UNREADABLE: 'Zama has not opened this amount yet. It stays safe on the network. Try again in a minute.',
+  UNSEALED: 'Sealing did not work, so nothing was sent. Check your connection, then try again.',
+};
+export const textOf = ({ code, detail }: AppError) => (detail && REASONS[detail]) ?? PROBLEMS[code];
+
+/** One action at a time, with what is being waited for and what went wrong. */
+export function useWork() {
+  const [working, setWorking] = useState<{ text: string; usual: string; since: number }>();
+  const [problem, setProblem] = useState<AppError>();
+  const busy = useRef(false);
+  const say = useCallback((text: string, usual: string) => {
+    setWorking((w) => ({ text, usual, since: w?.since ?? Date.now() }));
+  }, []);
+  /** True when it worked. */
+  const run = useCallback(
+    async (text: string, usual: string, work: () => Promise<unknown>) => {
+      if (busy.current) return false;
+      busy.current = true;
+      setProblem(undefined);
+      say(text, usual);
+      try {
+        await work();
+        return true;
+      } catch (error) {
+        setProblem(problemOf(error));
+        return false;
+      } finally {
+        busy.current = false;
+        setWorking(undefined);
+      }
+    },
+    [say],
+  );
+  return { working, problem, setProblem, run, say };
+}
+export type Work = ReturnType<typeof useWork>;
+
+export function Status({ work, children }: { work: Work; children?: ReactNode }) {
+  const { working, problem } = work;
+  const [now, setNow] = useState(Date.now);
+  const isWorking = working !== undefined;
+  useEffect(() => {
+    if (!isWorking) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 1_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [isWorking]);
+  return (
+    <div role="status" className="status">
+      {working && (
+        <p>
+          {working.text} This usually takes {working.usual}.{' '}
+          <span aria-hidden="true">{Math.max(0, Math.round((now - working.since) / 1_000))} seconds so far.</span>
+        </p>
+      )}
+      {!working && problem && (
+        <div className="problem">
+          <p>{textOf(problem)}</p>
+        </div>
+      )}
+      {!working && !problem && children}
+    </div>
+  );
+}
+
+export function Button({
+  work,
+  second,
+  onPress,
+  children,
+}: {
+  work: Work;
+  second?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={second ? 'button second' : 'button'}
+      aria-disabled={work.working !== undefined}
+      onClick={() => {
+        if (!work.working) onPress();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+const HELP: Record<HelpError, string> = {
+  BAD_REQUEST: 'That did not work. Reload the page and try again.',
+  TOO_MANY_REQUESTS: 'You asked for test money many times this hour. Try again later.',
+  ALREADY: 'This wallet already has enough.',
+  EMPTY: 'Our test wallet is empty right now. Get free test BNB from the BNB Chain faucet instead.',
+  TRY_AGAIN: 'The test network did not answer. Try again in a moment.',
+};
+/** Undefined when it worked, otherwise what to tell the visitor. */
+export async function askHelp(kind: HelpKind, wallet: Hex): Promise<string | undefined> {
+  try {
+    const res = await fetch('/api/wallet/help', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ wallet, kind }),
+    });
+    const answer = (await res.json()) as Partial<HelpAnswer> & { error?: HelpError };
+    return answer.error ? HELP[answer.error] : undefined;
+  } catch {
+    return HELP.TRY_AGAIN;
+  }
+}
+
+export type Ready = {
+  wallet: Wallet;
+  work: Work;
+  balance: bigint;
+  /** Goes up whenever something may have changed on the network. */
+  version: number;
+  refresh: () => void;
+};
+type Props = {
+  role: Role;
+  title: string;
+  lead: string;
+  /** What the visitor sees before choosing a wallet. */
+  before?: ReactNode;
+  /** An earlier transaction was finished after a refresh. */
+  onResumed?: (done: Done, wallet: Wallet) => void;
+  children: (ready: Ready) => ReactNode;
+};
+const LOW = 200_000_000_000_000n; // 0.0002 test BNB, enough for several transactions
+
+const TABS: { role: Role; href: string; label: string }[] = [
+  { role: 'introducer', href: '/introduce', label: 'Introducer' },
+  { role: 'client', href: '/client', label: 'Client' },
+  { role: 'firm', href: '/firm', label: 'Firm' },
+];
+
+export function WalletPage({ role, title, lead, before, onResumed, children }: Props) {
+  const [found, setFound] = useState<Found[]>([]);
+  const [wallet, setWallet] = useState<Wallet>();
+  const [wrongChain, setWrongChain] = useState(false);
+  const [balance, setBalance] = useState<bigint>();
+  const [version, setVersion] = useState(0);
+  const [helpText, setHelpText] = useState<string>();
+  const [isUnsure, setUnsure] = useState(false);
+  const work = useWork();
+  const { run, setProblem } = work;
+  const refresh = useCallback(() => {
+    setVersion((v) => v + 1);
+  }, []);
+  const resumed = useRef(onResumed);
+  resumed.current = onResumed;
+
+  useEffect(() => findWallets(setFound), []);
+  // Use the same wallet as last time, without asking.
+  const choice = load<string>(`wallet:${role}`);
+  useEffect(() => {
+    if (wallet) return;
+    if (choice === 'test') setWallet(testWallet(role, false));
+    const known = found.find((f) => f.id === choice);
+    if (known)
+      void browserWallet(known, false)
+        .then(setWallet)
+        .catch(() => undefined);
+  }, [found, choice, role, wallet]);
+
+  // The visitor can change account or network inside their wallet at any time.
+  useEffect(() => {
+    if (wallet?.kind !== 'browser') return;
+    const known = found.find((f) => f.id === choice);
+    if (!known) return;
+    const changed = () => {
+      void browserWallet(known, false).then(setWallet);
+    };
+    known.provider.on('accountsChanged', changed);
+    known.provider.on('chainChanged', changed);
+    return () => {
+      known.provider.removeListener('accountsChanged', changed);
+      known.provider.removeListener('chainChanged', changed);
+    };
+  }, [wallet?.kind, found, choice]);
+
+  useEffect(() => {
+    if (!wallet) return;
+    let old = false;
+    void chainOf(wallet).then(
+      (id) => {
+        if (!old) setWrongChain(id !== chain.id);
+      },
+      () => undefined,
+    );
+    pub.getBalance({ address: wallet.address }).then(
+      (b) => {
+        if (!old) setBalance(b);
+      },
+      (error: unknown) => {
+        if (!old) setProblem(problemOf(error));
+      },
+    );
+    return () => {
+      old = true;
+    };
+  }, [wallet, version, setProblem]);
+
+  const pickUp = useCallback(
+    async (w: Wallet) => {
+      if (!sendingOf(w.address)) return;
+      let unsure = false;
+      await run('Finishing your last transaction.', 'a few seconds', async () => {
+        try {
+          const done = await resume(w.address);
+          if (done) resumed.current?.(done, w);
+        } catch (error) {
+          if (!(error instanceof AppError) || error.code !== 'UNSURE') throw error;
+          unsure = true;
+        }
+      });
+      setUnsure(unsure);
+      refresh();
+    },
+    [run, refresh],
+  );
+  useEffect(() => {
+    if (wallet) void pickUp(wallet);
+  }, [wallet, pickUp]);
+
+  const useTest = () => {
+    const made = testWallet(role, true);
+    if (!made) {
+      setProblem(new AppError('NO_STORAGE'));
+      return;
+    }
+    save(`wallet:${role}`, 'test');
+    setWallet(made);
+  };
+  const useBrowser = (f: Found) =>
+    void run(`Waiting for ${f.name}.`, 'until you answer there', async () => {
+      const chosen = await browserWallet(f, true);
+      if (!chosen) return;
+      save(`wallet:${role}`, f.id);
+      setWallet(chosen);
+    });
+  const leave = () => {
+    save(`wallet:${role}`, undefined);
+    setWallet(undefined);
+    setBalance(undefined);
+    setWrongChain(false);
+    setHelpText(undefined);
+    setUnsure(false);
+    setProblem(undefined);
+  };
+  const getGas = (address: Hex) =>
+    void run('Sending you a little test BNB.', 'about 5 seconds', async () => {
+      setHelpText(await askHelp('gas', address));
+      refresh();
+    });
+
+  return (
+    <Page here="use">
+      <div className="mode">
+        <p>{SIMULATED ? 'Local simulator. Nothing here is real.' : 'BNB Smart Chain testnet. Test money only.'}</p>
+        <nav aria-label="Who you are">
+          {TABS.map((t) => (
+            <a key={t.role} href={t.href} aria-current={t.role === role ? 'true' : undefined}>
+              {t.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <section className="intro">
+        <h1>{title}</h1>
+        <p className="lead">{lead}</p>
+      </section>
+      {before}
+      {!wallet && (
+        <section className="panel" aria-labelledby="choose-wallet">
+          <h2 id="choose-wallet">Choose a wallet</h2>
+          {role !== 'firm' && (
+            <>
+              <Button work={work} onPress={useTest}>
+                Make a test wallet here
+              </Button>
+              <p className="muted">
+                Nothing to install. It is made in this page and stored only in this browser. Test money only.
+              </p>
+            </>
+          )}
+          {found.map((f) => (
+            <p key={f.id} className="row">
+              <Button
+                work={work}
+                second
+                onPress={() => {
+                  useBrowser(f);
+                }}
+              >
+                Use my wallet: {f.name}
+              </Button>
+            </p>
+          ))}
+          {found.length === 0 && (
+            <p className="muted">To use your own wallet, open this page in a browser that has one, like MetaMask.</p>
+          )}
+          <Status work={work} />
+        </section>
+      )}
+      {wallet && (
+        <>
+          <section className="panel wallet" aria-label="Your wallet">
+            <p>
+              <strong>{wallet.name}</strong> <Address of={wallet.address} />
+              {wallet.kind === 'test' && <span className="muted"> Test money only, kept in this browser</span>}
+            </p>
+            <p>
+              {balance === undefined ? 'Reading the balance.' : `${bnb(balance)} test BNB`}
+              {balance !== undefined && balance >= LOW && balance < ENOUGH_GAS && (
+                <button
+                  className="link"
+                  type="button"
+                  aria-disabled={work.working !== undefined}
+                  onClick={() => {
+                    if (!work.working) getGas(wallet.address);
+                  }}
+                >
+                  Get more
+                </button>
+              )}
+              <button className="link" type="button" onClick={leave}>
+                Change wallet
+              </button>
+            </p>
+          </section>
+          {helpText && balance !== undefined && balance >= LOW && <p className="muted">{helpText}</p>}
+          {balance === undefined && work.problem && (
+            <section className="panel">
+              <Status work={work} />
+              <Button
+                work={work}
+                onPress={() => {
+                  setProblem(undefined);
+                  refresh();
+                }}
+              >
+                Read again
+              </Button>
+            </section>
+          )}
+          {wrongChain ? (
+            <section className="panel">
+              <h2>Your wallet is on another network</h2>
+              <p>CutIn only works on {chain.name}. Your money on other networks is not touched.</p>
+              <Button
+                work={work}
+                onPress={() =>
+                  void run(`Waiting for ${wallet.name}.`, 'until you answer there', async () => {
+                    await switchChain(wallet);
+                    refresh();
+                  })
+                }
+              >
+                Switch to {chain.name}
+              </Button>
+              <Status work={work} />
+            </section>
+          ) : isUnsure ? (
+            <section className="panel">
+              <h2>Check your wallet first</h2>
+              <p className="measure">
+                This page closed while {wallet.name} was asking you to confirm something. If the question is still open
+                there, reject it. If you already confirmed, wait a few seconds, then look at your{' '}
+                <a href={explorer('address', wallet.address)} target="_blank" rel="noreferrer">
+                  latest transactions
+                </a>
+                . That way nothing is sent twice.
+              </p>
+              <Button
+                work={work}
+                onPress={() => {
+                  forgetSending(wallet.address);
+                  setUnsure(false);
+                  refresh();
+                }}
+              >
+                I checked, continue
+              </Button>
+            </section>
+          ) : balance !== undefined && balance < LOW && !sendingOf(wallet.address) ? (
+            <section className="panel">
+              <h2>First, a little test BNB</h2>
+              <p>It pays the network fees and has no real value.</p>
+              <Button
+                work={work}
+                onPress={() => {
+                  getGas(wallet.address);
+                }}
+              >
+                Get free test BNB
+              </Button>
+              <Status work={work}>{helpText && <p>{helpText}</p>}</Status>
+              {helpText && (
+                <p>
+                  <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">
+                    BNB Chain faucet
+                  </a>
+                </p>
+              )}
+            </section>
+          ) : (
+            balance !== undefined && (
+              <>
+                {sendingOf(wallet.address) && !work.working && (
+                  <section className="panel">
+                    <h2>A transaction is still on its way</h2>
+                    <Status work={work} />
+                    <Button work={work} onPress={() => void pickUp(wallet)}>
+                      Check again
+                    </Button>
+                  </section>
+                )}
+                {children({ wallet, work, balance, version, refresh })}
+              </>
+            )
+          )}
+        </>
+      )}
+    </Page>
+  );
+}

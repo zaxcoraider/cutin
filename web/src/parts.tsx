@@ -48,7 +48,7 @@ export function MoneyStrip({ open, onLoad = false }: { open: Piece[]; onLoad?: b
   );
 }
 
-export function Page({ here, children }: { here?: 'demo' | 'proof'; children: ReactNode }) {
+export function Page({ here, children }: { here?: 'demo' | 'proof' | 'use'; children: ReactNode }) {
   return (
     <>
       <a className="skip" href="#main">
@@ -61,6 +61,9 @@ export function Page({ here, children }: { here?: 'demo' | 'proof'; children: Re
         <nav aria-label="Main">
           <a href="/demo" aria-current={here === 'demo' ? 'page' : undefined}>
             Demo
+          </a>
+          <a href="/introduce" aria-current={here === 'use' ? 'page' : undefined}>
+            Use it
           </a>
           <a href="/proof" aria-current={here === 'proof' ? 'page' : undefined}>
             Proof

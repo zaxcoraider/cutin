@@ -24,6 +24,8 @@ export const WALLETS = [
 export const TAG_SECRET = 'CUTIN_TAG_SECRET';
 /** Keystore name of the seed that every pretend person's wallet in the live demo comes from. Test money only. */
 export const DEMO_SEED = 'CUTIN_DEMO_SEED';
+/** Keystore name of the wallet that gives new visitors test money. It holds only what we are ready to lose. */
+export const HELPER = 'CUTIN_HELPER_KEY';
 
 const solc = {
   version: '0.8.27',

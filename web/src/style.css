@@ -753,3 +753,146 @@ pre {
     background-color: var(--ink);
   }
 }
+
+/* The three wallet pages */
+main > .panel {
+  margin-top: 24px;
+  padding: clamp(18px, 3vw, 32px);
+  max-width: 760px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+}
+main > .panel > h2 {
+  margin-bottom: 12px;
+  font-size: clamp(22px, 2.6vw, 27px);
+}
+.panel > .button,
+.panel .rows,
+.panel .field,
+.panel .row {
+  margin-top: 20px;
+}
+.panel > .button + .muted,
+.panel > p + p {
+  margin-top: 10px;
+}
+main > .panel.wallet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  padding-block: 8px;
+}
+.wallet p + p {
+  margin-top: 0;
+}
+.panel .status {
+  min-height: 0;
+  margin: 16px 0;
+}
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.field input {
+  width: 100%;
+  max-width: 440px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--muted);
+  border-radius: var(--corner);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.field p {
+  margin-top: 8px;
+  max-width: 38em;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.options input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green);
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.rows li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rows .button {
+  flex: none;
+}
+.rows strong + .muted,
+.rows .bar + .muted {
+  display: block;
+}
+.amount {
+  margin-top: 12px;
+  font: 700 34px/1.2 var(--heading);
+  color: var(--green);
+}
+.link[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.link.flat {
+  margin-left: 0;
+}
+.facts {
+  margin: 16px 0 0;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.facts pre {
+  font-weight: 400;
+}
+@media (min-width: 560px) {
+  .facts.two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+  }
+  .facts.two dd {
+    margin: 0;
+  }
+}
+@media (max-width: 420px) {
+  .top nav a {
+    padding: 12px 8px;
+  }
+}

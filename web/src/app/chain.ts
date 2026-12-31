@@ -1,0 +1,187 @@
+// Reads the network and sends transactions. Every transaction is written down in this browser before it is sent, so a
+// refresh or a closed tab can pick it up again instead of sending it twice.
+import {
+  type Hex,
+  type TransactionReceipt,
+  BaseError,
+  ContractFunctionRevertedError,
+  createPublicClient,
+  decodeErrorResult,
+  fallback,
+  http,
+  keccak256,
+} from 'viem';
+
+import { CUTIN, RPCS, chain, cutInAbi } from './config.js';
+import { load, save } from './store.js';
+import { type Wallet, chainOf } from './wallet.js';
+
+export const pub = createPublicClient({ chain, transport: fallback(RPCS.map((url) => http(url))) });
+export const cutIn = { address: CUTIN, abi: cutInAbi } as const;
+
+export type Problem =
+  | 'REJECTED' // the visitor said no in their wallet
+  | 'NO_GAS'
+  | 'WRONG_NETWORK'
+  | 'NETWORK'
+  | 'SLOW' // sent, not confirmed yet
+  | 'FAILED' // refused by the contract; `detail` names the reason
+  | 'BUSY' // another tab is sending
+  | 'UNSURE' // the page closed while the wallet was asking
+  | 'NO_STORAGE'
+  | 'UNREADABLE' // Zama did not open a sealed amount
+  | 'UNSEALED'; // encrypting did not work
+export class AppError extends Error {
+  readonly code: Problem;
+  readonly detail?: string;
+  constructor(code: Problem, detail?: string) {
+    super(code);
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+/** Turns viem's and the wallets' many errors into one of ours. */
+export function problemOf(error: unknown): AppError {
+  if (error instanceof AppError) return error;
+  const text = String(error);
+  if (error instanceof BaseError) {
+    const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
+    if (revert instanceof ContractFunctionRevertedError) return new AppError('FAILED', revert.data?.errorName);
+    const data = (error.walk((e) => typeof (e as { data?: unknown }).data === 'string') as { data?: Hex } | null)?.data;
+    if (data && data.length >= 10) {
+      try {
+        return new AppError('FAILED', decodeErrorResult({ abi: cutInAbi, data }).errorName);
+      } catch {
+        return new AppError('FAILED');
+      }
+    }
+  }
+  if (/user rejected|user denied|rejected the request|\b4001\b/i.test(text)) return new AppError('REJECTED');
+  if (/insufficient funds|exceeds the balance|gas required exceeds/i.test(text)) return new AppError('NO_GAS');
+  if (/revert/i.test(text)) return new AppError('FAILED');
+  return new AppError('NETWORK');
+}
+
+/** `note` stays in this browser. It can hold a company name. */
+export type Sending = { kind: string; nonce: number; hash?: Hex; raw?: Hex; note?: string };
+export type Done = { kind: string; note?: string; receipt: TransactionReceipt };
+const keyOf = (address: Hex) => `sending:${address.toLowerCase()}`;
+export const sendingOf = (address: Hex) => load<Sending>(keyOf(address));
+export const forgetSending = (address: Hex) => save(keyOf(address), undefined);
+
+/** Asks every second for a minute. One failed answer does not matter. */
+async function receiptOf(hash: Hex): Promise<TransactionReceipt> {
+  for (const start = Date.now(); Date.now() - start < 60_000;) {
+    const receipt = await pub.getTransactionReceipt({ hash }).catch(() => undefined);
+    if (receipt) return receipt;
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+  throw new AppError('SLOW');
+}
+
+async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
+  const receipt = await receiptOf(sending.hash);
+  forgetSending(address);
+  if (receipt.status !== 'success') throw new AppError('FAILED');
+  return { kind: sending.kind, note: sending.note, receipt };
+}
+
+/** Only one tab may use a wallet at a time. */
+async function alone<T>(address: Hex, work: () => Promise<T>): Promise<T> {
+  // Old browsers have no locks; there the wallet's own transaction numbers still prevent a double send.
+  if (!('locks' in navigator)) return work();
+  return navigator.locks.request(keyOf(address), { ifAvailable: true }, (lock) => {
+    if (!lock) throw new AppError('BUSY');
+    return work();
+  });
+}
+
+export type Call = { to: Hex; data: Hex; value?: bigint };
+export const send = (wallet: Wallet, kind: string, call: Call, note?: string): Promise<Done> =>
+  alone(wallet.address, async () => {
+    if (sendingOf(wallet.address)) throw new AppError('SLOW'); // finish the earlier one first
+    const { address, client } = wallet;
+    try {
+      if ((await chainOf(wallet)) !== chain.id) throw new AppError('WRONG_NETWORK');
+      // Asking first shows a refusal before the wallet opens, and costs nothing.
+      const [gas, nonce, gasPrice, balance] = await Promise.all([
+        pub.estimateGas({ account: address, ...call }),
+        pub.getTransactionCount({ address, blockTag: 'pending' }),
+        pub.getGasPrice(),
+        pub.getBalance({ address }),
+      ]);
+      const limit = (gas * 125n) / 100n;
+      if (balance < limit * gasPrice + (call.value ?? 0n)) throw new AppError('NO_GAS');
+      const sending: Sending = { kind, nonce, note };
+      if (client.account.type === 'local') {
+        const raw = await client.account.signTransaction({
+          type: 'legacy',
+          chainId: chain.id,
+          nonce,
+          gas: limit,
+          gasPrice,
+          ...call,
+        });
+        const hash = keccak256(raw);
+        if (!save(keyOf(address), { ...sending, hash, raw })) throw new AppError('NO_STORAGE');
+        await pub.sendRawTransaction({ serializedTransaction: raw });
+        return await finish(address, { ...sending, hash });
+      }
+      if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
+      const hash = await client.request({
+        method: 'eth_sendTransaction',
+        params: [
+          {
+            from: address,
+            to: call.to,
+            data: call.data,
+            value: `0x${(call.value ?? 0n).toString(16)}`,
+            gas: `0x${limit.toString(16)}`,
+          },
+        ],
+      });
+      save(keyOf(address), { ...sending, hash });
+      return await finish(address, { ...sending, hash });
+    } catch (error) {
+      const problem = problemOf(error);
+      const now = sendingOf(address);
+      // With a hash it may have been sent, even if the answer got lost: keep it. Without one the wallet refused it.
+      if (now && !now.hash && problem.code !== 'NETWORK') forgetSending(address);
+      if (now?.hash && problem.code === 'NO_GAS') forgetSending(address);
+      throw problem;
+    }
+  });
+
+/** Picks up a transaction from before a refresh. Undefined when there is none. */
+export const resume = (address: Hex): Promise<Done | undefined> =>
+  alone(address, async () => {
+    const sending = sendingOf(address);
+    if (!sending) return undefined;
+    const { hash, raw } = sending;
+    if (!hash) throw new AppError('UNSURE', sending.kind);
+    // Sending exactly the same one again is safe: it can count only once.
+    if (raw) await pub.sendRawTransaction({ serializedTransaction: raw }).catch(() => undefined);
+    return finish(address, { ...sending, hash });
+  });
+
+/** The client number of a wallet, or undefined. */
+export async function clientOf(address: Hex): Promise<bigint | undefined> {
+  try {
+    return await pub.readContract({ ...cutIn, functionName: 'clientOf', args: [address] });
+  } catch (error) {
+    if (problemOf(error).detail === 'UnknownClient') return undefined;
+    throw problemOf(error);
+  }
+}
+
+/** Runs many small reads a few at a time, so a public node does not refuse them. */
+export async function inGroups<T, R>(items: T[], work: (item: T) => Promise<R>, size = 20): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += size) results.push(...(await Promise.all(items.slice(i, i + size).map(work))));
+  return results;
+}
+export const MAX_LISTED = 200;
+/** The newest numbers below `count`, newest first. */
+export const newest = (count: bigint) =>
+  Array.from({ length: Math.min(Number(count), MAX_LISTED) }, (_, i) => count - 1n - BigInt(i));
