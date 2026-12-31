@@ -1,0 +1,10 @@
+{
+  "contract": "0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa",
+  "company": "phase-one-check.example",
+  "pretend": true,
+  "wallet": "0x6f94f60b8fdabbaee859ad47ce76ab1218ab5566",
+  "client": "1",
+  "hash": "0xf470b26794427c6bce86b2a007cafdf0c73c894590b791cade3981ebb9bdf3bb",
+  "gas": "593726",
+  "serverSeconds": 10.863
+}
