@@ -6,18 +6,19 @@ Status: contract and local tests only. Not deployed, not audited, test money onl
 
 ## What is private
 
-| Data                                          | Who can read it                       |
-| --------------------------------------------- | ------------------------------------- |
-| Company name in an introduction               | Nobody, not even through the contract |
-| Whether an introduction won, and the fee paid | That introducer                       |
-| Payment amount                                | The payer                             |
-| Cashback                                      | The client's main wallet              |
-| The firm's unpaid balance                     | The firm                              |
+| Data                            | Who can read it                                        |
+| ------------------------------- | ------------------------------------------------------ |
+| Company name in an introduction | Nobody, not even through the contract                  |
+| Whether an introduction won     | Nobody directly. Its owner can tell once a fee arrives |
+| Fee paid out                    | That introducer                                        |
+| Payment amount                  | The payer                                              |
+| Cashback                        | The client's main wallet                               |
+| The firm's unpaid balance       | The firm                                               |
 
 ## What still leaks
 
 - **Public:** which wallets introduced, joined, linked, paid or were paid out, and when; the fee and cashback percentages; whether an introduction expired.
-- **A winning introducer** learns which client wallet belongs to the company they introduced. The fee percentage is public, so they can also work out each payment from their fee.
+- **A winning introducer** can tell that they won, and which client wallet belongs to the company they introduced, once a claim brings a fee. Before the client pays, winners and losers all receive an encrypted zero, so sealing guesses reveals nothing. The fee percentage is public, so they can also work out each payment from their fee.
 - **A client with cashback** learns that somebody introduced them, but not who.
 - **The firm** can work out each payment's net amount by watching its balance, and can tell that some introduction won. If very few wallets introduced anyone before the client joined, it can guess which one.
 - **Claims** look the same for winners and losers, but only if they are triggered for everyone. A person who claims only for themselves gives a hint.
@@ -27,6 +28,8 @@ Status: contract and local tests only. Not deployed, not audited, test money onl
 
 - Firm and client can agree to pay outside the app. A client can introduce itself through another wallet.
 - Someone can guess by introducing many companies. Deposits and a per-wallet limit make this expensive, not impossible.
+- Someone can slow down new clients by sealing many fake introductions, because each client must be compared with all live ones before it can pay. 1,000 fakes add 40 `check` calls, about 280 million gas, per new client. Deposits make this costly but do not prevent it: the money comes back after expiry. Expired introductions are skipped with `advanceFirstLive`.
+  - **Suggested deposit:** 0.01 test BNB on testnet, so testers can afford it, and about 0.05 BNB for real use, where 1,000 fakes would lock up 50 BNB for the whole lifetime. This is our judgement, not a measured figure.
 - The identity server is trusted to check emails. A stolen signing key allows fake sign-ups, and the key cannot be changed after deployment.
 - The live cUSDCMock can be paused or upgraded, and can block wallets. Payments and claims depend on it.
 
