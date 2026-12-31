@@ -2,24 +2,15 @@ import fhevmPlugin from '@fhevm/hardhat-plugin-v3';
 import hardhatToolboxViemPlugin from '@nomicfoundation/hardhat-toolbox-viem';
 import { configVariable, defineConfig } from 'hardhat/config';
 
+const solc = {
+  version: '0.8.27',
+  settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 200 } },
+};
+
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin],
-  solidity: {
-    profiles: {
-      default: {
-        version: '0.8.27',
-      },
-      production: {
-        version: '0.8.27',
-        settings: {
-          optimizer: {
-            enabled: true,
-            runs: 200,
-          },
-        },
-      },
-    },
-  },
+  // Tests and deployment use exactly the same compiler settings.
+  solidity: { profiles: { default: solc, production: solc } },
   networks: {
     hardhatMainnet: {
       type: 'edr-simulated',
