@@ -4,7 +4,10 @@ import tseslint from 'typescript-eslint';
 const typescriptFiles = [
   'hardhat.config.ts',
   'ignition/**/*.ts',
+  'api/**/*.ts',
   'scripts/**/*.ts',
+  'server/**/*.ts',
+  'shared/**/*.ts',
   'tasks/**/*.ts',
   'test/**/*.ts',
   'test-support/**/*.ts',
