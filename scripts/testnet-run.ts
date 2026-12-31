@@ -161,13 +161,13 @@ async function encrypt(
   let out: { handle: Hex; proof: Hex };
   if (live) {
     const e = await sdkOf(by).encrypt({ values: [{ value, type }], ...input });
-    out = { handle: e.encryptedValues[0] as Hex, proof: e.inputProof };
+    out = { handle: e.encryptedValues[0], proof: e.inputProof };
   } else if (type === 'euint64') {
     const e = await fhevm.helpers.encryptUint64({ value, ...input });
-    out = { handle: e.externalEuint64 as Hex, proof: e.inputProof as Hex };
+    out = { handle: e.externalEuint64, proof: e.inputProof };
   } else {
     const e = await fhevm.helpers.encryptUint128({ value, ...input });
-    out = { handle: e.externalEuint128 as Hex, proof: e.inputProof as Hex };
+    out = { handle: e.externalEuint128, proof: e.inputProof };
   }
   state.encryptSeconds[what] = (Date.now() - start) / 1000;
   return out;
@@ -176,7 +176,9 @@ const decryptOnce = async (handle: Hex, contract: Hex, reader: number) => {
   if (!live)
     return fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: contract, userAddress: address(reader) });
   const values = await sdkOf(reader).decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]);
-  return BigInt(values[handle] as bigint);
+  const value = values[handle];
+  if (typeof value !== 'bigint') throw new Error('Expected a number from the decryption');
+  return value;
 };
 const failures: string[] = [];
 /** A continued run keeps the first good result and its timing. */
@@ -196,7 +198,7 @@ function record(d: Decryption) {
 async function expectValue(what: string, handle: Hex, contract: Hex, reader: number, expected: bigint) {
   if (passed(what, reader)) return;
   const start = Date.now();
-  let got = '';
+  let got: string;
   let tries = 0;
   let ok = false;
   do {

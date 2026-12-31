@@ -135,8 +135,8 @@ type Receipt = Awaited<ReturnType<typeof step>>;
 type Call = { address: Hex; abi: readonly unknown[]; functionName: string; args: readonly unknown[] };
 const call = (name: string, by: number, c: Call) =>
   step(name, by, async () => {
-    const gas = ((await pub.estimateContractGas({ ...c, account: wallets[by].account } as never)) * 12n) / 10n;
-    return wallets[by].writeContract({ ...c, gas, gasPrice } as never);
+    const gas = ((await pub.estimateContractGas({ ...c, account: wallets[by].account })) * 12n) / 10n;
+    return wallets[by].writeContract({ ...c, gas, gasPrice });
   });
 
 // ---------------------------------------------------------------- encryption (real on testnet, mocked locally)
@@ -158,19 +158,24 @@ const sdkOf = (i: number) => {
   }
   return sdk;
 };
-async function encrypt(by: number, type: 'euint64' | 'euint128', value: bigint, user: number, contract: Hex) {
+async function encrypt(type: 'euint64' | 'euint128', value: bigint, user: number, contract: Hex) {
   const start = Date.now();
   const input = { contractAddress: contract, userAddress: address(user) };
   let out: readonly [Hex, Hex];
   if (live) {
-    const e = await sdkOf(by).encrypt({ values: [{ value, type }], ...input });
-    out = [e.encryptedValues[0] as Hex, e.inputProof];
+    // One shared SDK, so Zama's large key files are downloaded once. Encrypting sends no transaction: retrying is safe.
+    const attempt = () => sdkOf(DEPLOYER).encrypt({ values: [{ value, type }], ...input });
+    const e = await attempt().catch((error: unknown) => {
+      console.log(`      encryption failed once, retrying: ${error instanceof Error ? error.message : 'unknown'}`);
+      return attempt();
+    });
+    out = [e.encryptedValues[0], e.inputProof];
   } else if (type === 'euint64') {
     const e = await fhevm.helpers.encryptUint64({ value, ...input });
-    out = [e.externalEuint64 as Hex, e.inputProof as Hex];
+    out = [e.externalEuint64, e.inputProof];
   } else {
     const e = await fhevm.helpers.encryptUint128({ value, ...input });
-    out = [e.externalEuint128 as Hex, e.inputProof as Hex];
+    out = [e.externalEuint128, e.inputProof];
   }
   state.encryptSeconds.push((Date.now() - start) / 1000);
   return out;
@@ -189,7 +194,9 @@ async function read(handle: Hex, contract: Hex, reader: number) {
       const values = await sdkOf(reader).decryption.decryptValues([
         { encryptedValue: handle, contractAddress: contract },
       ]);
-      return BigInt(values[handle] as bigint);
+      const value = values[handle];
+      if (typeof value !== 'bigint') throw new Error('Expected a number from the decryption');
+      return value;
     } catch (e) {
       if (!live || Date.now() - start > 180_000) throw e;
       await new Promise((r) => setTimeout(r, 1_000));
@@ -286,12 +293,12 @@ const tagSecret = live
 
 async function seal(name: string, by: number, domain: string) {
   if (has(name)) return;
-  const e = await encrypt(by, 'euint128', companyId(domain), by, cutIn.address);
+  const e = await encrypt('euint128', companyId(domain), by, cutIn.address);
   await call(name, by, onCutIn('introduce', e));
 }
 async function join(name: string, who: number, domain: string) {
   if (has(name)) return;
-  const [encryptedId, proof] = await encrypt(SIGNER, 'euint128', companyId(domain), who, cutIn.address);
+  const [encryptedId, proof] = await encrypt('euint128', companyId(domain), who, cutIn.address);
   const expiry = (await pub.getBlock()).timestamp + 900n;
   const companyTag: Hex = `0x${createHmac('sha256', Buffer.from(tagSecret.slice(2), 'hex'))
     .update(domain)
@@ -372,7 +379,7 @@ async function timed(
   return receipt;
 }
 const payment = (who: number, dollars: bigint) => async () =>
-  onCutIn('pay', await encrypt(who, 'euint64', dollars * USD, who, cutIn.address));
+  onCutIn('pay', await encrypt('euint64', dollars * USD, who, cutIn.address));
 const batch = (client: bigint, from: bigint, max: bigint) => () =>
   Promise.resolve(onCutIn('claimBatch', [client, from, max]));
 
@@ -515,9 +522,14 @@ async function expiry() {
   );
 }
 
-if (part === 'story' || part === 'all') await story();
-if (part === 'load' || part === 'all') await load();
-if (part === 'expiry' || part === 'all') await expiry();
+try {
+  if (part === 'story' || part === 'all') await story();
+  if (part === 'load' || part === 'all') await load();
+  if (part === 'expiry' || part === 'all') await expiry();
+} catch (e) {
+  console.error('STOPPED. Check the last transaction, then run the same part again.', e);
+  process.exit(1); // the SDK keeps worker threads alive
+}
 
 for (const sdk of sdks.values()) sdk.terminate();
 const gas = state.txs.reduce((sum, t) => sum + BigInt(t.gas), 0n);

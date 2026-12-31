@@ -1,0 +1,210 @@
+{
+  "chainId": 97,
+  "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "recordedAt": "2026-12-31T07:31:20.436Z",
+  "label": "Real testnet transactions, pretend people.",
+  "settings": {
+    "feePercent": 4,
+    "cashbackPercent": 1,
+    "depositBNB": "0",
+    "lifetimeSeconds": 3600
+  },
+  "people": {
+    "Ana": "0x8d0ef65b34814bcc659a864fcb5a2e20778414a5",
+    "Ben": "0x6f94f60b8fdabbaee859ad47ce76ab1218ab5566",
+    "client (Harbor Studio)": "0x65c32851306510213dab8037b48c3e24c3815695",
+    "demo firm": "0x03981629e4f18327235a12ec3dba6d7e977b865d"
+  },
+  "sealedNames": {
+    "Ana": "Harbor Studio",
+    "Ben": "Pine & Co"
+  },
+  "transactions": [
+    {
+      "step": "deploy the demo copy",
+      "by": "deployer",
+      "hash": "0x4a970831ce04f9d1f680f82e4c2aa8194d1e1df555d7e6b282294a87a79ba9bc",
+      "gas": "2857982",
+      "seconds": 0.991
+    },
+    {
+      "step": "fund demo firm",
+      "by": "deployer",
+      "hash": "0x9fe4ae02f97fc7bdc8cf41428a54b3899252d48dce62619ce993d6f1334206c1",
+      "gas": "21000",
+      "seconds": 2.106
+    },
+    {
+      "step": "fund Ana",
+      "by": "deployer",
+      "hash": "0x3e13355633907a80609a22138b036b606f8ca4e0c519906459f67246f3b9cffb",
+      "gas": "21000",
+      "seconds": 2.049
+    },
+    {
+      "step": "fund Ben",
+      "by": "deployer",
+      "hash": "0xf358da3f552f8df2868b1de584995a252700594d9ca012e2a7f694f44f5df6f4",
+      "gas": "21000",
+      "seconds": 1.574
+    },
+    {
+      "step": "fund client (Harbor Studio)",
+      "by": "deployer",
+      "hash": "0x35f2a61939caa85c7d10e86848cbc1a626cf6a11aff26db92f659b34effc4f46",
+      "gas": "21000",
+      "seconds": 1.728
+    },
+    {
+      "step": "fund client (load test)",
+      "by": "deployer",
+      "hash": "0x003415b95ea13dcf8301e7367ecb95fc79e0e53b79ffa9ced3ac515501ad0f9a",
+      "gas": "21000",
+      "seconds": 1.655
+    },
+    {
+      "step": "fund client (after one hour)",
+      "by": "deployer",
+      "hash": "0xb2a5397eedfc318514f58979f987e980ca408954eefa8707dafccc3e8c5bc214",
+      "gas": "21000",
+      "seconds": 1.525
+    },
+    {
+      "step": "mint test USDC: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0xa3a1da98b32f56eb7b66024598565895ff33e07e9751437bef45c8dd1fc2f737",
+      "gas": "52587",
+      "seconds": 1.665
+    },
+    {
+      "step": "approve the wrapper: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0x11f0472d34bddcd49f91e3137c8384f52d078c08772a68ccd38f3fee9a556954",
+      "gas": "46904",
+      "seconds": 1.78
+    },
+    {
+      "step": "wrap: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0x87572fde47aae04e2dc71fec769f6744d93982ee4ca266908291eddc28020fe5",
+      "gas": "374973",
+      "seconds": 1.673
+    },
+    {
+      "step": "allow CutIn for 1 hour: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0xae825573b623bc5c49fdcb0e43842d698902fbd1371bdf559fdb3971092999bb",
+      "gas": "51210",
+      "seconds": 1.695
+    },
+    {
+      "step": "Ana seals Harbor Studio",
+      "by": "Ana",
+      "hash": "0xa2f0a809a620ce1c1343faf9873d1c3c16afffb69abae210ea659e004d231dab",
+      "gas": "347176",
+      "seconds": 2.591
+    },
+    {
+      "step": "Ben seals Pine & Co",
+      "by": "Ben",
+      "hash": "0x1d443d8e29616d57f771139ccf99908092831cfa99f7c23a5e0fa983e1cfcdc3",
+      "gas": "330088",
+      "seconds": 2.796
+    },
+    {
+      "step": "Harbor Studio joins",
+      "by": "client (Harbor Studio)",
+      "hash": "0x979d705ccb71428fa4296058555b395ba950b9dc5ad6bad81f26c55739650bb9",
+      "gas": "610742",
+      "seconds": 2.515
+    },
+    {
+      "step": "compare the names",
+      "by": "deployer",
+      "hash": "0x0d4e9d96b39ef8292a6c999b51264531d60038964e850276ac6a827d32b0d2e2",
+      "gas": "379291",
+      "seconds": 2.924
+    },
+    {
+      "step": "Harbor Studio pays $10,000",
+      "by": "client (Harbor Studio)",
+      "hash": "0x818c4d1a0cb1578ee87131743dd77df0f1315377e3e1a6c010b07a773d311937",
+      "gas": "973959",
+      "seconds": 3.535
+    },
+    {
+      "step": "one claimBatch pays Ana and Ben",
+      "by": "deployer",
+      "hash": "0x1792542188ac54d684e8bcf628b38d24ae355091baabf9256edfd25700d116bd",
+      "gas": "925125",
+      "seconds": 2.999
+    },
+    {
+      "step": "claim cashback",
+      "by": "deployer",
+      "hash": "0x04c7a2d2c3a014819a8ed4165f05c815046f0f9918cbd166a5edbb69762db112",
+      "gas": "477339",
+      "seconds": 2.684
+    },
+    {
+      "step": "firm withdraws",
+      "by": "demo firm",
+      "hash": "0x87e97752edea52001758d23899df3133ca6d22aa6fcb3365df90476429bbc18f",
+      "gas": "497206",
+      "seconds": 1.679
+    }
+  ],
+  "results": [
+    {
+      "what": "payment",
+      "reader": "client (Harbor Studio)",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x85173213d9436d4a34256d8a282297bd891414e3d4ff00000000000000610500",
+      "expected": "$10000",
+      "got": "$10000",
+      "ok": true,
+      "seconds": 0.234
+    },
+    {
+      "what": "Ana fee",
+      "reader": "Ana",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x3b849306518f1678350416b63bfd9a9ef9d9a53ecdff00000000000000610500",
+      "expected": "$400",
+      "got": "$400",
+      "ok": true,
+      "seconds": 0.239
+    },
+    {
+      "what": "Ben fee",
+      "reader": "Ben",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x06ae502bf2ebeca414294f2a1e9488d54588db5b6cff00000000000000610500",
+      "expected": "$0",
+      "got": "$0",
+      "ok": true,
+      "seconds": 4.993
+    },
+    {
+      "what": "client cashback",
+      "reader": "client (Harbor Studio)",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x2b2a2f41516599d6bc8e30722850c78c1da1fc8a05ff00000000000000610500",
+      "expected": "$100",
+      "got": "$100",
+      "ok": true,
+      "seconds": 4.547
+    },
+    {
+      "what": "firm share",
+      "reader": "demo firm",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x177149503fcaa73e31dba4b458af2b8a1c80970a8aff00000000000000610500",
+      "expected": "$9500",
+      "got": "$9500",
+      "ok": true,
+      "seconds": 3.113
+    }
+  ]
+}
