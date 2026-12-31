@@ -179,6 +179,9 @@ const decryptOnce = async (handle: Hex, contract: Hex, reader: number) => {
   return BigInt(values[handle] as bigint);
 };
 const failures: string[] = [];
+/** A continued run keeps the first good result and its timing. */
+const passed = (what: string, reader: number) =>
+  state.decryptions.some((d) => d.ok && d.what === what && d.reader === NAMES[reader]);
 const text = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).split('\n')[0].slice(0, 200);
 function record(d: Decryption) {
   state.decryptions = state.decryptions.filter((x) => x.what !== d.what || x.reader !== d.reader);
@@ -191,6 +194,7 @@ function record(d: Decryption) {
 }
 /** Decrypts as the right person. Waits up to 3 minutes, because results are computed after the transaction. */
 async function expectValue(what: string, handle: Hex, contract: Hex, reader: number, expected: bigint) {
+  if (passed(what, reader)) return;
   const start = Date.now();
   let got = '';
   let tries = 0;
@@ -219,6 +223,7 @@ async function expectValue(what: string, handle: Hex, contract: Hex, reader: num
 }
 /** Decrypts as the wrong person. This must be refused. */
 async function expectRefused(what: string, handle: Hex, contract: Hex, reader: number) {
+  if (passed(what, reader)) return;
   const start = Date.now();
   let got: string;
   let ok = false;
@@ -226,7 +231,8 @@ async function expectRefused(what: string, handle: Hex, contract: Hex, reader: n
     got = `$${formatUnits(await decryptOnce(handle, contract, reader), 6)}`;
   } catch (e) {
     got = text(e);
-    ok = /authoriz|not allowed|allow|acl|permission|denied/i.test(got); // an outage must not count as a refusal
+    // An outage must not count as a refusal, so only the access errors of the SDK and the simulator are accepted.
+    ok = /^(NotEntitledError|AclUserDecryptionError)/.test(got);
   }
   record({ what, reader: NAMES[reader], ok, expected: 'refused', got, seconds: (Date.now() - start) / 1000, tries: 1 });
 }
@@ -402,4 +408,4 @@ const gas = state.txs.reduce((sum, t) => sum + BigInt(t.gas), 0n);
 const wei = state.txs.reduce((sum, t) => sum + BigInt(t.costWei), 0n);
 console.log(`\n${state.txs.length} transactions, ${gas} gas, ${formatEther(wei)} BNB in gas`);
 console.log(failures.length ? `FAILED CHECKS:\n${failures.join('\n')}` : 'All checks passed');
-process.exitCode = failures.length ? 1 : 0;
+process.exit(failures.length ? 1 : 0); // the SDK keeps worker threads alive

@@ -2,7 +2,7 @@
 
 **Introduce in secret. Still get your cut.** Seal the name of a company you are about to introduce. If it signs up and pays the firm, your fee is paid automatically, and nobody can read the list.
 
-Status: contract and local tests only. Not deployed, not audited, test money only. Target chain: BNB Smart Chain testnet (97), using Zama FHEVM.
+Status: [live on BNB Smart Chain testnet](https://testnet.bscscan.com/address/0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa) (chain 97), using Zama FHEVM. See the [full real run with every transaction](docs/testnet-run.md). No website yet. Not audited, test money only.
 
 ## What is private
 
