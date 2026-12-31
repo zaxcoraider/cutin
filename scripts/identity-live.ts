@@ -11,7 +11,8 @@ import { TAG_SECRET } from '../hardhat.config.js';
 
 const CONTRACT: Hex = '0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa'; // the main contract
 const COMPANY = 'phase-one-check.example';
-const WALLET = 10; // "Ben" of the demo copy; not a client of the main contract
+// Not clients of the main contract: Ben for the join, Ana for the website check.
+const WALLET = process.env.DOMAIN ? 9 : 10;
 
 const { viem, networkName } = await network.create();
 const pub = await viem.getPublicClient();

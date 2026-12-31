@@ -20,7 +20,8 @@ Code: [`shared/identity.ts`](../shared/identity.ts) (names, used by browser and 
 
 - **Real join on testnet:** [0xf470b267…](https://testnet.bscscan.com/tx/0xf470b26794427c6bce86b2a007cafdf0c73c894590b791cade3981ebb9bdf3bb) on the main contract, with a pretend company. The first answer took 10.9 s, including Zama's key files.
 - The same company was refused the second time, before any gas was paid.
-- A real website without our file was refused.
+- **Real website:** `cutin-site-check.vercel.app` was refused without the file. With the file, it got a signed answer. That answer was not used to join.
+- `example.com`, which has no such file, was refused.
 - 28 tests cover wrong, missing, huge and slow files, redirects, private addresses, a changing name server, untrusted certificates, expired tokens, tokens for another wallet or domain, and a real domain sent as "pretend".
 
 ## Limits
