@@ -1,173 +1,166 @@
 {
-  "startedAt": "2026-12-31T07:12:05.216Z",
+  "startedAt": "2027-01-01T14:42:51.876Z",
   "txs": [
     {
       "step": "deploy CutIn",
-      "hash": "0x3c328eb55a3c4e71c1af03ca783f385bdb27b781285d0ccdc241a560311c913f",
-      "gas": "2858042",
-      "block": "151642812",
-      "costWei": "285804200000000"
+      "hash": "0xba11a17cb5298f3ac90ad70a0ceecbf7672e46be19fce01470b55c95d1ad8ae0",
+      "gas": "3111742",
+      "block": "151894418",
+      "costWei": "311174200000000"
     },
     {
       "step": "fund firm",
-      "hash": "0xb3fd54e8b784bc61eb52298c7230fda356960df2d88ed4740365478610a16ade",
+      "hash": "0x2345a8fba431f55d1228a8c136325e8c80c2a7b4e6204d059da6072056e90e31",
       "gas": "21000",
-      "block": "151642817",
+      "block": "151894422",
       "costWei": "2100000000000"
     },
     {
-      "step": "fund introducer A (right)",
-      "hash": "0xc1a4f89d5b7cf7bdebfa5412bb75d130c0e5f9c7ca2e2ed686c0e17b7f905b27",
+      "step": "fund introducer A (named)",
+      "hash": "0xcd5f1cfb013764e84c46f97102fb7b151656195e8de73daf80ac68794513103e",
       "gas": "21000",
-      "block": "151642829",
+      "block": "151894433",
       "costWei": "2100000000000"
     },
     {
-      "step": "fund introducer B (wrong)",
-      "hash": "0x72e12aa737af7ee246beab011ca3c60cc19fa8879b461f77009a1e1a1c4497c9",
+      "step": "fund introducer B (guesser)",
+      "hash": "0xef13878889a156bb8b284c0b8a4c73b6cdb2e29b0624e9b63ce21d9da56db58a",
       "gas": "21000",
-      "block": "151642841",
+      "block": "151894436",
       "costWei": "2100000000000"
     },
     {
       "step": "fund client",
-      "hash": "0x6377e91047aff8980628584619523d6bf791c13485829ed4f3e39afd66464cca",
+      "hash": "0x3c825e1f8a7c6353be3a11ce0dcda92d851740ca120b6b30c2df5f65d777ffaf",
       "gas": "21000",
-      "block": "151642853",
+      "block": "151894447",
       "costWei": "2100000000000"
     },
     {
       "step": "fund client second wallet",
-      "hash": "0x1fe8508005130ffb8f85cdf50dc9dc1c53a832bef35e4393956fb60c2faa87f1",
+      "hash": "0x88c67c10bbd69118d5461beac92be31aaa20d79caa70a8ad36f3015d9a1ec2d3",
       "gas": "21000",
-      "block": "151642872",
+      "block": "151894450",
       "costWei": "2100000000000"
     },
     {
-      "step": "introduce (right company)",
-      "hash": "0xfae820e0662a7da548fd2f5a4f4524e53ad81863bccda6e79271bbe6c429d830",
-      "gas": "347188",
-      "block": "151642919",
-      "costWei": "34718800000000"
+      "step": "introduce (the guesser, first)",
+      "hash": "0x2caf8785f31cc4c32dc6a0fb8e8dd1ac83221e9c24d1cf6945e5282e55b5e52e",
+      "gas": "347166",
+      "block": "151894487",
+      "costWei": "34716600000000"
     },
     {
-      "step": "introduce (wrong company)",
-      "hash": "0x5aa9995a9dfc2b5b66eb36868fbc7053d3dd29cc5a14b9e4e0aae3fa225b0405",
-      "gas": "330088",
-      "block": "151642944",
-      "costWei": "33008800000000"
+      "step": "introduce (the real introducer)",
+      "hash": "0x996f13b1b9ea18b86a46a6c639d7ab1f028e33694e8f4518e31813a15633694e",
+      "gas": "330066",
+      "block": "151894513",
+      "costWei": "33006600000000"
     },
     {
       "step": "join",
-      "hash": "0xfdc0aba7f1dba9d57d953ae2e4963dbd102747ca33ae802e79575c7d95e5fb69",
-      "gas": "610826",
-      "block": "151642965",
-      "costWei": "61082600000000"
+      "hash": "0xd952334500da5cd138824da2fb67a5707dc9f1a7655af79e61104c5a227731dc",
+      "gas": "831612",
+      "block": "151894542",
+      "costWei": "83161200000000"
     },
     {
       "step": "check",
-      "hash": "0x1f4749a7116d0b03f3afd9f90b74a020abf5fb6b983041886bb88eecca3b054a",
-      "gas": "379291",
-      "block": "151642968",
-      "costWei": "37929100000000"
+      "hash": "0x82829e8275adb7d4a6235725ada6afc115754173ceca11782610b0e47125bc64",
+      "gas": "507451",
+      "block": "151894545",
+      "costWei": "50745100000000"
     },
     {
       "step": "linkWallet",
-      "hash": "0x82a4570887bb77184380cbc8251ebc79031d6f3190bb504a02df10b1c570a438",
-      "gas": "54501",
-      "block": "151642971",
-      "costWei": "5450100000000"
+      "hash": "0x9e2a99a63d3f66ec7c5b6d52cf8cf01b8b9709990e9eb6185db08ac05acae222",
+      "gas": "54475",
+      "block": "151894548",
+      "costWei": "5447500000000"
     },
     {
       "step": "acceptLink",
-      "hash": "0x5dd6a61432c61db02f33e72de2daaf47ccd5396b069bbfcac3b9cb6fc5a80b82",
-      "gas": "45992",
-      "block": "151642975",
-      "costWei": "4599200000000"
+      "hash": "0xfe2ae28cd14f2823178dc39707841e59c3683e94a0e9e2531d58121f6acf2655",
+      "gas": "45970",
+      "block": "151894552",
+      "costWei": "4597000000000"
     },
     {
       "step": "mint test USDC",
-      "hash": "0xe3995924eccdb7b6072c027147d100f804110e76657cad4fa47599afabe4ba42",
+      "hash": "0x1e7ce90a0e657da5d8951811740e585308c8062362a07508384e9e6ce1f2a9c8",
       "gas": "52575",
-      "block": "151642986",
+      "block": "151894563",
       "costWei": "5257500000000"
     },
     {
       "step": "approve the wrapper",
-      "hash": "0x99b93721ccff86565a235d9135bc8e5897d3a075e585556bb7d344f9cdfa1e45",
+      "hash": "0xc5eecd9e62abe5caff7fa646343dbd65a99616ab2ceef5162207d68e4593698d",
       "gas": "46892",
-      "block": "151642990",
+      "block": "151894574",
       "costWei": "4689200000000"
     },
     {
       "step": "wrap into cUSDCMock",
-      "hash": "0xb5f797f62067d02b4426f94802cd4b34e65ce373922a5ed6ec7c8e54b6892ad6",
-      "gas": "374961",
-      "block": "151643002",
-      "costWei": "37496100000000"
+      "hash": "0x5e0f89d6185a5a412047158e8479f07238c36fef7e3c3c06dde9b18c86989b36",
+      "gas": "349560",
+      "block": "151894578",
+      "costWei": "34956000000000"
     },
     {
       "step": "allow CutIn to move cUSDCMock (1 hour)",
-      "hash": "0xa845d5f90d4b08b70f67e929390dc565f5b21279ce533ede0081b0a5e5536b8e",
+      "hash": "0xf8d0570089f682d3bdb71e00b42f8131d182a6b9882385211b339a6ccbe0f770",
       "gas": "51210",
-      "block": "151643016",
+      "block": "151894589",
       "costWei": "5121000000000"
     },
     {
       "step": "pay $1,000",
-      "hash": "0x365b2b8b722538d3ea1de13e09ec1a242d54a933a042bfc12945452397f9cc4b",
-      "gas": "973959",
-      "block": "151643043",
-      "costWei": "97395900000000"
+      "hash": "0x5e6fbabbaff5e91d4fbed8a87f1bd99623127d90568c1b6bdb03d6a2514fd020",
+      "gas": "998416",
+      "block": "151894606",
+      "costWei": "99841600000000"
     },
     {
-      "step": "claim for introducer B (wrong)",
-      "hash": "0x8006b6516e5ea54558ddaed3e9077b1edf9ec11293c6f209b7edf30cc039dba8",
-      "gas": "515812",
-      "block": "151643055",
-      "costWei": "51581200000000"
+      "step": "claim for introducer B (guesser)",
+      "hash": "0x97500e4a25a4a9f60459e559bfcdd073ce0476dd38c12774969cc673cd9b0a8a",
+      "gas": "490528",
+      "block": "151894610",
+      "costWei": "49052800000000"
     },
     {
-      "step": "claim for introducer A (right)",
-      "hash": "0x03e79e6acfd848e4a5248cb4b0933e165f219a97144e5307ba5bffcaf73b8f22",
-      "gas": "515800",
-      "block": "151643059",
-      "costWei": "51580000000000"
+      "step": "claim for introducer A (named)",
+      "hash": "0x1fd6a2dc6a398c37542285c20c30dd279f3fbfa865cc3f15ecc62beec6467208",
+      "gas": "490540",
+      "block": "151894621",
+      "costWei": "49054000000000"
     },
     {
       "step": "claim cashback",
-      "hash": "0xc1a22f313a364ca58fed129b58aa1e61705a0dd6021d064d4ad75f6afc1ab804",
-      "gas": "502740",
-      "block": "151643070",
-      "costWei": "50274000000000"
+      "hash": "0x8e16eab5fa26fce4a2ae4464535f68a6a99db830a0676bbde92f262f7acffae0",
+      "gas": "477347",
+      "block": "151894633",
+      "costWei": "47734700000000"
     },
     {
       "step": "firm withdraws",
-      "hash": "0x83e102594554a2706758946cf9af6a3a08aa2447af107ad3ea3cb6852facd055",
-      "gas": "497206",
-      "block": "151643074",
-      "costWei": "49720600000000"
+      "hash": "0xb8bbd0ab72b331bac8b5a6e98ec66e885ea9a6758ae8dca66a370bdf2ab44420",
+      "gas": "471815",
+      "block": "151894644",
+      "costWei": "47181500000000"
     },
     {
       "step": "pay $5,000 with only $500",
-      "hash": "0xc75a9d09f50622423c590816caff7eab23aaccccacf6d50fcebe043d29cbc80e",
-      "gas": "926689",
-      "block": "151643155",
-      "costWei": "92668900000000"
+      "hash": "0x1daba2ab2004630527cc34d3a87a57a7b16a9c7b4c4378172eae7488940a5591",
+      "gas": "931234",
+      "block": "151894708",
+      "costWei": "93123400000000"
     },
     {
-      "step": "claim again for introducer B",
-      "hash": "0xaa6c902899dabb72a7705d2bdf4da02be318b99b32c0897f499c79741755f004",
-      "gas": "490411",
-      "block": "151643167",
-      "costWei": "49041100000000"
-    },
-    {
-      "step": "claim again for introducer A",
-      "hash": "0xab3a5e3296b871bf264b143f2cdfe1ae284c262181354727f28db8d3132db7d3",
-      "gas": "490399",
-      "block": "151643179",
-      "costWei": "49039900000000"
+      "step": "pay out everyone",
+      "hash": "0xb51bfe246f3a2cf8efef7e04308621aa34eb8f658b49221cdff227ab6b12653e",
+      "gas": "1261543",
+      "block": "151894720",
+      "costWei": "126154300000000"
     }
   ],
   "decryptions": [
@@ -177,25 +170,25 @@
       "ok": true,
       "expected": "$1000",
       "got": "$1000",
-      "seconds": 5.09,
+      "seconds": 4.13,
       "tries": 1
     },
     {
       "what": "fee received (4%)",
-      "reader": "introducer A (right)",
+      "reader": "introducer A (named)",
       "ok": true,
       "expected": "$40",
       "got": "$40",
-      "seconds": 4.688,
+      "seconds": 2.914,
       "tries": 1
     },
     {
       "what": "fee received (none)",
-      "reader": "introducer B (wrong)",
+      "reader": "introducer B (guesser)",
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 2.974,
+      "seconds": 2.793,
       "tries": 1
     },
     {
@@ -204,7 +197,7 @@
       "ok": true,
       "expected": "$10",
       "got": "$10",
-      "seconds": 2.983,
+      "seconds": 2.769,
       "tries": 1
     },
     {
@@ -213,25 +206,52 @@
       "ok": true,
       "expected": "$950",
       "got": "$950",
-      "seconds": 2.941,
-      "tries": 1
-    },
-    {
-      "what": "token balance of introducer A",
-      "reader": "introducer A (right)",
-      "ok": true,
-      "expected": "$40",
-      "got": "$40",
-      "seconds": 3.436,
+      "seconds": 2.9,
       "tries": 1
     },
     {
       "what": "token balance of introducer B",
-      "reader": "introducer B (wrong)",
+      "reader": "introducer B (guesser)",
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 2.987,
+      "seconds": 2.891,
+      "tries": 1
+    },
+    {
+      "what": "introducer A's fee",
+      "reader": "introducer B (guesser)",
+      "ok": true,
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0x09b49122BCfeAd3FF1d467Fa819e7a3Fe3220a80 is not entitled to decrypt encrypted value 0x3581e7e0810b595b674a6724896e19a024d103d529ff00000000000000610500 on contract 0xadf666B",
+      "seconds": 0.438,
+      "tries": 1
+    },
+    {
+      "what": "introducer A's fee",
+      "reader": "firm",
+      "ok": true,
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0xCbcaE1ff1ec2CEE0aB8CE43dF1de821E4aeD5197 is not entitled to decrypt encrypted value 0x3581e7e0810b595b674a6724896e19a024d103d529ff00000000000000610500 on contract 0xadf666B",
+      "seconds": 0.506,
+      "tries": 1
+    },
+    {
+      "what": "introducer A's fee",
+      "reader": "client",
+      "ok": true,
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0x7a8Ae23af23eCba66a9294a947e281789fB20f54 is not entitled to decrypt encrypted value 0x3581e7e0810b595b674a6724896e19a024d103d529ff00000000000000610500 on contract 0xadf666B",
+      "seconds": 0.463,
+      "tries": 1
+    },
+    {
+      "what": "introducer A's fee",
+      "reader": "deployer",
+      "ok": true,
+      "expected": "refused",
+      "got": "NotEntitledError: Account 0x21fFa54c71E58217732cAB7bCa4E2709831Ac45F is not entitled to decrypt encrypted value 0x3581e7e0810b595b674a6724896e19a024d103d529ff00000000000000610500 on contract 0xadf666B",
+      "seconds": 0.567,
       "tries": 1
     },
     {
@@ -240,25 +260,16 @@
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 4.428,
-      "tries": 1
-    },
-    {
-      "what": "too large: payer balance unchanged",
-      "reader": "client second wallet",
-      "ok": true,
-      "expected": "$500",
-      "got": "$500",
-      "seconds": 4.143,
+      "seconds": 5.172,
       "tries": 1
     },
     {
       "what": "too large: new fee for introducer A",
-      "reader": "introducer A (right)",
+      "reader": "introducer A (named)",
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 3.524,
+      "seconds": 3.312,
       "tries": 1
     },
     {
@@ -267,7 +278,7 @@
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 3.362,
+      "seconds": 3.173,
       "tries": 1
     },
     {
@@ -276,53 +287,36 @@
       "ok": true,
       "expected": "$0",
       "got": "$0",
-      "seconds": 2.954,
+      "seconds": 2.789,
       "tries": 1
     },
     {
-      "what": "introducer A's fee",
-      "reader": "introducer B (wrong)",
+      "what": "token balance of introducer A",
+      "reader": "introducer A (named)",
       "ok": true,
-      "expected": "refused",
-      "got": "NotEntitledError: Account 0x09b49122BCfeAd3FF1d467Fa819e7a3Fe3220a80 is not entitled to decrypt encrypted value 0xc3ebdbb36dc45ab2be6c99a42a2610cc8b4d003f61ff00000000000000610500 on contract 0xc263844",
-      "seconds": 2.219,
+      "expected": "$80",
+      "got": "$80",
+      "seconds": 3.521,
       "tries": 1
     },
     {
-      "what": "introducer A's fee",
-      "reader": "firm",
+      "what": "too large: payer balance unchanged",
+      "reader": "client second wallet",
       "ok": true,
-      "expected": "refused",
-      "got": "NotEntitledError: Account 0xCbcaE1ff1ec2CEE0aB8CE43dF1de821E4aeD5197 is not entitled to decrypt encrypted value 0xc3ebdbb36dc45ab2be6c99a42a2610cc8b4d003f61ff00000000000000610500 on contract 0xc263844",
-      "seconds": 0.62,
-      "tries": 1
-    },
-    {
-      "what": "introducer A's fee",
-      "reader": "client",
-      "ok": true,
-      "expected": "refused",
-      "got": "NotEntitledError: Account 0x7a8Ae23af23eCba66a9294a947e281789fB20f54 is not entitled to decrypt encrypted value 0xc3ebdbb36dc45ab2be6c99a42a2610cc8b4d003f61ff00000000000000610500 on contract 0xc263844",
-      "seconds": 0.605,
-      "tries": 1
-    },
-    {
-      "what": "introducer A's fee",
-      "reader": "deployer",
-      "ok": true,
-      "expected": "refused",
-      "got": "NotEntitledError: Account 0x21fFa54c71E58217732cAB7bCa4E2709831Ac45F is not entitled to decrypt encrypted value 0xc3ebdbb36dc45ab2be6c99a42a2610cc8b4d003f61ff00000000000000610500 on contract 0xc263844",
-      "seconds": 0.528,
+      "expected": "$1000",
+      "got": "$1000",
+      "seconds": 2.772,
       "tries": 1
     }
   ],
   "encryptSeconds": {
-    "introduce (right company)": 18.027,
-    "introduce (wrong company)": 5.573,
-    "join": 5.627,
-    "pay $1,000": 6.194,
-    "pay $5,000 with only $500": 2.982
+    "introduce (the guesser, first)": 10.633,
+    "introduce (the real introducer)": 5.799,
+    "join": 5.029,
+    "join: who introduced": 5.223,
+    "pay $1,000": 5.396,
+    "pay $5,000 with only $500": 2.867
   },
-  "cutIn": "0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa",
-  "deployHash": "0x3c328eb55a3c4e71c1af03ca783f385bdb27b781285d0ccdc241a560311c913f"
+  "cutIn": "0xadf666B534e7f392341556b4C0C6EF2DC151E1e2",
+  "deployHash": "0xba11a17cb5298f3ac90ad70a0ceecbf7672e46be19fce01470b55c95d1ad8ae0"
 }

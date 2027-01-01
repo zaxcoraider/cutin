@@ -1,6 +1,6 @@
 # The live demo
 
-Anyone can run CutIn on BNB Smart Chain testnet without a wallet. The people are pretend, the money is test money, and every transaction is real. It uses the demo copy of the contract, `0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680`.
+Anyone can run CutIn on BNB Smart Chain testnet without a wallet. The people are pretend, the money is test money, and every transaction is real. It uses the demo copy of the contract, `0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921`.
 
 ## How it works
 
@@ -30,6 +30,8 @@ The server plays all four people, so in this demo it knows the names. In real us
 | `npx hardhat run scripts/demo-local.ts`                                 | The demo's server on the simulator, for working on the website |
 
 ## Measured on the website, December 31, 2026
+
+These runs used the first version of the contract. On the new one, one run through the same server code on a Mac took 54 s and gave the right amounts.
 
 `cutin-eight.vercel.app`, free plan. The visitor pressed every button at once, so nothing could be prepared while reading. All 10 runs gave the right amounts.
 

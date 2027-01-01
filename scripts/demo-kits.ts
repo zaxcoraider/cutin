@@ -34,6 +34,7 @@ const abi = parseAbi([
   'function wrap(address to, uint256 amount) returns (bytes32)',
   'function confidentialBalanceOf(address) view returns (bytes32)',
   'function setOperator(address operator, uint48 until)',
+  'function depositAmount() view returns (uint256)',
   'function introductionCount() view returns (uint256)',
   'function activeIntroductions(address) view returns (uint256)',
   'function introductionInfo(uint256) view returns (address owner, uint64 expiresAt, bool depositRefunded)',
@@ -139,11 +140,13 @@ if (PART === 'plan' || PART === 'prepare') {
 if (PART === 'sweep') {
   let swept = 0n;
   const at = { address: CONTRACT, abi } as const;
-  const [count, { timestamp }] = await Promise.all([
+  const [count, deposit, { timestamp }] = await Promise.all([
     pub.readContract({ ...at, functionName: 'introductionCount' }),
+    pub.readContract({ ...at, functionName: 'depositAmount' }),
     pub.getBlock(),
   ]);
   const refund = async (account: ReturnType<typeof wallets>) => {
+    if (deposit === 0n) return; // the first demo contract took no deposit
     const active = await pub.readContract({ ...at, functionName: 'activeIntroductions', args: [account.address] });
     if (active === 0n) return;
     const read = (ids: bigint[]) =>

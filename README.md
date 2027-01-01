@@ -2,7 +2,7 @@
 
 **Introduce in secret. Still get your cut.** Seal the name of a company you are about to introduce. When it signs up it names you, sealed too. If it then pays the firm, your fee is paid automatically, and nobody can read the list.
 
-Status: [live on BNB Smart Chain testnet](https://testnet.bscscan.com/address/0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa) (chain 97), using Zama FHEVM. See the [full real run with every transaction](docs/testnet-run.md). Try it at [cutin-eight.vercel.app](https://cutin-eight.vercel.app). Not audited, test money only.
+Status: [live on BNB Smart Chain testnet](https://testnet.bscscan.com/address/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2) (chain 97), using Zama FHEVM. See the [full real run with every transaction](docs/testnet-run.md). Try it at [cutin-eight.vercel.app](https://cutin-eight.vercel.app). Not audited, test money only.
 
 ## What is private
 
@@ -47,6 +47,8 @@ Status: [live on BNB Smart Chain testnet](https://testnet.bscscan.com/address/0x
 **How we found it.** Not with a tool. The home page said "First match wins", and we asked: what if somebody else knows the name and is faster? A test against the old contract showed exactly that: $400 for the stranger, $0 for the introducer.
 
 **The fix.** When a company joins, its browser also encrypts the wallet of the person who introduced it. An introduction wins only if the company **and** that wallet match. Naming somebody, somebody else or nobody looks the same from outside: same events, same calculation steps, same size.
+
+**On the real testnet.** We ran the theft again on the new contract, with real encryption. Ben guessed the company and sealed it first. Ben opened $0 and Ana, whom the client named, opened $400. Then we [compared the public records](docs/same-record.md) of 40 results, 4 of them wins and 4 of them right guesses that were not named: no difference.
 
 **See it yourself.** The old contract is kept in `contracts/prototype/CutInV1.sol`. `npx hardhat test test/CutIn.introducer.ts` runs the theft against it, then the same theft against the new one.
 

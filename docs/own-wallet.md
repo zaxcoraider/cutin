@@ -27,7 +27,11 @@ Every transaction is written down in the browser before it is sent.
 
 ## Claims
 
-After a payment there is one button for everyone on the client's list, winners and losers together. No button exists that only a winner would press.
+After a client joins or pays, our server compares the names and pays everyone on the list in order, even if the page is closed. If it does not answer, a button does the same from the client's own wallet. No button exists that only a winner would press.
+
+## Naming the introducer
+
+The introducer sends the client a link with their wallet after the `#` sign, so our server never gets it. The client's browser encrypts that wallet when it joins. Then the client gets a link back, and only the introducer can open whether they were confirmed.
 
 ## Limits
 
@@ -35,7 +39,20 @@ After a payment there is one button for everyone on the client's list, winners a
 - The page can warn about a low balance, but the contract cannot: a payment without enough money moves an encrypted zero.
 - Limits per visitor are kept in memory, so they only slow abuse down.
 
-## Measured on the real testnet, December 31, 2026
+## Measured on the real testnet, January 1, 2027
+
+Two full runs with the new contract (the demo copy), two separate browsers each, pages served from a Mac, and nobody reading between the presses. Both gave $400.00 to the introducer.
+
+| Step                                        | Run 1  | Run 2  |
+| ------------------------------------------- | ------ | ------ |
+| Introducer seals the name                   | 9.3 s  | 7.4 s  |
+| Client joins, our server compares the names | 12.4 s | 15.9 s |
+| Client pays                                 | 9.1 s  | 9.2 s  |
+| Our server pays everyone                    | 10.3 s | 7.8 s  |
+| Introducer opens the result                 | 18.7 s | 20.7 s |
+| Everything, with getting test money         | 78 s   | 79 s   |
+
+## Measured with the first version, December 31, 2026
 
 One full run from one computer, on the demo copy of the contract, with two separate browsers. The introducer's page was refreshed right after its transaction was written down.
 

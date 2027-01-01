@@ -1,9 +1,10 @@
 // Can anyone tell from the public record who won? Needs no key and no wallet: it only reads BNB Smart Chain testnet.
 //   npm install && node scripts/same-record-check.ts         (WRITE=1 also saves docs/same-record-result.json)
 //
-// docs/same-record.json lists a fair test (see scripts/same-record.ts): four introducers, each wins once and loses four
-// times from the same place. For each claim this reads every event, including every step of the encrypted calculation,
-// replaces wallets and encrypted values by the role they play, and compares winners with losers.
+// docs/same-record.json lists a fair test (see scripts/same-record.ts): four companies, each sealed first by a guesser and
+// then by its real introducer, and five clients. A real introducer wins once and loses four times from the same place. A
+// guesser is right once and still never wins. For each claim this reads every event, including every step of the
+// encrypted calculation, replaces wallets and encrypted values by the role they play, and compares them all.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
@@ -22,6 +23,7 @@ type Run = {
   start: string;
   wallet: Hex;
   winner: number | null;
+  guesser: number | null; // sealed the right company, but the client did not name them
   got: { batch: number; single: number }[];
   txs: Record<'join' | 'check' | 'pay' | 'claimBatch' | 'payAgain', Tx>;
   singles: Tx[];
@@ -105,7 +107,7 @@ for (let i = 0; i < feeTxs.length; i += 5)
   );
 
 /** One thing the public can look at, once for every introducer and client. */
-type Look = { place: number; won: boolean; text: string };
+type Look = { place: number; won: boolean; guessed: boolean; text: string };
 const looks: Record<string, Look[]> = {};
 const add = (what: string, look: Look) => (looks[what] ??= []).push(look);
 const firsts: string[] = [];
@@ -120,48 +122,62 @@ const cut = (logs: Log[], isEnd: (l: Log) => boolean) => {
 for (const run of test.runs) {
   const batch = cut(of(run.txs.claimBatch).logs, (l) => l.topics[0] === CLAIMED);
   const all = of(run.txs.check).logs;
-  const starts = all.flatMap((l, i) => (l.topics[0] === COMPARE ? [i] : []));
+  // Two comparisons for each introduction: the company, then the introducer that the client named.
+  const compares = all.flatMap((l, i) => (l.topics[0] === COMPARE ? [i] : []));
+  const starts = compares.filter((_, i) => i % 2 === 0);
+  const steps = starts[1] - starts[0];
+  if (compares.length !== starts.length * 2 || starts.some((s, i) => i > 0 && s - starts[i - 1] !== steps))
+    throw new Error('The comparison has other steps than expected');
   test.introducers.forEach((owner, place) => {
     const won = run.winner === place;
+    const guessed = run.guesser === place;
     const roles = { ...common(run), [word(owner)]: 'introducer' };
     // Numbers in the event itself: which client and which introduction. Public anyway, and set before anyone won.
     const plain = (logs: Log[]) =>
       logs.map((l) => (l.topics[0] === CLAIMED ? { ...l, topics: [l.topics[0], l.topics[3]] as Log['topics'] } : l));
-    // In the comparison, the last value of an introduction is used by the next one, so each part ends before that.
     const at = starts[Number(BigInt(test.introductions[place]) - BigInt(run.start))];
-    add('Comparing the name', { place, won, text: fingerprint(all.slice(at, at + 5), roles).join('\n') });
+    add('Comparing the name', { place, won, guessed, text: fingerprint(all.slice(at, at + steps), roles).join('\n') });
     const text = fingerprint(plain(batch[place]), roles).join('\n');
     // The first private amount a wallet ever gets takes other steps, whoever wins. Client 0 was everyone's first.
     if (run === test.runs[0]) firsts.push(text);
-    else add('Claim, all together', { place, won, text });
+    else add('Claim, all together', { place, won, guessed, text });
     const single = of(run.singles[place]);
-    add('Claim, one by one', { place, won, text: fingerprint(plain(single.logs), roles).join('\n') });
-    add('Network fee of a claim, in gas', { place, won, text: fee(run.singles[place]) });
+    add('Claim, one by one', { place, won, guessed, text: fingerprint(plain(single.logs), roles).join('\n') });
+    add('Network fee of a claim, in gas', { place, won, guessed, text: fee(run.singles[place]) });
   });
 }
 /** The same questions about the client: does the record show that somebody introduced it at all? */
 const clients: Record<string, { won: boolean; text: string }[]> = {};
 for (const run of test.runs) {
   const won = run.winner !== null;
-  const roles = { ...common(run), [word(run.client)]: 'client number' };
+  const roles = common(run);
+  // The client's own number is replaced only where CutIn's events name the client. Anywhere else the same number means
+  // something different: 5 is also Zama's code for a 64-bit number.
+  const plain = (logs: Log[]) =>
+    logs.map((l) =>
+      l.address.toLowerCase() === test.contract.toLowerCase() && BigInt(l.topics[1] ?? -1) === BigInt(run.client)
+        ? { ...l, topics: [l.topics[0], ...l.topics.slice(2)] as Log['topics'] }
+        : l,
+    );
   const put = (what: string, text: string) => (clients[what] ??= []).push({ won, text });
-  put('Second payment', fingerprint(of(run.txs.payAgain).logs, roles).join('\n'));
-  put('Cashback', fingerprint(of(run.cashback).logs, roles).join('\n'));
+  put('Second payment', fingerprint(plain(of(run.txs.payAgain).logs), roles).join('\n'));
+  put('Cashback', fingerprint(plain(of(run.cashback).logs), roles).join('\n'));
   put('Network fee of the cashback, in gas', fee(run.cashback));
 }
 
 const short = (text: string) =>
   text.length < 12 ? text : createHash('sha256').update(text).digest('hex').slice(0, 12);
 const kinds = (list: { text: string }[]) => [...new Set(list.map((l) => short(l.text)))];
-const rows: { what: string; winners: number; losers: number; steps: number; same: boolean }[] = [];
+const rows: { what: string; winners: number; losers: number; guessers: number; steps: number; same: boolean }[] = [];
 const report = (what: string, list: (Look | { won: boolean; text: string })[]) => {
   const winners = list.filter((l) => l.won);
   const losers = list.filter((l) => !l.won);
+  const guessers = losers.filter((l) => 'guessed' in l && l.guessed).length;
   const same = kinds(list).length === 1;
   const steps = list[0].text.split('\n').length;
-  rows.push({ what, winners: winners.length, losers: losers.length, steps, same });
+  rows.push({ what, winners: winners.length, losers: losers.length, guessers, steps, same });
   console.log(
-    `${same ? 'SAME     ' : 'DIFFERENT'} ${what}: ${String(winners.length)} won, ${String(losers.length)} not`,
+    `${same ? 'SAME     ' : 'DIFFERENT'} ${what}: ${String(winners.length)} won, ${String(losers.length)} not${guessers ? ` (${String(guessers)} of them guessed right)` : ''}`,
   );
   if (!same) {
     console.log(`          won: ${kinds(winners).join(', ')}   not: ${kinds(losers).join(', ')}`);

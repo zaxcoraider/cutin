@@ -101,9 +101,10 @@ export function Proof() {
       <section>
         <h2>Can the public see who won?</h2>
         <p className="measure">
-          We tested it on the real testnet. Four introducers each sealed a company, and five clients joined. Every
-          introducer won once and lost four times, from the same wallet and the same place in the list. Then we compared
-          what the transactions show in public: each event, each step of the encrypted calculation, and the network fee.
+          We tested it on the real testnet. Four companies were each sealed twice: first by somebody who only guessed
+          the name, then by the real introducer. Five clients joined. The four guessers were right and still got $0.
+          Then we compared what the transactions show in public: each event, each step of the encrypted calculation, and
+          the network fee.
         </p>
         <table className="plain whole">
           <thead>
@@ -132,11 +133,11 @@ export function Proof() {
         </p>
         <p className="measure">
           Look at two claims side by side:{' '}
-          <a href={txLink(same.runs[1].singles[0].hash)} target="_blank" rel="noreferrer">
+          <a href={txLink(same.runs[1].singles[1].hash)} target="_blank" rel="noreferrer">
             this one paid $40
           </a>
           ,{' '}
-          <a href={txLink(same.runs[3].singles[0].hash)} target="_blank" rel="noreferrer">
+          <a href={txLink(same.runs[1].singles[0].hash)} target="_blank" rel="noreferrer">
             this one paid $0
           </a>
           . Or repeat the whole check in the project's folder. It needs no wallet and no key:
@@ -167,8 +168,8 @@ export function Proof() {
           </tbody>
         </table>
         <p className="measure">
-          The first {demoRun.results.length} are the demo. The rest are an earlier run on the main contract. In that
-          run, {refused.length} other wallets also tried to open the winner's fee, and all were refused.
+          The first {demoRun.results.length} are the demo. The rest are a run on the main contract. In that run,{' '}
+          {refused.length} other wallets also tried to open the winner's fee, and all were refused.
         </p>
       </section>
 

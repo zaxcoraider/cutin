@@ -43,28 +43,44 @@ export function createPayouts(config: PayoutConfig) {
   const send = createSender({ ...config, account: config.payer });
   const read = { address: contract, abi } as const;
 
-  /** The next step for this client, or undefined when nothing is left to do. */
-  async function nextStep(id: bigint): Promise<Hex | undefined> {
+  /**
+   * The next step for this client, or undefined when nothing is left to do. Public nodes can be a moment behind. `known`
+   * is the last block that we know about: a node that does not have it yet refuses, instead of telling us old news.
+   */
+  async function nextStep(id: bigint, known = 0n): Promise<Hex | undefined> {
+    const newest = await client.getBlockNumber({ cacheTime: 0 });
+    const at = { ...read, blockNumber: newest > known ? newest : known };
     const [[, , , upTo, checked], [, left]] = await Promise.all([
-      client.readContract({ ...read, functionName: 'clientInfo', args: [id] }),
-      client.readContract({ ...read, functionName: 'payoutOf', args: [id] }),
+      client.readContract({ ...at, functionName: 'clientInfo', args: [id] }),
+      client.readContract({ ...at, functionName: 'payoutOf', args: [id] }),
     ]);
     if (checked < upTo) return encodeFunctionData({ abi, functionName: 'check', args: [id, CHECKS] });
     return left > 0n ? encodeFunctionData({ abi, functionName: 'payOut', args: [id] }) : undefined;
   }
 
   /** True when everything is done for this client. */
-  async function finish(id: bigint, until: number): Promise<boolean> {
-    for (;;) {
-      const sent = await send(`client ${String(id)}`, async () => {
-        const data = await nextStep(id);
-        if (!data) return undefined;
-        if (!limiter(`payout ${String(id)}`, perClient, DAY, now()) || !limiter('payout', perDay, DAY, now()))
-          throw new NotSent('EMPTY');
-        return { to: contract, data };
-      });
+  async function finish(id: bigint, until: number, since?: bigint): Promise<boolean> {
+    let known = since;
+    for (let failed = 0; ;) {
+      let sent: Hex | undefined;
+      try {
+        sent = await send(`client ${String(id)}`, async () => {
+          const data = await nextStep(id, known);
+          if (!data) return undefined;
+          if (!limiter(`payout ${String(id)}`, perClient, DAY, now()) || !limiter('payout', perDay, DAY, now()))
+            throw new NotSent('EMPTY');
+          return { to: contract, data };
+        });
+      } catch (error) {
+        // A node that is behind, or somebody else did this step first. Nothing was sent: look again.
+        if (error instanceof NotSent || String(error).includes('UnknownClient') || ++failed > 3) throw error;
+        await new Promise((r) => setTimeout(r, 1_000));
+        continue;
+      }
       if (!sent) return true;
       if (Date.now() > until) return false;
+      failed = 0;
+      known = (await client.getTransactionReceipt({ hash: sent }).catch(() => undefined))?.blockNumber ?? known;
     }
   }
 
@@ -112,17 +128,22 @@ export function createPayouts(config: PayoutConfig) {
         return json({ error: 'BAD_REQUEST' }, 400);
       if (after !== undefined && !(isHex(after) && size(after) === 32)) return json({ error: 'BAD_REQUEST' }, 400);
       // The page asks as soon as its own transaction is sent, so that closing the page afterwards does not matter.
-      if (after !== undefined)
-        await client
-          .waitForTransactionReceipt({ hash: after, timeout: 20_000, pollingInterval: 500 })
-          .catch(() => undefined);
+      const first =
+        after === undefined
+          ? undefined
+          : await client
+              .waitForTransactionReceipt({ hash: after, timeout: 20_000, pollingInterval: 500 })
+              .catch(() => undefined);
       if (isAll) {
         await finishOthers(until);
         return json(await answer(true));
       }
-      return json(await answer(await finish(BigInt(wanted), until)));
+      return json(await answer(await finish(BigInt(wanted), until, first?.blockNumber)));
     } catch (error) {
-      if (error instanceof NotSent) return json({ error: error.code }, 503);
+      if (error instanceof NotSent) {
+        console.error(`payouts: ${error.code}`);
+        return json({ error: error.code }, 503);
+      }
       if (String(error).includes('UnknownClient')) return json({ error: 'BAD_REQUEST' }, 400);
       console.error(`payouts: ${error instanceof Error ? error.name : 'unknown error'}`);
       return json({ error: 'TRY_AGAIN' }, 503);

@@ -70,6 +70,33 @@ void describe('payouts by our server', () => {
     assert.equal(await w.balance(6), 400n * USD);
   });
 
+  void it('a public node that is a block behind never makes us stop early or send a step twice', async () => {
+    const w = await world();
+    let refused = 0;
+    /** Answers with the state of one block ago. Asked for a newer block, it says once that it does not have it yet. */
+    const behind = new Proxy(w.pub, {
+      get(target, name) {
+        if (name !== 'readContract') return Reflect.get(target, name) as unknown;
+        return async (call: Parameters<typeof target.readContract>[0]) => {
+          const old = (await target.getBlockNumber({ cacheTime: 0 })) - 1n;
+          if (call.blockNumber !== undefined && call.blockNumber > old && refused++ % 4 < 2)
+            throw new Error('header not found');
+          return target.readContract({ ...call, blockNumber: call.blockNumber ?? old });
+        };
+      },
+    });
+    const server = createPayouts({ ...w.config, client: behind });
+    const joined = (await w.pub.getBlock({ includeTransactions: false })).transactions[0];
+    assert.equal((await w.ask({ client: '0', after: joined }, 'POST', server)).done, true);
+    assert.equal(await w.used(), 1);
+    const paid = await w.pay(CLIENT, 10_000n * USD);
+    assert.equal((await w.ask({ client: '0', after: paid }, 'POST', server)).done, true);
+    assert.equal(await w.left(), 0n);
+    assert.equal(await w.used(), 3);
+    assert.equal(await w.balance(6), 400n * USD);
+    assert.ok(refused > 0);
+  });
+
   void it('asking many times at once does every step once', async () => {
     const w = await world();
     const server = createPayouts(w.config);

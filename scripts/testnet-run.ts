@@ -13,7 +13,18 @@ import { bscTestnet } from '@zama-fhe/sdk/chains';
 import { node } from '@zama-fhe/sdk/node';
 import { createConfig } from '@zama-fhe/sdk/viem';
 import { network } from 'hardhat';
-import { type Hex, formatEther, formatUnits, getAddress, pad, parseAbi, parseEther, parseEventLogs, toHex } from 'viem';
+import {
+  type Hex,
+  formatEther,
+  formatUnits,
+  getAddress,
+  pad,
+  parseAbi,
+  parseEther,
+  parseEventLogs,
+  toEventSelector,
+  toHex,
+} from 'viem';
 
 import { type SealKind, sealable } from '../shared/sealable.js';
 
@@ -358,7 +369,7 @@ await call('approve the wrapper', PAYER, {
   functionName: 'approve',
   args: [token, WRAPPED],
 });
-await call('wrap into cUSDCMock', PAYER, {
+const wrapped = await call('wrap into cUSDCMock', PAYER, {
   address: token,
   abi: wrapper,
   functionName: 'wrap',
@@ -386,30 +397,56 @@ const amountIn = (receipt: Receipt, owner?: Hex) => {
 const paid = amountIn(await pay('pay $1,000', PAYMENT));
 
 console.log('\nClaims (the loser first, both sent by the deployer)');
-const loser = amountIn(await call('claim for introducer B (guesser)', DEPLOYER, onCutIn('claim', [0n, 0n])));
-const winner = amountIn(await call('claim for introducer A (named)', DEPLOYER, onCutIn('claim', [0n, 1n])));
+const paidB = await call('claim for introducer B (guesser)', DEPLOYER, onCutIn('claim', [0n, 0n]));
+const loser = amountIn(paidB);
+const paidA = await call('claim for introducer A (named)', DEPLOYER, onCutIn('claim', [0n, 1n]));
+const winner = amountIn(paidA);
 const cashback = amountIn(await call('claim cashback', DEPLOYER, onCutIn('claimCashback', [0n])));
 const firm = amountIn(await call('firm withdraws', FIRM, onCutIn('firmWithdraw', [])));
 
 console.log('\nEach person decrypts their own result');
 const balanceOf = (i: number) =>
   pub.readContract({ address: token, abi: wrapper, functionName: 'confidentialBalanceOf', args: [address(i)] });
+/** What a reused wallet already had, read from the calculation that first added to it. New wallets had nothing. */
+const ADDED = toEventSelector('FheAdd(address,bytes32,bytes32,bytes1,bytes32)');
+async function hadBefore(i: number, receipt: Receipt) {
+  if (!live) return 0n;
+  const adds = receipt.logs.filter((l) => l.topics[0] === ADDED && l.topics[1] === pad(token).toLowerCase());
+  for (const add of adds) {
+    const before: Hex = `0x${add.data.slice(2, 66)}`;
+    const value = await decryptOnce(before, token, i).catch(() => undefined); // refused: somebody else's number
+    if (value !== undefined) {
+      console.log(`  ${NAMES[i]} already had $${formatUnits(value, 6)} from an earlier run`);
+      return value;
+    }
+  }
+  return 0n;
+}
+const hadA = await hadBefore(RIGHT, paidA);
+const hadB = await hadBefore(WRONG, paidB);
+const hadPayer = await hadBefore(PAYER, wrapped);
 await expectValue('payment that really moved', paid, cutIn.address, PAYER, PAYMENT);
 await expectValue('fee received (4%)', winner, cutIn.address, RIGHT, 40n * USD);
 await expectValue('fee received (none)', loser, cutIn.address, WRONG, 0n);
 await expectValue('cashback received (1%)', cashback, cutIn.address, CLIENT, 10n * USD);
 await expectValue('firm share received (95%)', firm, cutIn.address, FIRM, 950n * USD);
-await expectValue('token balance of introducer A', await balanceOf(RIGHT), token, RIGHT, 40n * USD);
-await expectValue('token balance of introducer B', await balanceOf(WRONG), token, WRONG, 0n);
+await expectValue('token balance of introducer A', await balanceOf(RIGHT), token, RIGHT, hadA + 40n * USD);
+await expectValue('token balance of introducer B', await balanceOf(WRONG), token, WRONG, hadB);
 
 console.log('\nOther people try to decrypt the winner result');
 for (const i of [WRONG, FIRM, CLIENT, DEPLOYER]) await expectRefused("introducer A's fee", winner, cutIn.address, i);
 
-console.log('\nA payment larger than the balance ($5,000 with $500 left)');
+console.log('\nA payment larger than the balance ($5,000)');
 const moved = amountIn(await pay('pay $5,000 with only $500', TOO_MUCH));
 const again = amountIn(await call('pay out everyone', DEPLOYER, onCutIn('payOut', [0n])), getAddress(address(RIGHT)));
 await expectValue('too large: amount that moved', moved, cutIn.address, PAYER, 0n);
-await expectValue('too large: payer balance unchanged', await balanceOf(PAYER), token, PAYER, WRAPPED - PAYMENT);
+await expectValue(
+  'too large: payer balance unchanged',
+  await balanceOf(PAYER),
+  token,
+  PAYER,
+  hadPayer + WRAPPED - PAYMENT,
+);
 await expectValue('too large: new fee for introducer A', again, cutIn.address, RIGHT, 0n);
 await expectValue('too large: unpaid cashback', await cutIn.read.unpaidCashbackOf([0n]), cutIn.address, CLIENT, 0n);
 await expectValue('too large: unpaid firm share', await cutIn.read.unpaidFirm(), cutIn.address, FIRM, 0n);

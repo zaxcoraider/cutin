@@ -1,0 +1,659 @@
+{
+  "startedAt": "2026-12-31T07:31:20.436Z",
+  "txs": [
+    {
+      "step": "deploy the demo copy",
+      "by": "deployer",
+      "hash": "0x4a970831ce04f9d1f680f82e4c2aa8194d1e1df555d7e6b282294a87a79ba9bc",
+      "gas": "2857982",
+      "costWei": "285798200000000",
+      "seconds": 0.991
+    },
+    {
+      "step": "fund demo firm",
+      "by": "deployer",
+      "hash": "0x9fe4ae02f97fc7bdc8cf41428a54b3899252d48dce62619ce993d6f1334206c1",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 2.106
+    },
+    {
+      "step": "fund Ana",
+      "by": "deployer",
+      "hash": "0x3e13355633907a80609a22138b036b606f8ca4e0c519906459f67246f3b9cffb",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 2.049
+    },
+    {
+      "step": "fund Ben",
+      "by": "deployer",
+      "hash": "0xf358da3f552f8df2868b1de584995a252700594d9ca012e2a7f694f44f5df6f4",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 1.574
+    },
+    {
+      "step": "fund client (Harbor Studio)",
+      "by": "deployer",
+      "hash": "0x35f2a61939caa85c7d10e86848cbc1a626cf6a11aff26db92f659b34effc4f46",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 1.728
+    },
+    {
+      "step": "fund client (load test)",
+      "by": "deployer",
+      "hash": "0x003415b95ea13dcf8301e7367ecb95fc79e0e53b79ffa9ced3ac515501ad0f9a",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 1.655
+    },
+    {
+      "step": "fund client (after one hour)",
+      "by": "deployer",
+      "hash": "0xb2a5397eedfc318514f58979f987e980ca408954eefa8707dafccc3e8c5bc214",
+      "gas": "21000",
+      "costWei": "2100000000000",
+      "seconds": 1.525
+    },
+    {
+      "step": "mint test USDC: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0xa3a1da98b32f56eb7b66024598565895ff33e07e9751437bef45c8dd1fc2f737",
+      "gas": "52587",
+      "costWei": "5258700000000",
+      "seconds": 1.665
+    },
+    {
+      "step": "approve the wrapper: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0x11f0472d34bddcd49f91e3137c8384f52d078c08772a68ccd38f3fee9a556954",
+      "gas": "46904",
+      "costWei": "4690400000000",
+      "seconds": 1.78
+    },
+    {
+      "step": "wrap: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0x87572fde47aae04e2dc71fec769f6744d93982ee4ca266908291eddc28020fe5",
+      "gas": "374973",
+      "costWei": "37497300000000",
+      "seconds": 1.673
+    },
+    {
+      "step": "allow CutIn for 1 hour: client (Harbor Studio)",
+      "by": "client (Harbor Studio)",
+      "hash": "0xae825573b623bc5c49fdcb0e43842d698902fbd1371bdf559fdb3971092999bb",
+      "gas": "51210",
+      "costWei": "5121000000000",
+      "seconds": 1.695
+    },
+    {
+      "step": "Ana seals Harbor Studio",
+      "by": "Ana",
+      "hash": "0xa2f0a809a620ce1c1343faf9873d1c3c16afffb69abae210ea659e004d231dab",
+      "gas": "347176",
+      "costWei": "34717600000000",
+      "seconds": 2.591
+    },
+    {
+      "step": "Ben seals Pine & Co",
+      "by": "Ben",
+      "hash": "0x1d443d8e29616d57f771139ccf99908092831cfa99f7c23a5e0fa983e1cfcdc3",
+      "gas": "330088",
+      "costWei": "33008800000000",
+      "seconds": 2.796
+    },
+    {
+      "step": "Harbor Studio joins",
+      "by": "client (Harbor Studio)",
+      "hash": "0x979d705ccb71428fa4296058555b395ba950b9dc5ad6bad81f26c55739650bb9",
+      "gas": "610742",
+      "costWei": "61074200000000",
+      "seconds": 2.515
+    },
+    {
+      "step": "compare the names",
+      "by": "deployer",
+      "hash": "0x0d4e9d96b39ef8292a6c999b51264531d60038964e850276ac6a827d32b0d2e2",
+      "gas": "379291",
+      "costWei": "37929100000000",
+      "seconds": 2.924
+    },
+    {
+      "step": "Harbor Studio pays $10,000",
+      "by": "client (Harbor Studio)",
+      "hash": "0x818c4d1a0cb1578ee87131743dd77df0f1315377e3e1a6c010b07a773d311937",
+      "gas": "973959",
+      "costWei": "97395900000000",
+      "seconds": 3.535
+    },
+    {
+      "step": "one claimBatch pays Ana and Ben",
+      "by": "deployer",
+      "hash": "0x1792542188ac54d684e8bcf628b38d24ae355091baabf9256edfd25700d116bd",
+      "gas": "925125",
+      "costWei": "92512500000000",
+      "seconds": 2.999
+    },
+    {
+      "step": "claim cashback",
+      "by": "deployer",
+      "hash": "0x04c7a2d2c3a014819a8ed4165f05c815046f0f9918cbd166a5edbb69762db112",
+      "gas": "477339",
+      "costWei": "47733900000000",
+      "seconds": 2.684
+    },
+    {
+      "step": "firm withdraws",
+      "by": "demo firm",
+      "hash": "0x87e97752edea52001758d23899df3133ca6d22aa6fcb3365df90476429bbc18f",
+      "gas": "497206",
+      "costWei": "49720600000000",
+      "seconds": 1.679
+    },
+    {
+      "step": "timing payment 2",
+      "by": "client (Harbor Studio)",
+      "hash": "0x3dfd333650a8645df21f24fc75582704dc64b286dca38aa22e30f202dec4060b",
+      "gas": "926629",
+      "costWei": "92662900000000",
+      "seconds": 2.782
+    },
+    {
+      "step": "timing claimBatch 2",
+      "by": "deployer",
+      "hash": "0x9196218b157b0edd9ab01fa341f41d6fcf90875edb195e87fce09d1706830c3f",
+      "gas": "874323",
+      "costWei": "87432300000000",
+      "seconds": 2.946
+    },
+    {
+      "step": "timing payment 3",
+      "by": "client (Harbor Studio)",
+      "hash": "0x98eb66ffeab4d64943b048caae09755d5b756b4600609caf164b40b514d4762d",
+      "gas": "926689",
+      "costWei": "92668900000000",
+      "seconds": 2.639
+    },
+    {
+      "step": "timing claimBatch 3",
+      "by": "deployer",
+      "hash": "0xae63f9413b0b206ac74013a3fec2e2d99c77388e0d71f51aa8692db306eabc1b",
+      "gas": "874323",
+      "costWei": "87432300000000",
+      "seconds": 3.744
+    },
+    {
+      "step": "load seal 4",
+      "by": "extra introducer 4",
+      "hash": "0x6ee711f32592f855a705b92f02a2c3030b2f198d5a372e90f3369e96ae430a1d",
+      "gas": "330076",
+      "costWei": "33007600000000",
+      "seconds": 2.917
+    },
+    {
+      "step": "load seal 3",
+      "by": "extra introducer 3",
+      "hash": "0xaa65cabc0b1ddcc8ad8e49cd32466401349081291b0eee3f2db6d60305b66e3b",
+      "gas": "330076",
+      "costWei": "33007600000000",
+      "seconds": 2.918
+    },
+    {
+      "step": "load seal 2",
+      "by": "extra introducer 2",
+      "hash": "0xf3799d1bb7ed2e19f904fc3df106fe20b0297e9241a3b7fd30868d52e02012a5",
+      "gas": "330076",
+      "costWei": "33007600000000",
+      "seconds": 2.921
+    },
+    {
+      "step": "load seal 1",
+      "by": "extra introducer 1",
+      "hash": "0x1c5d5eb1c8d131bead67d13f6b6982aac1aeda1804d5aaed6491916073fabe4e",
+      "gas": "330088",
+      "costWei": "33008800000000",
+      "seconds": 3.714
+    },
+    {
+      "step": "load seal 5",
+      "by": "extra introducer 5",
+      "hash": "0x26ffa6b7f5fc56ba09dedfc2b4db334bbb1cd3176b93d88ab3fac668378c44b9",
+      "gas": "330076",
+      "costWei": "33007600000000",
+      "seconds": 2.62
+    },
+    {
+      "step": "load seal 8",
+      "by": "deployer",
+      "hash": "0x4b0bd663963142a82980d6016c354f268dfa4a097f48be24aa0aaf32c7f8bd03",
+      "gas": "330076",
+      "costWei": "33007600000000",
+      "seconds": 2.887
+    },
+    {
+      "step": "load seal 7",
+      "by": "Ben",
+      "hash": "0x9b28ab9e9696d05d7f927efb9423f580739c9c6fc385c759a6a3b485852acb1f",
+      "gas": "312952",
+      "costWei": "31295200000000",
+      "seconds": 2.167
+    },
+    {
+      "step": "load seal 6",
+      "by": "Ana",
+      "hash": "0x8d885445d0fab7d1300504a1bdc7fa1afd77d72b8d08987983cfc9d03366b2c2",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 3.244
+    },
+    {
+      "step": "load seal 10",
+      "by": "extra introducer 2",
+      "hash": "0x89c991c1763011d0b8cd1d8ef34b5bc7dc82b89c3fae45f5c6ef6d98026a8c5c",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.544
+    },
+    {
+      "step": "load seal 11",
+      "by": "extra introducer 3",
+      "hash": "0xd80f313b6ffe545a92a0f80fdd8345eeeec7c776f0f5a4042d3b6527564e45b0",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 2.679
+    },
+    {
+      "step": "load seal 9",
+      "by": "extra introducer 1",
+      "hash": "0x6469718937afe3373753b35a1dc0a82183ff175f4cb0b38ab9883fe64c6224ba",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 4.193
+    },
+    {
+      "step": "load seal 12",
+      "by": "extra introducer 4",
+      "hash": "0xad87717239425d71a6245265bd9e0547349e80c2303b43158f253c4bafe302ff",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 3.241
+    },
+    {
+      "step": "load seal 14",
+      "by": "Ana",
+      "hash": "0x6d119c366cce0bfb6d8135223d6751efd370de6638a5ae06213f536c73600cac",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 2.617
+    },
+    {
+      "step": "load seal 13",
+      "by": "extra introducer 5",
+      "hash": "0x769b26f403eef94a0951f72eea568078c8d206852a3590d72ce1f2c3b5c0ff29",
+      "gas": "312964",
+      "costWei": "31296400000000",
+      "seconds": 3.614
+    },
+    {
+      "step": "load seal 16",
+      "by": "deployer",
+      "hash": "0x2c33cdbea0e9e1bea8b8af374dd62bce83f88880b48c4116775a4875c03ab5b6",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 3.103
+    },
+    {
+      "step": "load seal 15",
+      "by": "Ben",
+      "hash": "0x240bb2ac0c1ca3a892c82d93d431a77cc7e5b47a9cc7af2c5c92df88e9e64078",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 3.731
+    },
+    {
+      "step": "load seal 18",
+      "by": "extra introducer 2",
+      "hash": "0xc99c646fb665ee1c6bfb92cc4636a032d7eca948efa75435b95c60405b93af3d",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.624
+    },
+    {
+      "step": "load seal 20",
+      "by": "extra introducer 4",
+      "hash": "0x7eff707dbc9a17757bbed56a06c2b897184f16f38c9b6b76743722dbc912a4aa",
+      "gas": "312964",
+      "costWei": "31296400000000",
+      "seconds": 2.106
+    },
+    {
+      "step": "load seal 19",
+      "by": "extra introducer 3",
+      "hash": "0x29ddf3f5baf600e5aa5b0c27e1de75cc958815f00131a57c26dfeba817c1ddd0",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.618
+    },
+    {
+      "step": "load seal 17",
+      "by": "extra introducer 1",
+      "hash": "0x2a517b1ec29be45d5f0adeaafe183765267af9dc2f313d188c4f406ca90fd56d",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 3.89
+    },
+    {
+      "step": "load seal 21",
+      "by": "extra introducer 5",
+      "hash": "0xc273529ed215235fcb5e25ec16b9e5d9d0c275148c09ef674a1ee0a76e1f3f79",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.768
+    },
+    {
+      "step": "load seal 23",
+      "by": "Ben",
+      "hash": "0x342515ded8f738082e8bc67ffb0a909a76d7e11fb4923abc381ae5c7d28a7cab",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.273
+    },
+    {
+      "step": "load seal 24",
+      "by": "deployer",
+      "hash": "0x712cb304be441ccb6e8e06a38b3b2eba2619ea5e134d7ee1f901e99969f54ba6",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.027
+    },
+    {
+      "step": "load seal 22",
+      "by": "Ana",
+      "hash": "0xa05f266bc71ef49e467d79ad438f7155a4f6bf5bc75f6557e168eaed3b58d097",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 3.429
+    },
+    {
+      "step": "load seal 25",
+      "by": "extra introducer 1",
+      "hash": "0xd19d1efeb98ada92ed2a6e7d6fa38e2b5c938a78a5873bcbf1e91125adf9a299",
+      "gas": "312976",
+      "costWei": "31297600000000",
+      "seconds": 2.055
+    },
+    {
+      "step": "mint test USDC: client (load test)",
+      "by": "client (load test)",
+      "hash": "0xad590419c12ae1351867e8c11647cee1387d6f100f6a9532825d5cd40f06611f",
+      "gas": "52587",
+      "costWei": "5258700000000",
+      "seconds": 2.12
+    },
+    {
+      "step": "approve the wrapper: client (load test)",
+      "by": "client (load test)",
+      "hash": "0x48269880a28539471831a9ab80ffd1d1348b293849c1fcf4825668f8d1b1da1e",
+      "gas": "46904",
+      "costWei": "4690400000000",
+      "seconds": 3.441
+    },
+    {
+      "step": "wrap: client (load test)",
+      "by": "client (load test)",
+      "hash": "0xd8625a32eda64ce87f7d07b0ea050cdd7eb0fb4b21638f7794c339f3390c4dd2",
+      "gas": "374973",
+      "costWei": "37497300000000",
+      "seconds": 2.085
+    },
+    {
+      "step": "allow CutIn for 1 hour: client (load test)",
+      "by": "client (load test)",
+      "hash": "0xc652108fb19bf8aefddb2896654e98cbd31771712a2dbeae71938ae9abc5ee4f",
+      "gas": "51210",
+      "costWei": "5121000000000",
+      "seconds": 1.492
+    },
+    {
+      "step": "load client joins",
+      "by": "client (load test)",
+      "hash": "0x982a3b125cb029a07692f0c7f063ee5cec16b873161ab60580b7122836da7d02",
+      "gas": "593714",
+      "costWei": "59371400000000",
+      "seconds": 2.92
+    },
+    {
+      "step": "full check of 25",
+      "by": "deployer",
+      "hash": "0xc7d9ac3ae643ab42ac4b7d099dcbdd3394bc2f5a3f5697ed70a6bf1dea5c114a",
+      "gas": "3225427",
+      "costWei": "322542700000000",
+      "seconds": 3.115
+    },
+    {
+      "step": "check the rest",
+      "by": "deployer",
+      "hash": "0x39db65a077cdd387ef4a11f7ba5ebaa303ac7b43540c1ccf201bc55a9f89141d",
+      "gas": "362203",
+      "costWei": "36220300000000",
+      "seconds": 1.989
+    },
+    {
+      "step": "load client pays $10,000",
+      "by": "client (load test)",
+      "hash": "0x9dde13584ea16d9adbe67c25eafac33d9e5c8d3943c07e72119ef12749feaea1",
+      "gas": "924677",
+      "costWei": "92467700000000",
+      "seconds": 2.064
+    },
+    {
+      "step": "claimBatch of 8",
+      "by": "deployer",
+      "hash": "0x9aaaa1dcb4e7c83e10aeef0fb59072fca8acf458e46e5d22c64fe0e6e5e2f47e",
+      "gas": "3200788",
+      "costWei": "320078800000000",
+      "seconds": 4.298
+    },
+    {
+      "step": "claimBatch from 10",
+      "by": "deployer",
+      "hash": "0x2b9b4df1214e91c65a172cb243d43b0c6e69faeef8e3a22f05b151d17f5f2c27",
+      "gas": "3175387",
+      "costWei": "317538700000000",
+      "seconds": 2.767
+    },
+    {
+      "step": "claimBatch from 18",
+      "by": "deployer",
+      "hash": "0x8b54fb746962d4c7c1d2bd574711b664cca7c431823408d343a459dc3d5cf595",
+      "gas": "3175387",
+      "costWei": "317538700000000",
+      "seconds": 2.366
+    },
+    {
+      "step": "claimBatch from 26",
+      "by": "deployer",
+      "hash": "0x8ead8059cee3cca1a044f2fa7fce38861f20e929a4ed64c892698438d840b7f9",
+      "gas": "490839",
+      "costWei": "49083900000000",
+      "seconds": 2.423
+    },
+    {
+      "step": "advanceFirstLive",
+      "by": "deployer",
+      "hash": "0x29000db17bcefb48b4a73e607ba47b07dc939bba1f31465bfd2f9255cfbe0d07",
+      "gas": "113845",
+      "costWei": "11384500000000",
+      "seconds": 2.146
+    },
+    {
+      "step": "Ana seals a fresh name",
+      "by": "Ana",
+      "hash": "0x7e0f1541af54964be04b64806e77b96f53c60601fd141dd7f24cb42876f1807d",
+      "gas": "312988",
+      "costWei": "31298800000000",
+      "seconds": 2.07
+    },
+    {
+      "step": "late client joins",
+      "by": "client (after one hour)",
+      "hash": "0xb690f604deb6fb0c07a759650804c6f34ad6c00389c60ca0fc8738d403bf9042",
+      "gas": "633490",
+      "costWei": "63349000000000",
+      "seconds": 1.732
+    },
+    {
+      "step": "check for the late client",
+      "by": "deployer",
+      "hash": "0x857b15d32b0a33c96934f26c52d5842af6d42d53d55ce3ad7be9763283143998",
+      "gas": "238459",
+      "costWei": "23845900000000",
+      "seconds": 1.65
+    }
+  ],
+  "values": [
+    {
+      "what": "payment",
+      "reader": "client (Harbor Studio)",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x85173213d9436d4a34256d8a282297bd891414e3d4ff00000000000000610500",
+      "expected": "$10000",
+      "got": "$10000",
+      "ok": true,
+      "seconds": 0.234
+    },
+    {
+      "what": "Ana fee",
+      "reader": "Ana",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x3b849306518f1678350416b63bfd9a9ef9d9a53ecdff00000000000000610500",
+      "expected": "$400",
+      "got": "$400",
+      "ok": true,
+      "seconds": 0.239
+    },
+    {
+      "what": "Ben fee",
+      "reader": "Ben",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x06ae502bf2ebeca414294f2a1e9488d54588db5b6cff00000000000000610500",
+      "expected": "$0",
+      "got": "$0",
+      "ok": true,
+      "seconds": 4.993
+    },
+    {
+      "what": "client cashback",
+      "reader": "client (Harbor Studio)",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x2b2a2f41516599d6bc8e30722850c78c1da1fc8a05ff00000000000000610500",
+      "expected": "$100",
+      "got": "$100",
+      "ok": true,
+      "seconds": 4.547
+    },
+    {
+      "what": "firm share",
+      "reader": "demo firm",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0x177149503fcaa73e31dba4b458af2b8a1c80970a8aff00000000000000610500",
+      "expected": "$9500",
+      "got": "$9500",
+      "ok": true,
+      "seconds": 3.113
+    },
+    {
+      "what": "load payment",
+      "reader": "client (load test)",
+      "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+      "handle": "0xbafc782240f00b8b849b84f0347c04f15a8303285eff00000000000000610500",
+      "expected": "$10000",
+      "got": "$10000",
+      "ok": true,
+      "seconds": 12.643
+    }
+  ],
+  "timings": [
+    {
+      "action": "pay",
+      "mined": 3.536,
+      "readable": 10.907,
+      "total": 14.443
+    },
+    {
+      "action": "claimBatch",
+      "mined": 3,
+      "readable": 10.026,
+      "total": 13.026
+    },
+    {
+      "action": "pay",
+      "mined": 2.783,
+      "readable": 12.185,
+      "total": 14.968
+    },
+    {
+      "action": "claimBatch",
+      "mined": 2.946,
+      "readable": 11.134,
+      "total": 14.08
+    },
+    {
+      "action": "pay",
+      "mined": 2.639,
+      "readable": 11.689,
+      "total": 14.328
+    },
+    {
+      "action": "claimBatch",
+      "mined": 3.744,
+      "readable": 10.583,
+      "total": 14.327
+    }
+  ],
+  "encryptSeconds": [
+    15.799,
+    7.339,
+    6.036,
+    6.003,
+    3.031,
+    3.032,
+    20.704,
+    20.719,
+    20.704,
+    20.704,
+    5.261,
+    5.528,
+    5.597,
+    5.983,
+    4.823,
+    4.999,
+    5.701,
+    6.414,
+    4.695,
+    5.054,
+    5.207,
+    5.244,
+    4.747,
+    5.283,
+    5.291,
+    5.803,
+    4.831,
+    5.066,
+    5.331,
+    5.589,
+    3.234,
+    3.592,
+    3.546,
+    20.239,
+    11.532,
+    2.912
+  ],
+  "cutIn": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+  "deployHash": "0x4a970831ce04f9d1f680f82e4c2aa8194d1e1df555d7e6b282294a87a79ba9bc",
+  "pending": {},
+  "lastSealAt": 1798702702
+}

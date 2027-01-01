@@ -43,10 +43,14 @@ export function useFinish(client: bigint, isDue: boolean, refresh: () => void) {
       setNeedsHelp(true);
     }, PATIENCE);
     void (async () => {
-      for (let tries = 0; tries < 5; tries++) {
+      for (let tries = 0, failed = 0; tries < 5; tries++) {
+        if (failed) await new Promise((r) => setTimeout(r, 1_500)); // one bad answer is no reason to bother the visitor
         const done = await ask({ client: String(client) });
         if (stop.signal.aborted) return;
-        if (done === undefined) break;
+        if (done === undefined) {
+          if (++failed > 2) break;
+          continue;
+        }
         again.current();
         if (done) return;
       }

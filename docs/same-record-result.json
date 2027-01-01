@@ -1,33 +1,37 @@
 {
-  "checkedAt": "2027-01-01T11:20:43.284Z",
+  "checkedAt": "2027-01-01T14:56:11.278Z",
   "same": true,
   "control": true,
   "rows": [
     {
       "what": "Comparing the name",
       "winners": 4,
-      "losers": 16,
-      "steps": 5,
+      "losers": 36,
+      "guessers": 4,
+      "steps": 8,
       "same": true
     },
     {
       "what": "Claim, one by one",
       "winners": 4,
-      "losers": 16,
+      "losers": 36,
+      "guessers": 4,
       "steps": 19,
       "same": true
     },
     {
       "what": "Network fee of a claim, in gas",
       "winners": 4,
-      "losers": 16,
+      "losers": 36,
+      "guessers": 4,
       "steps": 1,
       "same": true
     },
     {
       "what": "Claim, all together",
       "winners": 4,
-      "losers": 12,
+      "losers": 28,
+      "guessers": 4,
       "steps": 19,
       "same": true
     },
@@ -35,6 +39,7 @@
       "what": "Second payment",
       "winners": 4,
       "losers": 1,
+      "guessers": 0,
       "steps": 31,
       "same": true
     },
@@ -42,6 +47,7 @@
       "what": "Cashback",
       "winners": 4,
       "losers": 1,
+      "guessers": 0,
       "steps": 18,
       "same": true
     },
@@ -49,6 +55,7 @@
       "what": "Network fee of the cashback, in gas",
       "winners": 4,
       "losers": 1,
+      "guessers": 0,
       "steps": 1,
       "same": true
     }
