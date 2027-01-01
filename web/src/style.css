@@ -896,3 +896,23 @@ main > .panel.wallet {
     padding: 12px 8px;
   }
 }
+
+/* Private mode */
+.private details {
+  margin-top: 1rem;
+}
+.private summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+.private .scroll {
+  overflow-x: auto;
+}
+.private td,
+.private th {
+  padding: 8px 12px;
+}
+.private td:first-child {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}

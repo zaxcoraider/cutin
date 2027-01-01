@@ -3,6 +3,7 @@ import type { Hex } from 'viem';
 
 import { AppError, problemOf, pub } from './chain.js';
 import { CUTIN, RPCS, SIMULATED } from './config.js';
+import { PRIVATE } from './private.js';
 import type { Wallet } from './wallet.js';
 
 export type Sealed = { handle: Hex; proof: Hex };
@@ -27,7 +28,8 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
       publicClient: pub as never,
       walletClient: wallet.client as never,
       storage: new MemoryStorage(), // permission to read is forgotten when the page closes
-      relayers: { [zamaChain.id]: web() },
+      // The SDK's own encryption worker makes calls that private mode cannot catch, so there it stays in the page.
+      relayers: { [zamaChain.id]: web(PRIVATE ? { offloadEncrypt: false } : {}) },
     }),
   );
   return {
@@ -82,7 +84,7 @@ export async function seal(wallet: Wallet, value: bigint, type: 'euint64' | 'eui
   }
 }
 
-const PATIENCE = 90_000;
+const PATIENCE = PRIVATE ? 240_000 : 90_000;
 /** A new amount can take a while before Zama has computed it, so this asks again until it is ready. */
 export async function open(wallet: Wallet, handle: Hex, contract: Hex) {
   const start = Date.now();

@@ -1,0 +1,299 @@
+[
+  {
+    "date": "2027-01-01T10:29:09.591Z",
+    "base": "local build",
+    "isDirect": false,
+    "company": "nym-trial-9349591.example",
+    "introducerSeen": "50.118.225.214",
+    "clientSeen": "85.17.236.153",
+    "cut": "$400.00",
+    "introducerCalls": null,
+    "clientCalls": null,
+    "directAfterReady": [],
+    "bypass": {
+      "button": "Your browser blocked the direct call.",
+      "frame": "blocked",
+      "socket": "blocked",
+      "worker": "blocked"
+    },
+    "times": {
+      "introducer: page and Nym ready": 14.5,
+      "introducer: got test BNB": 31,
+      "introducer: sealed a name": 46.4,
+      "client: page and Nym ready": 29.5,
+      "client: got test BNB": 24.7,
+      "client: joined": 21.9,
+      "client: compared the names": 9.8,
+      "client: got test dollars": 9.3,
+      "client: paid": 56.3,
+      "client: paid out the claims": 22.3,
+      "introducer: opened the cut": 12.1
+    },
+    "total": 278,
+    "ok": true,
+    "browserHosts": [
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://validator.nymtech.net",
+      "wss://nym.eozave.top:9001",
+      "https://content-autofill.googleapis.com",
+      "wss://nym-exit.ch-15.spectredao.net:9001"
+    ]
+  },
+  {
+    "date": "2027-01-01T10:34:27.475Z",
+    "base": "local build",
+    "isDirect": false,
+    "company": "nym-trial-9667475.example",
+    "introducerSeen": "185.254.197.120",
+    "clientSeen": "13.140.146.241",
+    "cut": "$400.00",
+    "introducerCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 20,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 10,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "data",
+        "nym": 0,
+        "blocked": 1,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "clientCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 55,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 10,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "data",
+        "nym": 0,
+        "blocked": 1,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "directAfterReady": [],
+    "bypass": {
+      "button": "Your browser blocked the direct call.",
+      "frame": "blocked",
+      "socket": "blocked",
+      "worker": "blocked"
+    },
+    "times": {
+      "introducer: page and Nym ready": 18.5,
+      "introducer: got test BNB": 37.5,
+      "introducer: sealed a name": 42.9,
+      "client: page and Nym ready": 18.4,
+      "client: got test BNB": 24.7,
+      "client: joined": 26.4,
+      "client: compared the names": 12.9,
+      "client: got test dollars": 11.8,
+      "client: paid": 65.2,
+      "client: paid out the claims": 30.8,
+      "introducer: opened the cut": 15.1
+    },
+    "total": 304,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://validator.nymtech.net",
+      "wss://gateway21.petroff-staking.space:9001",
+      "wss://nym-exit-nl01.hermes-stakepool.de:9001",
+      "https://csp.withgoogle.com"
+    ]
+  },
+  {
+    "date": "2027-01-01T10:34:57.590Z",
+    "base": "local build",
+    "isDirect": false,
+    "company": "nym-trial-9697590.example",
+    "introducerSeen": "46.29.238.235",
+    "clientSeen": "217.28.130.27",
+    "cut": "$400.00",
+    "introducerCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 20,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 10,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "data",
+        "nym": 0,
+        "blocked": 1,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "clientCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 55,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 10,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "data",
+        "nym": 0,
+        "blocked": 1,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "directAfterReady": [],
+    "bypass": {
+      "button": "Your browser blocked the direct call.",
+      "frame": "blocked",
+      "socket": "blocked",
+      "worker": "blocked"
+    },
+    "times": {
+      "introducer: page and Nym ready": 15,
+      "introducer: got test BNB": 31,
+      "introducer: sealed a name": 38.9,
+      "client: page and Nym ready": 13.4,
+      "client: got test BNB": 29.7,
+      "client: joined": 21.8,
+      "client: compared the names": 12.8,
+      "client: got test dollars": 10.3,
+      "client: paid": 51.5,
+      "client: paid out the claims": 29.8,
+      "introducer: opened the cut": 12.6
+    },
+    "total": 267,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://validator.nymtech.net",
+      "wss://nym-exit-bg01.hermes-stakepool.de:9001",
+      "wss://nym-gateway-04.swisscryptonodes.ch:9001",
+      "https://csp.withgoogle.com"
+    ]
+  }
+]

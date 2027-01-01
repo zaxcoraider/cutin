@@ -3,6 +3,7 @@ import { type EIP1193Provider, type Hex, createWalletClient, custom, http, isHex
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { RPCS, chain, explorer } from './config.js';
+import { PRIVATE } from './private.js';
 import { load, save } from './store.js';
 
 export type Role = 'introducer' | 'client' | 'firm';
@@ -18,13 +19,15 @@ const testClient = (key: Hex) =>
 const browserClient = (provider: EIP1193Provider, address: Hex) =>
   createWalletClient({ account: address, chain, transport: custom(provider, { retryCount: 0 }) });
 
+/** Private mode has its own wallets: the others were already seen together with the visitor's internet address. */
+export const slot = (role: Role) => (PRIVATE ? `${role}:private` : role);
 /** One test wallet per page, so one person can play the introducer and the client in two tabs. */
 export function testWallet(role: Role, make: boolean): Wallet | undefined {
-  let key = load<Hex>(`test-key:${role}`);
+  let key = load<Hex>(`test-key:${slot(role)}`);
   if (!isHex(key)) {
     if (!make) return undefined;
     key = generatePrivateKey();
-    if (!save(`test-key:${role}`, key)) return undefined; // a wallet that would be lost is worse than none
+    if (!save(`test-key:${slot(role)}`, key)) return undefined; // a wallet that would be lost is worse than none
   }
   const client = testClient(key);
   return { kind: 'test', name: 'Test wallet', address: client.account.address, client };

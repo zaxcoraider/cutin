@@ -1,0 +1,181 @@
+// The private mode switch, the wait for Nym, and the list of connections that anyone can check.
+import { useEffect, useState } from 'react';
+
+import { type Route, routesSoFar, seenAddress, setPrivate, startPrivate, tryBypass, watchRoutes } from './private.js';
+
+export const PrivateOffer = () => (
+  <section className="panel private" aria-labelledby="private-title">
+    <h2 id="private-title">Private mode is off</h2>
+    <p className="measure">
+      Services this page calls can see your internet address. Private mode hides it with Nym. It is slower, and it uses
+      a separate test wallet, so nobody can link it to one you used before.
+    </p>
+    <button
+      className="button second"
+      type="button"
+      onClick={() => {
+        setPrivate(true);
+      }}
+    >
+      Turn on private mode
+    </button>
+    <p className="muted measure">
+      It only works with a wallet made in this page. Wallets like MetaMask use their own connection, which a web page
+      can't hide.
+    </p>
+  </section>
+);
+
+const TurnOff = () => (
+  <button
+    className="link flat"
+    type="button"
+    onClick={() => {
+      setPrivate(false);
+    }}
+  >
+    Turn off private mode
+  </button>
+);
+
+/** Shown until Nym is ready. Nothing else of the page runs before that. */
+export function Connecting({ onReady }: { onReady: () => void }) {
+  const [text, setText] = useState('Getting public files.');
+  const [failed, setFailed] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    let old = false;
+    startPrivate((t) => {
+      if (!old) setText(t);
+    }).then(
+      () => {
+        if (!old) onReady();
+      },
+      () => {
+        if (!old) setFailed(true);
+      },
+    );
+    const since = Date.now();
+    const timer = setInterval(() => {
+      setSeconds(Math.round((Date.now() - since) / 1_000));
+    }, 1_000);
+    return () => {
+      old = true;
+      clearInterval(timer);
+    };
+  }, [onReady]);
+  return (
+    <section className="panel private" aria-labelledby="private-title">
+      <h2 id="private-title">{failed ? 'Private mode could not start' : 'Starting private mode'}</h2>
+      <div role="status" className="status">
+        {failed ? (
+          <div className="problem">
+            <p>Nym isn't answering. We stopped, so your address wasn't shown with your wallet.</p>
+          </div>
+        ) : (
+          <p>
+            {text} This usually takes about 20 seconds. <span aria-hidden="true">{seconds} seconds so far.</span>
+          </p>
+        )}
+      </div>
+      {failed && (
+        <button
+          className="button"
+          type="button"
+          onClick={() => {
+            location.reload();
+          }}
+        >
+          Try again
+        </button>
+      )}
+      <TurnOff />
+    </section>
+  );
+}
+
+const middle = (ms: number[]) => [...ms].sort((a, b) => a - b)[Math.floor(ms.length / 2)];
+
+export function PrivateOn() {
+  const [address, setAddress] = useState<string>();
+  const [routes, setRoutes] = useState<Route[]>(routesSoFar);
+  const [bypass, setBypass] = useState<boolean>();
+  useEffect(() => {
+    let old = false;
+    void seenAddress().then(
+      (a) => {
+        if (!old) setAddress(a);
+      },
+      () => undefined,
+    );
+    const stop = watchRoutes(() => {
+      setRoutes(routesSoFar());
+    });
+    return () => {
+      old = true;
+      stop();
+    };
+  }, []);
+  return (
+    <section className="panel private" aria-labelledby="private-title">
+      <h2 id="private-title">Private mode is on</h2>
+      <p className="measure">
+        {address ? (
+          <>
+            Services see <strong>{address}</strong>, a shared Nym address, not yours.
+          </>
+        ) : (
+          'Services see a shared Nym address, not yours.'
+        )}{' '}
+        Your wallet address and the times stay public.
+      </p>
+      <details>
+        <summary>See every connection</summary>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Through Nym</th>
+                <th scope="col">Blocked</th>
+                <th scope="col">No answer</th>
+                <th scope="col">Usual time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {routes.map((r) => (
+                <tr key={r.host}>
+                  <td>{r.host}</td>
+                  <td>{r.nym}</td>
+                  <td>{r.blocked}</td>
+                  <td>{r.failed}</td>
+                  <td>{r.ms.length ? `${(middle(r.ms) / 1000).toFixed(1)} s` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="measure">Don't trust the list? Make a direct call on purpose and see if it gets out.</p>
+        <button
+          className="button second"
+          type="button"
+          onClick={() => {
+            void tryBypass().then(setBypass);
+          }}
+        >
+          Try to get around Nym
+        </button>
+        <div role="status" className="status">
+          {bypass !== undefined && (
+            <p className={bypass ? undefined : 'problem'}>
+              {bypass
+                ? 'Your browser blocked the direct call.'
+                : 'The direct call got out. Turn off private mode and tell us.'}
+            </p>
+          )}
+        </div>
+      </details>
+      <TurnOff />
+    </section>
+  );
+}

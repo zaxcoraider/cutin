@@ -1,0 +1,92 @@
+# Nym routing report
+
+Zama hides **what** an introducer wrote. Nym hides **where it came from**: with private mode on, the services CutIn calls see a shared Nym address instead of the visitor's internet address.
+
+- **Measured:** January 1, 2027, with real BNB Smart Chain testnet transactions on the main contract. The page was served from a Mac, and its server calls went through Nym to https://cutin-eight.vercel.app.
+- **Each run is the whole story:** an introducer seals a name, the company joins, pays $10,000 and pays out the claims, and the introducer opens the cut. Introducer and client each have their own browser profile and their own Nym connection.
+- **Result:** 3 of 3 runs finished and gave the introducer the right $400.00. Nym's fake traffic and random delays stayed on.
+- **Code:** [`web/src/app/private.ts`](../web/src/app/private.ts) with `@nymproject/mix-fetch` 3.1.2. It is based on our earlier project [SameTray](https://github.com/zaxcoraider/sametray).
+
+## 1. Every connection
+
+After private mode is on:
+
+| Destination                                                           | Used for                                 | Route  |
+| --------------------------------------------------------------------- | ---------------------------------------- | ------ |
+| `bsc-testnet-dataseed.bnbchain.org`, `bsc-testnet-rpc.publicnode.com` | Reading BNB Chain and sending payments   | Nym    |
+| `relayer.testnet.zama.org`                                            | Sealing and opening amounts              | Nym    |
+| `ethereum-sepolia-rpc.publicnode.com`                                 | Zama's SDK checks its keys there         | Nym    |
+| `cutin-eight.vercel.app/api`                                          | Our server: company check and test money | Nym    |
+| `api.ipify.org`                                                       | Shows the visitor which address it sees  | Nym    |
+| `validator.nymtech.net` and one Nym entry gateway (`wss`, port 9001)  | The way into Nym                         | Direct |
+
+Loaded directly **before** Nym starts, when the page has not used a wallet yet:
+
+| Destination                                                     | Why direct                                |
+| --------------------------------------------------------------- | ----------------------------------------- |
+| Our own website: the page and all its code                      | Nym has to be loaded from somewhere       |
+| Zama's list of public keys, and the key files it names (Amazon) | Large public files, the same for everyone |
+
+Cannot be covered: browser wallets like MetaMask use their own connection. Private mode therefore works only with a wallet made in the page, and it makes a separate one.
+
+Calls through Nym in runs 2 and 3: 49 by each introducer and 87 by each client. None failed. In run 1 our script did not read the counts.
+
+## 2. Address seen by an outside service
+
+Asked at `https://api.ipify.org` from inside the page.
+
+| Run | Introducer through Nym | Client through Nym | Direct                  |
+| --- | ---------------------- | ------------------ | ----------------------- |
+| 1   | `50.118.225.214`       | `85.17.236.153`    | `203.0.113.7` (example) |
+| 2   | `185.254.197.120`      | `13.140.146.241`   | `203.0.113.7` (example) |
+| 3   | `46.29.238.235`        | `217.28.130.27`    | `203.0.113.7` (example) |
+
+The direct address was asked from the same computer shortly after the runs, and differs from all six. It is replaced with an example, because it is a real person's. The raw results are in [`nym-runs.json`](nym-runs.json).
+
+All six Nym addresses are in Nym's own public list of 621 exit gateways (`validator.nymtech.net`, same day).
+
+## 3. What stops a call from skipping Nym
+
+| Protection                                                                                                                 | Checked with                                  | Result         |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------- |
+| Our code replaces `fetch`, and refuses `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, WebRTC and WebTransport | Counting refused calls in normal use          | None needed    |
+| The browser refuses every direct call (Content Security Policy), around our code too                                       | A direct `fetch` on purpose                   | Blocked 3 of 3 |
+|                                                                                                                            | The same from a clean frame                   | Blocked 3 of 3 |
+|                                                                                                                            | A direct WebSocket from a clean frame         | Blocked 3 of 3 |
+|                                                                                                                            | A direct call from a new background worker    | Blocked 3 of 3 |
+| No way back to a direct call                                                                                               | Nym stopped answering during an earlier trial | Calls failed   |
+
+Direct requests that the test browser reported for the pages after Nym was ready: **0** in all three runs.
+
+- **Zama's worker:** Zama's SDK normally encrypts in its own background worker, which would make calls that the page cannot catch. Private mode switches that worker off.
+- **WebSockets:** Nym's gateways are not known in advance, so the site's policy must allow all `wss:` addresses. The page gets a stricter policy after Nym's worker has started, so only that worker can still use them. SameTray did not block this.
+- **Limits:** the policy covers calls made by the page. It does not cover the visitor following a link, so wallet addresses are not links in private mode. Chrome also contacts Google by itself.
+
+**Check it yourself:** turn on private mode, open "See every connection" and press **Try to get around Nym**.
+
+## 4. Speed
+
+Middle value of 3 runs, in seconds, with the range in brackets. Each row is a whole user action, including the time BNB Chain and Zama need. Runs 2 and 3 overlapped.
+
+| Action                         | With Nym            | Without Nym      |
+| ------------------------------ | ------------------- | ---------------- |
+| Introducer: page and Nym ready | 15.0 (14.5 to 18.5) | not measured yet |
+| Introducer: got test BNB       | 31.0 (31.0 to 37.5) | not measured yet |
+| Introducer: sealed a name      | 42.9 (38.9 to 46.4) | not measured yet |
+| Client: page and Nym ready     | 18.4 (13.4 to 29.5) | not measured yet |
+| Client: got test BNB           | 24.7 (24.7 to 29.7) | not measured yet |
+| Client: joined                 | 21.9 (21.8 to 26.4) | not measured yet |
+| Client: compared the names     | 12.8 (9.8 to 12.9)  | not measured yet |
+| Client: got test dollars       | 10.3 (9.3 to 11.8)  | not measured yet |
+| Client: paid                   | 56.3 (51.5 to 65.2) | not measured yet |
+| Client: paid out the claims    | 29.8 (22.3 to 30.8) | not measured yet |
+| Introducer: opened the cut     | 12.6 (12.1 to 15.1) | not measured yet |
+| **Whole story**                | 278 (267 to 304)    | not measured yet |
+
+Some Nym exits accept a connection and then never answer. This happened in our first trial. Private mode now says "on" only after a real answer has come back, and it tries up to three exits.
+
+## What Nym does not hide
+
+- Wallet addresses, the times and the fact that somebody sealed a name or paid are public on BNB Chain.
+- Our server still sees which company a client proves, and which wallet asks for test money.
+- Our website sees the visitor's address when the page loads, before any wallet is used. Somebody who watches both the page load and the later calls could compare the times.

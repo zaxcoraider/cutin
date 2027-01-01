@@ -6,6 +6,8 @@ import { ENOUGH_GAS, type HelpAnswer, type HelpError, type HelpKind } from '../.
 import { Page } from '../parts.js';
 import { AppError, type Done, arrived, forgetSending, fresh, problemOf, pub, resume, sendingOf } from './chain.js';
 import { SIMULATED, chain, explorer } from './config.js';
+import { PRIVATE } from './private.js';
+import { Connecting, PrivateOffer, PrivateOn } from './private-ui.js';
 import { load, save } from './store.js';
 import {
   type Found,
@@ -14,16 +16,21 @@ import {
   browserWallet,
   chainOf,
   findWallets,
+  slot,
   switchChain,
   testWallet,
 } from './wallet.js';
 
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
-export const Address = ({ of }: { of: Hex }) => (
-  <a href={explorer('address', of)} target="_blank" rel="noreferrer">
-    {short(of)}
-  </a>
-);
+/** In private mode this is no link: opening it would show BscScan the wallet together with the visitor's own address. */
+export const Address = ({ of }: { of: Hex }) =>
+  PRIVATE ? (
+    <span title={of}>{short(of)}</span>
+  ) : (
+    <a href={explorer('address', of)} target="_blank" rel="noreferrer">
+      {short(of)}
+    </a>
+  );
 export const day = (seconds: bigint | number) =>
   new Date(Number(seconds) * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 export const usd = (units: bigint) =>
@@ -45,7 +52,9 @@ const PROBLEMS: Record<AppError['code'], string> = {
   NO_GAS:
     'This wallet has too little test BNB for the network fee. Press "Get more" next to your balance, then try again.',
   WRONG_NETWORK: `Your wallet is on another network. Switch it to ${chain.name}, then try again.`,
-  NETWORK: "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
+  NETWORK: PRIVATE
+    ? "Nym isn't answering. We stopped, so your address wasn't shown. Nothing is lost. Reload the page to connect again."
+    : "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
   SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
   FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
   BUSY: 'Another tab is using this wallet. Finish there first.',
@@ -106,7 +115,8 @@ export function Status({ work, children }: { work: Work; children?: ReactNode })
     <div role="status" className="status">
       {working && (
         <p>
-          {working.text} This usually takes {working.usual}.{' '}
+          {working.text}{' '}
+          {PRIVATE ? 'In private mode this can take a minute or longer.' : `This usually takes ${working.usual}.`}{' '}
           <span aria-hidden="true">{Math.max(0, Math.round((now - working.since) / 1_000))} seconds so far.</span>
         </p>
       )}
@@ -195,7 +205,41 @@ const TABS: { role: Role; href: string; label: string }[] = [
   { role: 'firm', href: '/firm', label: 'Firm' },
 ];
 
-export function WalletPage({ role, title, lead, before, onResumed, children }: Props) {
+export function WalletPage(props: Props) {
+  const [isReady, setReady] = useState(!PRIVATE);
+  const ready = useCallback(() => {
+    setReady(true);
+  }, []);
+  if (isReady) return <WalletSteps {...props} />;
+  return (
+    <Frame {...props}>
+      <Connecting onReady={ready} />
+    </Frame>
+  );
+}
+
+/** What every wallet page shows at the top. */
+const Frame = ({ role, title, lead, children }: Pick<Props, 'role' | 'title' | 'lead'> & { children: ReactNode }) => (
+  <Page here="use">
+    <div className="mode">
+      <p>{SIMULATED ? 'Local simulator. Nothing here is real.' : 'BNB Smart Chain testnet. Test money only.'}</p>
+      <nav aria-label="Who you are">
+        {TABS.map((t) => (
+          <a key={t.role} href={t.href} aria-current={t.role === role ? 'true' : undefined}>
+            {t.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+    <section className="intro">
+      <h1>{title}</h1>
+      <p className="lead">{lead}</p>
+    </section>
+    {children}
+  </Page>
+);
+
+function WalletSteps({ role, title, lead, before, onResumed, children }: Props) {
   const [found, setFound] = useState<Found[]>([]);
   const [wallet, setWallet] = useState<Wallet>();
   const [wrongChain, setWrongChain] = useState(false);
@@ -211,9 +255,9 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
   const resumed = useRef(onResumed);
   resumed.current = onResumed;
 
-  useEffect(() => findWallets(setFound), []);
+  useEffect(() => (PRIVATE ? undefined : findWallets(setFound)), []);
   // Use the same wallet as last time, without asking.
-  const choice = load<string>(`wallet:${role}`);
+  const choice = load<string>(`wallet:${slot(role)}`);
   useEffect(() => {
     if (wallet) return;
     if (choice === 'test') setWallet(testWallet(role, false));
@@ -290,18 +334,18 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
       setProblem(new AppError('NO_STORAGE'));
       return;
     }
-    save(`wallet:${role}`, 'test');
+    save(`wallet:${slot(role)}`, 'test');
     setWallet(made);
   };
   const useBrowser = (f: Found) =>
     void run(`Waiting for ${f.name}.`, 'until you answer there', async () => {
       const chosen = await browserWallet(f, true);
       if (!chosen) return;
-      save(`wallet:${role}`, f.id);
+      save(`wallet:${slot(role)}`, f.id);
       setWallet(chosen);
     });
   const leave = () => {
-    save(`wallet:${role}`, undefined);
+    save(`wallet:${slot(role)}`, undefined);
     setWallet(undefined);
     setBalance(undefined);
     setWrongChain(false);
@@ -316,22 +360,9 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
     });
 
   return (
-    <Page here="use">
-      <div className="mode">
-        <p>{SIMULATED ? 'Local simulator. Nothing here is real.' : 'BNB Smart Chain testnet. Test money only.'}</p>
-        <nav aria-label="Who you are">
-          {TABS.map((t) => (
-            <a key={t.role} href={t.href} aria-current={t.role === role ? 'true' : undefined}>
-              {t.label}
-            </a>
-          ))}
-        </nav>
-      </div>
-      <section className="intro">
-        <h1>{title}</h1>
-        <p className="lead">{lead}</p>
-      </section>
+    <Frame {...{ role, title, lead }}>
       {before}
+      {PRIVATE && <PrivateOn />}
       {!wallet && (
         <section className="panel" aria-labelledby="choose-wallet">
           <h2 id="choose-wallet">Choose a wallet</h2>
@@ -358,7 +389,7 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
               </Button>
             </p>
           ))}
-          {found.length === 0 && (
+          {found.length === 0 && !PRIVATE && (
             <p className="muted">To use your own wallet, open this page in a browser that has one, like MetaMask.</p>
           )}
           <Status work={work} />
@@ -457,7 +488,7 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
                 Get free test BNB
               </Button>
               <Status work={work}>{helpText && <p>{helpText}</p>}</Status>
-              {helpText && (
+              {helpText && !PRIVATE && (
                 <p>
                   <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">
                     BNB Chain faucet
@@ -483,6 +514,7 @@ export function WalletPage({ role, title, lead, before, onResumed, children }: P
           )}
         </>
       )}
-    </Page>
+      {!PRIVATE && !SIMULATED && role !== 'firm' && <PrivateOffer />}
+    </Frame>
   );
 }

@@ -1,0 +1,173 @@
+// Whole runs on the real testnet, with and without private mode, and the numbers for docs/nym-report.md.
+//   VITE_SERVER=https://cutin-eight.vercel.app npm run web:build && npm run web:preview     (or BASE=the public website)
+//   node scripts/private-run.ts            one run through Nym
+//   DIRECT=1 node scripts/private-run.ts   the same without Nym
+// SHORT=1 stops after the introducer's part. OUT=file.json saves the result, without the visitor's real address.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { type Page, chromium } from 'playwright';
+
+const BASE = process.env.BASE ?? 'http://localhost:4173';
+const isDirect = process.env.DIRECT === '1';
+const isShort = process.env.SHORT === '1';
+const PATIENCE = 120_000; // for one step
+
+const cache = `${homedir()}/Library/Caches/ms-playwright/`;
+const shell = existsSync(cache) ? readdirSync(cache).find((d) => d.startsWith('chromium-')) : undefined;
+const inside = shell && readdirSync(cache + shell).find((d) => d.startsWith('chrome-'));
+const app = inside && readdirSync(`${cache}${shell}/${inside}`).find((f) => f.endsWith('.app'));
+const executablePath = app && `${cache}${shell}/${inside}/${app}/Contents/MacOS/${app.replace('.app', '')}`;
+// The browser's own log of every connection, for pages and for background workers, which Playwright may not see.
+const log = `${process.env.TMPDIR ?? '/tmp'}/cutin-net-${String(process.pid)}.json`;
+const browser = await chromium.launch({
+  executablePath,
+  args: [`--log-net-log=${log}`, '--disable-features=AutofillServerCommunication'],
+});
+
+const began = Date.now();
+const times: Record<string, number> = {};
+let last = began;
+const lap = (what: string) => {
+  const now = Date.now();
+  times[what] = Math.round((now - last) / 100) / 10;
+  console.log(`${what}: ${String(times[what])} s`);
+  last = now;
+};
+
+/** Direct requests of each page after its private mode was ready. */
+const late: string[] = [];
+const ready = new Set<Page>();
+const errors: string[] = [];
+async function person(path: string) {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(PATIENCE);
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 250));
+  });
+  page.on('request', (r) => {
+    if (ready.has(page) && /^(https?|wss):/.test(r.url())) late.push(r.url());
+  });
+  if (!isDirect) await page.addInitScript(`localStorage.setItem('cutin:v1:private', 'true')`);
+  await page.goto(BASE + path);
+  const press = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).first().click();
+  return { page, press };
+}
+const isOn = async ({ page }: { page: Page }) => {
+  if (isDirect) return;
+  await page.getByText('Private mode is on').waitFor();
+  ready.add(page);
+};
+const seen = async ({ page }: { page: Page }) =>
+  isDirect ? undefined : page.locator('.private p strong').first().textContent();
+type Row = { host: string; nym: number; blocked: number; failed: number };
+// Text, because this part runs inside the page.
+const table = ({ page }: { page: Page }) =>
+  page.evaluate<Row[]>(`[...document.querySelectorAll('.private tbody tr')].map((row) => {
+    const [host, nym, blocked, failed] = [...row.children].map((cell) => cell.textContent);
+    return { host, nym: Number(nym), blocked: Number(blocked), failed: Number(failed) };
+  })`);
+
+const company = `nym-trial-${String(Date.now()).slice(-7)}.example`;
+const result: Record<string, unknown> = { date: new Date().toISOString(), base: BASE, isDirect, company };
+let ok = false;
+const ana = await person('/introduce');
+let client: Awaited<ReturnType<typeof person>> | undefined;
+try {
+  await isOn(ana);
+  lap('introducer: page and Nym ready');
+  await ana.press('Make a test wallet here');
+  await ana.press('Get free test BNB');
+  await ana.page.getByLabel(/website or work/).fill(company);
+  await ana.page.getByText(/^Deposit/).waitFor();
+  lap('introducer: got test BNB');
+  await ana.press('Seal this name');
+  await ana.page.locator('.rows strong', { hasText: company }).waitFor();
+  lap('introducer: sealed a name');
+  result.introducerSeen = await seen(ana);
+  if (!isShort) {
+    client = await person('/client');
+    await isOn(client);
+    lap('client: page and Nym ready');
+    await client.press('Make a test wallet here');
+    await client.press('Get free test BNB');
+    await client.page.getByLabel('Its website').fill(company);
+    lap('client: got test BNB');
+    await client.press('Join as this company');
+    await client.page.getByRole('button', { name: 'Compare the names' }).waitFor();
+    lap('client: joined');
+    await client.press('Compare the names');
+    await client.press(/Get \$20,000/);
+    lap('client: compared the names');
+    await client.page.getByLabel(/Amount/).waitFor();
+    lap('client: got test dollars');
+    await client.press('Pay the firm');
+    await client.press("Pay everyone's claims");
+    lap('client: paid');
+    await client.page.getByText('Everyone on your list got').waitFor();
+    lap('client: paid out the claims');
+    result.clientSeen = await seen(client);
+    await ana.press('Check for new payments');
+    await ana.press('Open my balance');
+    result.cut = await ana.page.locator('.amount').textContent();
+    lap('introducer: opened the cut');
+  }
+  ok = isShort || result.cut === '$400.00';
+} catch (error) {
+  console.log(`FAIL ${String(error).split('\n')[0]}`);
+  for (const p of [ana, client])
+    if (p) console.log('  page:', (await p.page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 1200));
+}
+if (!isDirect) {
+  result.introducerCalls = await table(ana);
+  if (client) result.clientCalls = await table(client);
+  result.directAfterReady = [...late];
+  console.log('direct calls after Nym was ready:', late.length, [...new Set(late)].slice(0, 20));
+  // Bypass attempts on purpose: our button, a clean frame, a WebSocket from that frame, and a new worker.
+  await ana.page.locator('.private summary').click();
+  await ana.press('Try to get around Nym');
+  const attempts = await ana.page.evaluate<Record<string, string>>(`(async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const clean = frame.contentWindow;
+    const url = 'https://bsc-testnet-rpc.publicnode.com/';
+    const call = await clean.fetch(url, { mode: 'no-cors' }).then(() => 'got out', () => 'blocked');
+    const socket = await new Promise((done) => {
+      try {
+        const s = new clean.WebSocket('wss://bsc-testnet-rpc.publicnode.com');
+        s.onopen = () => done('got out');
+        s.onerror = () => done('blocked');
+      } catch { done('blocked'); }
+    });
+    const code = "fetch('" + url + "', { mode: 'no-cors' }).then(() => postMessage('got out'), () => postMessage('blocked'))";
+    const worker = await new Promise((done) => {
+      try {
+        const w = new clean.Worker(URL.createObjectURL(new Blob([code])));
+        w.onmessage = (e) => done(e.data);
+        w.onerror = () => done('blocked');
+      } catch { done('blocked'); }
+    });
+    return { frame: call, socket, worker };
+  })()`);
+  const button = await ana.page.locator('.private details .status').innerText();
+  result.bypass = { button, ...attempts };
+  console.log('bypass attempts:', result.bypass);
+  console.log('seen by an echo service:', result.introducerSeen, result.clientSeen ?? '');
+  console.log('introducer:', result.introducerCalls, 'client:', result.clientCalls ?? '');
+}
+result.times = times;
+result.total = Math.round((Date.now() - began) / 1000);
+result.ok = ok;
+console.log(
+  `${ok ? 'OK' : 'FAIL'}, total ${String(result.total)} s`,
+  errors.length ? [...new Set(errors)].slice(0, 12) : '',
+);
+await browser.close();
+
+// Every host name the browser itself looked up or connected to, in any page or worker.
+const net = existsSync(log) ? readFileSync(log, 'utf8') : '';
+const hosts = [...new Set([...net.matchAll(/"url":"((?:https|wss):\/\/[^/"]+)/g)].map((m) => m[1]))];
+result.browserHosts = hosts;
+console.log('hosts in the browser log:', hosts);
+if (process.env.OUT) writeFileSync(process.env.OUT, `${JSON.stringify(result, null, 2)}\n`);
+process.exit(ok ? 0 : 1);

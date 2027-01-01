@@ -13,10 +13,21 @@ import {
 } from 'viem';
 
 import { CUTIN, RPCS, chain, cutInAbi } from './config.js';
+import { PRIVATE } from './private.js';
 import { load, save } from './store.js';
 import { type Wallet, chainOf } from './wallet.js';
 
-export const pub = createPublicClient({ chain, transport: fallback(RPCS.map((url) => http(url))) });
+// Through Nym every call is slow, so many small reads travel as one, and private.ts sets the time limits.
+const viaNym = { batch: { wait: 20 }, timeout: 300_000, retryCount: 0 };
+export const pub = createPublicClient({
+  chain,
+  transport: fallback(
+    RPCS.map((url) => http(url, PRIVATE ? viaNym : {})),
+    PRIVATE ? { retryCount: 1 } : {},
+  ),
+});
+/** How long to keep asking, in milliseconds. */
+const patience = (direct: number, nym: number) => (PRIVATE ? nym : direct);
 export const cutIn = { address: CUTIN, abi: cutInAbi } as const;
 
 export type Problem =
@@ -79,7 +90,7 @@ export async function fresh<T>(work: (at: At) => Promise<T>): Promise<T> {
       return await work({ blockNumber: newest > ownBlock ? newest : ownBlock });
     } catch (error) {
       const problem = problemOf(error);
-      if (problem.code !== 'NETWORK' || Date.now() - start > 8_000) throw problem;
+      if (problem.code !== 'NETWORK' || Date.now() - start > patience(8_000, 60_000)) throw problem;
       await new Promise((r) => setTimeout(r, 700));
     }
   }
@@ -92,9 +103,9 @@ const keyOf = (address: Hex) => `sending:${address.toLowerCase()}`;
 export const sendingOf = (address: Hex) => load<Sending>(keyOf(address));
 export const forgetSending = (address: Hex) => save(keyOf(address), undefined);
 
-/** Asks every second for a minute. One failed answer does not matter. */
+/** Asks every second for a minute, or three through Nym. One failed answer does not matter. */
 async function receiptOf(hash: Hex): Promise<TransactionReceipt> {
-  for (const start = Date.now(); Date.now() - start < 60_000;) {
+  for (const start = Date.now(); Date.now() - start < patience(60_000, 180_000);) {
     const receipt = await pub.getTransactionReceipt({ hash }).catch(() => undefined);
     if (receipt) return receipt;
     await new Promise((r) => setTimeout(r, 1_000));
@@ -156,7 +167,10 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
         });
         const hash = keccak256(raw);
         if (!save(keyOf(address), { ...sending, hash, raw })) throw new AppError('NO_STORAGE');
-        await pub.sendRawTransaction({ serializedTransaction: raw });
+        await pub.sendRawTransaction({ serializedTransaction: raw }).catch((error: unknown) => {
+          // The first try arrived and only its answer got lost.
+          if (!/already known|already exists|already imported|nonce too low/i.test(String(error))) throw error;
+        });
         return await finish(address, { ...sending, hash });
       }
       if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
