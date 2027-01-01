@@ -4,12 +4,12 @@ import './style.css';
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { Demo } from './demo.js';
 import { Home } from './home.js';
 import { Page } from './parts.js';
-import { Proof } from './proof.js';
 
-// The wallet pages need much more code, so they are loaded only when somebody opens them.
+// Each page loads only its own code, so the home page is not slowed down by the others.
+const Demo = lazy(() => import('./demo.js').then((m) => ({ default: m.Demo })));
+const Proof = lazy(() => import('./proof.js').then((m) => ({ default: m.Proof })));
 const Introduce = lazy(() => import('./introduce.js').then((m) => ({ default: m.Introduce })));
 const Client = lazy(() => import('./client.js').then((m) => ({ default: m.Client })));
 const Firm = lazy(() => import('./firm.js').then((m) => ({ default: m.Firm })));

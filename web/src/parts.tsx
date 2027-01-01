@@ -25,7 +25,7 @@ const PIECES: { id: Piece; share: number }[] = [
   { id: 'client', share: amounts.client },
 ];
 /** One payment, drawn to scale. A cut appears next to every piece that somebody has opened. */
-export function MoneyStrip({ open, onLoad = false }: { open: Piece[]; onLoad?: boolean }) {
+export function MoneyStrip({ open }: { open: Piece[] }) {
   const isOpen = (id: Piece) => open.includes(id);
   const text =
     open.length === 0
@@ -34,7 +34,7 @@ export function MoneyStrip({ open, onLoad = false }: { open: Piece[]; onLoad?: b
           .map((p) => `${{ firm: 'Firm', ana: 'Ana', client: 'Client' }[p.id]} ${dollars(p.share)}`)
           .join(', ');
   return (
-    <div className={onLoad ? 'strip cuts-on-load' : 'strip'} role="img" aria-label={text}>
+    <div className="strip" role="img" aria-label={text}>
       {PIECES.map((p, i) => {
         const cut = i > 0 && (isOpen(p.id) || isOpen(PIECES[i - 1].id));
         return (
@@ -48,15 +48,18 @@ export function MoneyStrip({ open, onLoad = false }: { open: Piece[]; onLoad?: b
   );
 }
 
-export function Page({ here, children }: { here?: 'demo' | 'proof' | 'use'; children: ReactNode }) {
+type PageProps = { here?: 'demo' | 'proof' | 'use'; className?: string; children: ReactNode };
+export function Page({ here, className, children }: PageProps) {
   return (
-    <>
+    <div className={className}>
       <a className="skip" href="#main">
         Skip to the content
       </a>
       <header className="top">
-        <a className="logo" href="/">
-          CutIn
+        <a className="logo" href="/" aria-label="CutIn">
+          Cut
+          <i aria-hidden="true" />
+          In
         </a>
         <nav aria-label="Main">
           <a href="/demo" aria-current={here === 'demo' ? 'page' : undefined}>
@@ -73,7 +76,10 @@ export function Page({ here, children }: { here?: 'demo' | 'proof' | 'use'; chil
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <footer>Built on BNB Smart Chain testnet with Zama and Nym. Test money only. Not audited.</footer>
-    </>
+      <footer>
+        <span>BNB Smart Chain testnet, with Zama and Nym. Test money only. Not audited.</span>
+        <a href="https://github.com/zaxcoraider/cutin">GitHub</a>
+      </footer>
+    </div>
   );
 }

@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { COMPANIES, type DemoError, type DemoTx, PAYMENT, type Reader, type StepName } from '../../shared/demo.js';
 import { useLive } from './live.js';
-import { Bar, MoneyStrip, Page, type Piece, SealedName } from './parts.js';
+import { Bar, Page, type Piece, SealedName } from './parts.js';
+import { GoldSlice } from './slice.js';
 import { amounts, demoRun, dollars, recordedOn, step, txLink } from './record.js';
 
 /** Seconds: the medians of single runs on the website itself, rounded up. See docs/live-demo.md. */
@@ -279,10 +280,10 @@ function Run({ isLive }: { isLive: boolean }) {
         {done >= 3 && (
           <figure className="payment in-story">
             <figcaption>
-              <span>The payment, to scale</span>
+              <span>The payment</span>
               <strong>{dollars(PAYMENT)}</strong>
             </figcaption>
-            <MoneyStrip open={opened.filter((r): r is Piece => r !== 'ben')} />
+            <GoldSlice open={opened.filter((r): r is Piece => r !== 'ben')} money={money} />
             <p className="muted">
               {opened.length === 0 && `Only ${ANA_KNOWS} can read this amount. The split is sealed.`}
               {opened.length > 0 && opened.length < READERS.length && 'Dark parts are still sealed.'}
