@@ -2,7 +2,7 @@
 // cleartext, and the identity server is played by one of Hardhat's public test wallets.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { network } from 'hardhat';
-import { type Hex, parseAbiItem, parseEther, parseEventLogs, toHex, zeroHash } from 'viem';
+import { type Hex, parseAbiItem, parseEther, parseEventLogs, toHex, zeroAddress, zeroHash } from 'viem';
 
 export const FEE_BPS = 400n;
 export const CASHBACK_BPS = 100n;
@@ -62,26 +62,25 @@ export async function setup(options: Options = {}) {
     return { handle: e.externalEuint128, proof: e.inputProof };
   };
 
+  const sealedBy: { domain: string; i: number; until: bigint }[] = [];
   const introduce = async (i: number, domain: string, value = DEPOSIT) => {
     const { handle, proof } = await sealId(domain, address(i));
-    return cutIn.write.introduce([handle, proof], { ...as(i), value });
+    const hash = await cutIn.write.introduce([handle, proof], { ...as(i), value });
+    sealedBy.push({ domain: normalize(domain), i, until: (await now()) + (options.lifetime ?? LIFETIME) });
+    return hash;
   };
 
-  /** What the identity server returns after the email code is confirmed. */
-  const identity = async (
-    i: number,
-    domain: string,
-    change: Partial<{ expiry: bigint; signer: number; chainId: number; contract: Hex; tag: Hex }> = {},
-  ) => {
-    const { handle, proof } = await sealId(domain, address(i));
-    const expiry = change.expiry ?? (await now()) + 600n;
-    const tag = change.tag ?? companyTag(domain);
-    const signature = await wallets[change.signer ?? SERVER].signTypedData({
+  const signJoin = async (
+    message: { client: Hex; encryptedId: Hex; companyTag: Hex; expiry: bigint },
+    contract: Hex = cutIn.address,
+    change: { signer?: number; chainId?: number } = {},
+  ) =>
+    wallets[change.signer ?? SERVER].signTypedData({
       domain: {
         name: 'CutIn',
         version: '1',
         chainId: change.chainId ?? (await pub.getChainId()),
-        verifyingContract: change.contract ?? cutIn.address,
+        verifyingContract: contract,
       },
       types: {
         Join: [
@@ -92,12 +91,33 @@ export async function setup(options: Options = {}) {
         ],
       },
       primaryType: 'Join',
-      message: { client: address(i), encryptedId: handle, companyTag: tag, expiry },
+      message,
     });
-    return [handle, proof, tag, expiry, signature] as const;
+
+  /** What a client sends to `join`. Unless told otherwise, it names the first one who sealed it and has not expired. */
+  const identity = async (
+    i: number,
+    domain: string,
+    change: Partial<{ expiry: bigint; signer: number; chainId: number; contract: Hex; tag: Hex; introducer: Hex }> = {},
+  ) => {
+    const { handle, proof } = await sealId(domain, address(i));
+    const expiry = change.expiry ?? (await now()) + 600n;
+    const tag = change.tag ?? companyTag(domain);
+    const message = { client: address(i), encryptedId: handle, companyTag: tag, expiry };
+    const signature = await signJoin(message, change.contract, change);
+    let named: number | undefined;
+    for (const s of sealedBy)
+      if (s.domain === normalize(domain) && s.until >= (await now()) + 1n) {
+        named = s.i;
+        break;
+      }
+    const who = change.introducer ?? (named === undefined ? zeroAddress : address(named));
+    const n = await helpers.encryptAddress({ value: who, contractAddress: cutIn.address, userAddress: address(i) });
+    return [handle, proof, n.externalEaddress, n.inputProof, tag, expiry, signature] as const;
   };
 
-  const join = async (i: number, domain: string) => cutIn.write.join(await identity(i, domain), as(i));
+  const join = async (i: number, domain: string, introducer?: Hex) =>
+    cutIn.write.join(await identity(i, domain, introducer ? { introducer } : {}), as(i));
 
   /** Give a wallet test money and let CutIn move it for one hour. */
   const fund = async (i: number, amount = START) => {
@@ -169,6 +189,21 @@ export async function setup(options: Options = {}) {
 
   return {
     ...{ grants, trace, connection, fhevm, viem, networkHelpers, wallets, pub, usdc, token, cutIn, address, as, now },
-    ...{ sealId, introduce, identity, join, fund, approve, pay, read64, readBool, balance, escrow, events, cost },
+    ...{
+      sealId,
+      introduce,
+      signJoin,
+      identity,
+      join,
+      fund,
+      approve,
+      pay,
+      read64,
+      readBool,
+      balance,
+      escrow,
+      events,
+      cost,
+    },
   };
 }

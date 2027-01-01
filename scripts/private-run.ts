@@ -99,7 +99,8 @@ try {
   lap('introducer: sealed a name');
   result.introducerSeen = await seen(ana);
   if (!isShort) {
-    client = await person('/client');
+    const link = new URL(await ana.page.locator('pre', { hasText: '/client#from=' }).innerText());
+    client = await person(`/client${link.hash}`);
     await isOn(client);
     lap('client: page and Nym ready');
     await client.press('Make a test wallet here');
@@ -107,18 +108,16 @@ try {
     await client.page.getByLabel('Its website').fill(company);
     lap('client: got test BNB');
     await client.press('Join as this company');
-    await client.page.getByRole('button', { name: 'Compare the names' }).waitFor();
-    lap('client: joined');
-    await client.press('Compare the names');
+    await client.page.getByRole('button', { name: /Get \$20,000/ }).waitFor();
+    lap('client: joined, and our server compared the names');
     await client.press(/Get \$20,000/);
-    lap('client: compared the names');
     await client.page.getByLabel(/Amount/).waitFor();
     lap('client: got test dollars');
     await client.press('Pay the firm');
-    await client.press("Pay everyone's claims");
+    await client.page.getByText('Paid. We pay everyone').waitFor();
     lap('client: paid');
-    await client.page.getByText('Everyone on your list got').waitFor();
-    lap('client: paid out the claims');
+    await client.page.getByLabel(/Amount/).waitFor();
+    lap('our server paid everyone');
     result.clientSeen = await seen(client);
     await ana.press('Check for new payments');
     await ana.press('Open my balance');

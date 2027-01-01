@@ -23,9 +23,13 @@ export const WALLETS = [
 /** Keystore name of the website's permanent secret for company tags. */
 export const TAG_SECRET = 'CUTIN_TAG_SECRET';
 /** Keystore name of the seed that every pretend person's wallet in the live demo comes from. Test money only. */
-export const DEMO_SEED = 'CUTIN_DEMO_SEED';
+export const DEMO_SEED = 'CUTIN_DEMO_SEED_2';
+/** The seed of the first demo contract's wallets, only to get their test BNB back. */
+export const OLD_DEMO_SEED = 'CUTIN_DEMO_SEED';
 /** Keystore name of the wallet that gives new visitors test money. It holds only what we are ready to lose. */
 export const HELPER = 'CUTIN_HELPER_KEY';
+/** Keystore name of the wallet that compares names and pays everyone. It holds only what we are ready to lose. */
+export const PAYOUT = 'CUTIN_PAYOUT_KEY';
 
 const solc = {
   version: '0.8.27',

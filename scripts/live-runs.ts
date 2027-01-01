@@ -2,6 +2,7 @@
 //   RUNS=10 AT_ONCE=1 npx hardhat run scripts/live-runs.ts --network bscTestnet     uses this computer as the server
 //   BASE=https://...  in front measures the website's own server instead
 // Adds every run, failed ones included, to docs/live-runs.json.
+import { DEMO } from '../shared/contracts.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import hre, { network } from 'hardhat';
 import { configVariable } from 'hardhat/config';
@@ -29,7 +30,7 @@ if (!BASE) {
   process.env.DEMO_SEED = await secret(DEMO_SEED);
   process.env.DEMO_SIGNER_KEY = await secret('CUTIN_DEMO_IDENTITY_SIGNER_KEY');
   process.env.DEMO_FIRM_KEY = await secret('CUTIN_DEMO_FIRM_KEY');
-  process.env.DEMO_ADDRESS = '0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680';
+  process.env.DEMO_ADDRESS = DEMO;
   process.env.DEMO_RUNS_PER_DAY = '200';
 }
 

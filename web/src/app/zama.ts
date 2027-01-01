@@ -1,6 +1,7 @@
 // Encrypting and opening, both in this browser. The local simulator has its own version of the two.
 import { type EIP1193RequestFn, type Hex, createClient, http } from 'viem';
 
+import { type SealKind, sealable } from '../../../shared/sealable.js';
 import { AppError, problemOf, pub, viaNym } from './chain.js';
 import { CUTIN, RPCS, SIMULATED } from './config.js';
 import { PRIVATE } from './private.js';
@@ -8,7 +9,7 @@ import type { Wallet } from './wallet.js';
 
 export type Sealed = { handle: Hex; proof: Hex };
 type Engine = {
-  seal: (value: bigint, type: 'euint64' | 'euint128') => Promise<Sealed>;
+  seal: (value: bigint, type: SealKind) => Promise<Sealed>;
   open: (handle: Hex, contract: Hex) => Promise<bigint>;
   /** Everything that is the same for every value: Zama's public keys, their check, and this visitor's reading key. */
   warm: () => Promise<unknown>;
@@ -72,7 +73,7 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
   return {
     seal: async (value, type) => {
       const e = await sdk.encrypt({
-        values: [{ value, type }],
+        values: [sealable(value, type)],
         contractAddress: CUTIN,
         userAddress: wallet.address,
       });
@@ -81,8 +82,8 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
     open: async (handle, contract) => {
       const values = await sdk.decryption.decryptValues([{ encryptedValue: handle, contractAddress: contract }]);
       const value = values[handle];
-      if (typeof value !== 'bigint') throw new Error('Expected a number');
-      return value;
+      if (typeof value !== 'bigint' && typeof value !== 'boolean') throw new Error('Expected a number or yes/no');
+      return BigInt(value);
     },
     warm: () => Promise.all([relayer?.fetchFheEncryptionKeyBytes(), sdk.permits.warmTransportKeyPair()]),
   };
@@ -122,13 +123,12 @@ export function warm(wallet: Wallet) {
     .catch(() => undefined);
 }
 
-type Kind = 'euint64' | 'euint128';
-const nameOf = (wallet: Wallet, value: bigint, type: Kind) => `${wallet.address}:${type}:${String(value)}`;
+const nameOf = (wallet: Wallet, value: bigint, type: SealKind) => `${wallet.address}:${type}:${String(value)}`;
 /** The newest value that was encrypted before the visitor pressed the button. It is used once. */
 let ahead: { name: string; work: Promise<Sealed> } | undefined;
 /** What the visitor is sealing right now, so that it is not prepared a second time. */
 let current: string | undefined;
-export function sealAhead(wallet: Wallet, value: bigint, type: Kind) {
+export function sealAhead(wallet: Wallet, value: bigint, type: SealKind) {
   const name = nameOf(wallet, value, type);
   if (ahead?.name === name || current === name) return;
   const mine = { name, work: sealNow(wallet, value, type) };
@@ -137,7 +137,7 @@ export function sealAhead(wallet: Wallet, value: bigint, type: Kind) {
     if (ahead === mine) ahead = undefined;
   });
 }
-export async function seal(wallet: Wallet, value: bigint, type: Kind): Promise<Sealed> {
+export async function seal(wallet: Wallet, value: bigint, type: SealKind): Promise<Sealed> {
   const name = nameOf(wallet, value, type);
   current = name;
   try {
@@ -152,7 +152,7 @@ export async function seal(wallet: Wallet, value: bigint, type: Kind): Promise<S
     current = undefined;
   }
 }
-async function sealNow(wallet: Wallet, value: bigint, type: Kind) {
+async function sealNow(wallet: Wallet, value: bigint, type: SealKind) {
   try {
     return await (await engineOf(wallet)).seal(value, type);
   } catch {

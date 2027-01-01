@@ -3,9 +3,9 @@
 import hre from 'hardhat';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
-import { DEMO_SEED, HELPER, TAG_SECRET, WALLETS } from '../hardhat.config.js';
+import { DEMO_SEED, HELPER, PAYOUT, TAG_SECRET, WALLETS } from '../hardhat.config.js';
 
-for (const key of [...WALLETS, HELPER, TAG_SECRET, DEMO_SEED]) {
+for (const key of [...WALLETS, HELPER, PAYOUT, TAG_SECRET, DEMO_SEED]) {
   const secret = generatePrivateKey();
   // Answers the keystore's "enter the secret" question from memory, so the key never reaches the screen or a file.
   const handlers = { requestSecretInput: () => Promise.resolve(secret) };

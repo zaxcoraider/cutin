@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type Hex, encodeFunctionData, isAddress, zeroHash } from 'viem';
+import { type Hex, encodeFunctionData, isAddress, zeroAddress, zeroHash } from 'viem';
 
 import { readAmount } from '../../shared/amount.js';
 import { TEST_DOLLARS } from '../../shared/help.js';
 import { DomainError, normalizeDomain } from '../../shared/identity.js';
-import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send, sendTogether } from './app/chain.js';
+import { introducerIn, introducerLink } from '../../shared/links.js';
+import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
+import { finishAfter, useFinish } from './app/payouts.js';
 import { load, save } from './app/store.js';
 import type { Wallet } from './app/wallet.js';
-import { Address, Button, type Ready, Status, WalletPage, askHelp, usd } from './app/ui.js';
+import { Address, Button, type Ready, Share, Status, WalletPage, askHelp, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 
 const CHECKS = 25n; // the most the contract compares in one transaction
-const CLAIMS = 8n; // the most it pays out in one transaction
 
 /** Until when this page knows that CutIn may move a wallet's test dollars, in milliseconds. */
 const allowedUntil = new Map<Hex, number>();
@@ -43,6 +44,8 @@ type State = {
   start: bigint;
   upTo: bigint;
   checked: bigint;
+  /** Payout steps that are left after the last payment. */
+  left: bigint;
   cashback: Hex;
   balance: Hex;
   feeBps: bigint;
@@ -51,9 +54,6 @@ type State = {
   /** Offers this wallet made that nobody accepted yet. */
   offered: Hex[];
 };
-/** Saved when a payment is confirmed, so a refresh cannot make the page forget that others still have to be paid. */
-type Due = { next?: string };
-const dueKey = (id: bigint) => here('due', String(id));
 const offeredKey = (address: Hex) => here('offered', address);
 /** The web address of a proof file that the visitor should still delete. */
 const fileKey = (address: Hex) => here('file', address);
@@ -73,10 +73,11 @@ async function readState(address: Hex, at: At): Promise<State> {
       isOffered: await pub.readContract({ ...cutIn, functionName: 'linkOffered', args: [address, client], ...at }),
     }));
     const offers = asked.filter((a) => a.isOffered).map((a) => a.client);
-    return { ...base, offers, start: 0n, upTo: 0n, checked: 0n, cashback: zeroHash };
+    return { ...base, offers, start: 0n, upTo: 0n, checked: 0n, left: 0n, cashback: zeroHash };
   }
-  const [[main, , start, upTo, checked], cashback, stillOffered] = await Promise.all([
+  const [[main, , start, upTo, checked], [, left], cashback, stillOffered] = await Promise.all([
     pub.readContract({ ...cutIn, functionName: 'clientInfo', args: [id], ...at }),
+    pub.readContract({ ...cutIn, functionName: 'payoutOf', args: [id], ...at }),
     pub.readContract({ ...cutIn, functionName: 'unpaidCashbackOf', args: [id], ...at }),
     Promise.all(
       (load<Hex[]>(offeredKey(address)) ?? []).map(async (wallet) =>
@@ -84,18 +85,26 @@ async function readState(address: Hex, at: At): Promise<State> {
       ),
     ),
   ]);
-  return { ...base, id, main, start, upTo, checked, cashback, offered: stillOffered.flat() };
+  return { ...base, id, main, start, upTo, checked, left, cashback, offered: stillOffered.flat() };
 }
+
+/** Who sent the visitor here. Only this browser ever sees it: it comes after the # sign and is saved here. */
+const fromKey = here('from', '');
+let isDamaged = false;
+function readLink() {
+  const found = introducerIn(location.hash);
+  if (found === undefined) return;
+  if (found) save(fromKey, found);
+  isDamaged = found === null;
+  history.replaceState(null, '', location.pathname); // so that it is not copied or shown by accident
+}
+readLink();
 
 export const Client = () => (
   <WalletPage
     role="client"
     title="Pay in private, get cashback"
     lead="Prove which company you are, pay the firm through CutIn, and get 1% back if somebody introduced you."
-    onResumed={({ kind, note }) => {
-      if (kind === 'all claims' && note) save(dueKey(BigInt(note)), undefined);
-      if (kind === 'pay' && note) save(dueKey(BigInt(note)), {} satisfies Due);
-    }}
   >
     {(ready) => <ClientSteps key={ready.wallet.address} {...ready} />}
   </WalletPage>
@@ -148,47 +157,80 @@ function ClientSteps(ready: Ready) {
     );
   const { id } = state;
   if (id === undefined) return <Join {...ready} state={state} act={act} done={done} />;
-  const reminder = <DeleteFile address={address} />;
-  if (state.checked < state.upTo) {
-    const left = Number(state.upTo - state.checked);
-    return (
-      <>
-        {reminder}
-        <section className="panel">
-          <p className="muted">Step 2 of 3</p>
-          <h2>Compare the sealed names</h2>
-          <p className="measure">
-            You joined. Now the contract compares your company with {left} sealed {left === 1 ? 'name' : 'names'},
-            without opening any of them. Nobody sees the result.
-          </p>
-          <Button
-            work={work}
-            onPress={() =>
-              void act(
-                'Comparing the sealed names.',
-                'a few seconds',
-                async () => {
-                  for (let at = state.checked; at < state.upTo; at += CHECKS)
-                    await send(wallet, 'check', {
-                      to: CUTIN,
-                      data: encodeFunctionData({ abi: cutInAbi, functionName: 'check', args: [id, CHECKS] }),
-                    });
-                },
-                'All names are compared. The result is sealed.',
-              )
-            }
-          >
-            Compare the names
-          </Button>
-          <Status work={work}>{done && <p>{done}</p>}</Status>
-        </section>
-      </>
-    );
-  }
+  return <Joined {...ready} id={id} state={state} act={act} done={done} />;
+}
+
+/** After joining. Our server compares the names and pays everyone; the visitor's own wallet is the backup. */
+function Joined(props: StepProps & { id: bigint }) {
+  const { wallet, work, state, act, id, refresh } = props;
+  const isComparing = state.checked < state.upTo;
+  const isPaying = !isComparing && state.left > 0n;
+  const needsHelp = useFinish(id, isComparing || isPaying, refresh);
+  const isMain = state.main?.toLowerCase() === wallet.address.toLowerCase();
+  const names = Number(state.upTo - state.start);
+  const call = (kind: string, data: Hex) => send(wallet, kind, { to: CUTIN, data });
+  const compare = async () => {
+    for (let at = state.checked; at < state.upTo; at += CHECKS)
+      await call('check', encodeFunctionData({ abi: cutInAbi, functionName: 'check', args: [id, CHECKS] }));
+  };
+  // Always the whole list in the contract's own order, so this shows nothing about who won.
+  const payEveryone = async () => {
+    const left = () => fresh((at) => pub.readContract({ ...cutIn, functionName: 'payoutOf', args: [id], ...at }));
+    while ((await left())[1] > 0n)
+      await call('claims', encodeFunctionData({ abi: cutInAbi, functionName: 'payOut', args: [id] }));
+  };
   return (
     <>
-      {reminder}
-      <Pay {...ready} id={id} state={state} act={act} done={done} />
+      <DeleteFile address={wallet.address} />
+      {isComparing || isPaying ? (
+        <section className="panel">
+          <p className="muted">{isComparing ? 'Step 2 of 3' : 'Step 3 of 3'}</p>
+          <h2>{isComparing ? 'You joined. We compare the names' : 'Paid. We pay everyone on your list'}</h2>
+          <p className="measure">
+            {isComparing
+              ? `The contract compares your company, and who introduced you, with ${String(names)} sealed ${names === 1 ? 'name' : 'names'}. It opens none of them, and our server can't see the result.`
+              : names === 0
+                ? 'Nobody had sealed a name when you joined. This sends your cashback, if there is any.'
+                : 'Everyone gets a sealed amount, and your cashback comes to you. Most amounts are zero, and nobody can see which.'}
+          </p>
+          {!needsHelp && <p>This usually takes about 10 seconds. You can close this page: our server finishes it.</p>}
+          {needsHelp && (
+            <>
+              <p className="measure">
+                Our server is slow or busy. You can wait, or do it from your own wallet. It does the same for everyone.
+              </p>
+              <Button
+                work={work}
+                onPress={() =>
+                  void (isComparing
+                    ? act('Comparing the sealed names.', 'a few seconds', compare, 'All names are compared.')
+                    : act(
+                        'Paying everyone on the list.',
+                        'a few seconds',
+                        payEveryone,
+                        'Everyone on your list was paid.',
+                      ))
+                }
+              >
+                {isComparing ? 'Compare the names myself' : 'Pay everyone myself'}
+              </Button>
+            </>
+          )}
+          <Status work={work} />
+        </section>
+      ) : (
+        <Pay {...props} />
+      )}
+      {isMain && !isComparing && (
+        <section className="panel" aria-labelledby="tell-title">
+          <h2 id="tell-title">Did somebody introduce you?</h2>
+          <p className="measure">
+            Send them this link. On their own device they can open whether you named them, and then they know that it is
+            safe to tell the firm.
+          </p>
+          <Share link={introducerLink(location.origin, id)}>Copy link for my introducer</Share>
+        </section>
+      )}
     </>
   );
 }
@@ -264,28 +306,49 @@ function Join({ wallet, work, state, act, done }: StepProps) {
     return saved && saved.until > Date.now() ? saved : undefined;
   });
   const [problem, setProblem] = useState('');
+  const who = useIntroducer(address, () => {
+    setProblem('');
+  });
   const mode = isPretend ? 'pretend' : 'website';
 
   const join = async (domain: string, token: string, mode: string) => {
     setProblem('');
+    const { wallet: introducer, problem: unclear } = who.read();
+    if (!introducer) {
+      setProblem(unclear);
+      return;
+    }
     await act(
-      'Proving the company and sealing its name.',
+      'Proving the company and sealing both names.',
       'about 20 seconds',
       async () => {
+        // Who introduced them is sealed in this browser, also when it is nobody. Our server gets nothing about it.
+        const named = seal(wallet, BigInt(introducer), 'eaddress');
+        named.catch(() => undefined);
         const answer = await askIdentity<Confirmed>('confirm', { domain, wallet: address, token, mode });
         if (hasError(answer)) {
           setProblem(answer.error);
           return;
         }
         const { encryptedId, proof, companyTag, expiry, signature } = answer;
-        await send(wallet, 'join', {
-          to: CUTIN,
-          data: encodeFunctionData({
-            abi: cutInAbi,
-            functionName: 'join',
-            args: [encryptedId, proof, companyTag, BigInt(expiry), signature],
-          }),
-        });
+        const { handle, proof: namedProof } = await named;
+        await send(
+          wallet,
+          'join',
+          {
+            to: CUTIN,
+            data: encodeFunctionData({
+              abi: cutInAbi,
+              functionName: 'join',
+              args: [encryptedId, proof, handle, namedProof, companyTag, BigInt(expiry), signature],
+            }),
+          },
+          undefined,
+          (hash) => {
+            finishAfter(hash);
+          },
+        );
+        save(fromKey, undefined);
         if (started?.file) save(fileKey(address), started.file.url);
         save(proofKey, undefined);
       },
@@ -294,6 +357,10 @@ function Join({ wallet, work, state, act, done }: StepProps) {
   };
   const start = async () => {
     setProblem('');
+    if (isPretend && !who.read().wallet) {
+      setProblem(who.read().problem);
+      return;
+    }
     let domain: string;
     try {
       domain = normalizeDomain(text);
@@ -363,6 +430,7 @@ function Join({ wallet, work, state, act, done }: StepProps) {
                 <pre>{started.file.content}</pre>
               </dd>
             </dl>
+            {who.question}
             <Button work={work} onPress={() => void join(started.domain, started.token, 'website')}>
               I added the file, join
             </Button>
@@ -428,6 +496,7 @@ function Join({ wallet, work, state, act, done }: StepProps) {
                   : 'You will put a small text file on this website. Our server sees this name. The blockchain does not show it, but anyone who opens the file can see that your company uses CutIn. Delete it after joining.'}
               </p>
             </div>
+            {isPretend && who.question}
             <Button work={work} onPress={() => void start()}>
               {isPretend ? 'Join as this company' : 'Prove this company'}
             </Button>
@@ -450,6 +519,94 @@ function Join({ wallet, work, state, act, done }: StepProps) {
   );
 }
 
+type Choice = 'link' | 'other' | 'nobody';
+/** "Who introduced you?" It is asked before joining, because it can't be changed later. */
+function useIntroducer(own: Hex, changed: () => void) {
+  const [link] = useState(() => load<Hex>(fromKey));
+  const [choice, setChoice] = useState<Choice | undefined>(link ? 'link' : undefined);
+  const [other, setOther] = useState('');
+  const [isSure, setSure] = useState(false);
+  const read = (): { wallet?: Hex; problem: string } => {
+    if (!choice) return { problem: 'Choose who introduced you first. You can\u2019t change it later.' };
+    if (choice === 'nobody')
+      return isSure ? { wallet: zeroAddress, problem: '' } : { problem: 'Tick the box under "Nobody" first.' };
+    const wallet = choice === 'link' ? link : other.trim();
+    if (!wallet || !isAddress(wallet) || BigInt(wallet) === 0n)
+      return { problem: 'Paste the wallet address of the person who introduced you. It starts with 0x.' };
+    if (wallet.toLowerCase() === own.toLowerCase())
+      return { problem: 'That is your own wallet. Name the person who introduced you, or choose "Nobody".' };
+    return { wallet, problem: '' };
+  };
+  const option = (value: Choice, text: string) => (
+    <label>
+      <input
+        type="radio"
+        name="introducer"
+        checked={choice === value}
+        onChange={() => {
+          setChoice(value);
+          setSure(false);
+          changed();
+        }}
+      />
+      {text}
+    </label>
+  );
+  const question = (
+    <fieldset className="choose">
+      <legend>Who introduced you?</legend>
+      {isDamaged && !link && (
+        <p className="problem">The link you opened is damaged. Ask the person who introduced you to send it again.</p>
+      )}
+      <div className="options">
+        {link && option('link', 'Who sent me the link')}
+        {option('other', link ? 'Somebody else' : 'I have their wallet')}
+        {option('nobody', 'Nobody')}
+      </div>
+      {choice === 'link' && link && (
+        <>
+          <pre>{link}</pre>
+          <p className="muted measure">Ask them if this is their wallet. Somebody else could have sent you a link.</p>
+        </>
+      )}
+      {choice === 'other' && (
+        <div className="field">
+          <label htmlFor="introducer">Their wallet address</label>
+          <input
+            id="introducer"
+            value={other}
+            placeholder="0x…"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => {
+              setOther(e.target.value);
+              changed();
+            }}
+          />
+        </div>
+      )}
+      {choice === 'nobody' && (
+        <label className="sure">
+          <input
+            type="checkbox"
+            checked={isSure}
+            onChange={(e) => {
+              setSure(e.target.checked);
+              changed();
+            }}
+          />
+          Nobody introduced me. I know that I can't change this later.
+        </label>
+      )}
+      <p className="muted measure">
+        Your answer is sealed in this browser. Our server and the firm never see it, and joining looks the same whatever
+        you choose.
+      </p>
+    </fieldset>
+  );
+  return { read, question };
+}
+
 const PLAIN = 'Type a plain amount, like 10000, 10,000 or 10,000.50.';
 
 function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: bigint }) {
@@ -459,12 +616,10 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
   const [isShort, setShort] = useState(false);
   const [shown, setShown] = useState<Partial<Record<Hex, bigint>>>({});
   const { run, say } = work;
-  const due = load<Due>(dueKey(id));
   const isMain = state.main?.toLowerCase() === address.toLowerCase();
-  const names = state.upTo - state.start;
 
   const typed = readAmount(text);
-  const isPaying = !due && state.balance !== zeroHash;
+  const isPaying = state.balance !== zeroHash;
   // The amount and the balance are prepared while the visitor reads, so that paying is quick.
   useEffect(() => {
     if (isPaying) openAhead(wallet, state.balance, TOKEN);
@@ -526,49 +681,15 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
             to: CUTIN,
             data: encodeFunctionData({ abi: cutInAbi, functionName: 'pay', args: [handle, proof] }),
           },
-          String(id),
+          undefined,
+          (hash) => {
+            finishAfter(hash, id);
+          },
         );
-        save(dueKey(id), {} satisfies Due);
       },
       '',
     );
   };
-  const payEveryone = () =>
-    void act(
-      "Paying everyone's claims.",
-      'a few seconds',
-      async () => {
-        // Always the whole list, winners and losers together, so this shows nothing about who won.
-        const from = BigInt(due?.next ?? state.start);
-        const claims: { call: { to: Hex; data: Hex }; next: bigint }[] = [];
-        for (let at = from; at < state.checked; at += CLAIMS)
-          claims.push({
-            call: {
-              to: CUTIN,
-              data: encodeFunctionData({ abi: cutInAbi, functionName: 'claimBatch', args: [id, at, CLAIMS] }),
-            },
-            next: at + CLAIMS,
-          });
-        const cashback = {
-          to: CUTIN,
-          data: encodeFunctionData({ abi: cutInAbi, functionName: 'claimCashback', args: [id] }),
-        };
-        // A test wallet sends all at once. A browser wallet asks for each, so there they go one by one.
-        const isSent =
-          wallet.kind === 'test' &&
-          (await sendTogether(wallet, 'all claims', [...claims.map((c) => c.call), cashback], String(id)));
-        if (!isSent) {
-          for (const { call, next } of claims) {
-            await send(wallet, 'claims', call);
-            save(dueKey(id), { next: String(next) } satisfies Due);
-          }
-          await send(wallet, 'cashback', cashback);
-        }
-        save(dueKey(id), undefined);
-      },
-      'Everyone on your list got a sealed amount. Your cashback is in your balance.',
-    );
-
   const line = (label: string, handle: Hex, contract: Hex) => (
     <li>
       <span>{label}</span>
@@ -590,19 +711,7 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
     <>
       <section className="panel">
         <p className="muted">Step 3 of 3</p>
-        {due ? (
-          <>
-            <h2>Paid. Now pay the people behind it</h2>
-            <p className="measure">
-              {names === 0n
-                ? 'Nobody had sealed a name when you joined. This sends your cashback, if there is any.'
-                : 'This sends a sealed amount to everyone on your list, and your cashback to you. Most amounts are zero, and nobody can see which.'}
-            </p>
-            <Button work={work} onPress={payEveryone}>
-              Pay everyone's claims
-            </Button>
-          </>
-        ) : state.balance === zeroHash ? (
+        {state.balance === zeroHash ? (
           <>
             <h2>Get test dollars</h2>
             <p className="measure">You need test money to pay the firm. It has no real value.</p>
@@ -703,18 +812,6 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
           <p className="muted">
             Cashback goes to this company's main wallet, <Address of={state.main} />.
           </p>
-        )}
-        {!due && (
-          <button
-            className="link flat"
-            type="button"
-            aria-disabled={work.working !== undefined}
-            onClick={() => {
-              if (!work.working) payEveryone();
-            }}
-          >
-            Pay everyone's claims again
-          </button>
         )}
       </section>
       {isMain && <Links {...{ wallet, work, state, act }} />}

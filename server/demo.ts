@@ -38,13 +38,11 @@ import { makeCompanyTag } from './token.js';
 
 const abi = parseAbi([
   'function introduce(bytes32 encId, bytes proof) payable',
-  'function join(bytes32 encId, bytes proof, bytes32 companyTag, uint256 expiry, bytes signature)',
-  'function advanceFirstLive(uint256 max)',
+  'function join(bytes32 encId, bytes proof, bytes32 encIntroducer, bytes introducerProof, bytes32 companyTag, uint256 expiry, bytes signature)',
   'function check(uint256 client, uint256 max)',
   'function pay(bytes32 encAmount, bytes proof)',
   'function claimBatch(uint256 client, uint256 from, uint256 max)',
   'function claimCashback(uint256 client)',
-  'function firstLive() view returns (uint256)',
   'function introductionCount() view returns (uint256)',
   'function introductionInfo(uint256) view returns (address owner, uint64 expiresAt, bool depositRefunded)',
   'function depositAmount() view returns (uint256)',
@@ -74,10 +72,9 @@ const RUNS_PER_VISITOR = 12;
 /** Fixed limits, because a retry must produce the same transaction. Measured on testnet, plus at least 20%. */
 const GAS = {
   introduce: 450_000n,
-  advance: 1_500_000n,
-  join: 800_000n,
-  check: (n: number) => 200_000n + 160_000n * BigInt(n),
-  pay: 1_250_000n,
+  join: 1_900_000n, // enough to skip 100 expired names on the way
+  check: (n: number) => 200_000n + 240_000n * BigInt(n),
+  pay: 1_300_000n,
   claim: (n: number) => 300_000n + 480_000n * BigInt(n),
   cashback: 650_000n,
 };
@@ -93,7 +90,7 @@ export type DemoConfig = {
   client: PublicClient;
   /** Hands a signed transaction to the network. May fail or be repeated: the receipt decides. */
   broadcast: (raw: Hex) => Promise<unknown>;
-  seal: (value: bigint, type: 'euint64' | 'euint128', user: Hex) => Promise<Sealed>;
+  seal: (value: bigint, type: 'euint64' | 'euint128' | 'eaddress', user: Hex) => Promise<Sealed>;
   /** Opens values as this reader. Fails while the network is still computing them. */
   open: (handles: Hex[], reader: LocalAccount) => Promise<bigint[]>;
   runsPerDay: number;
@@ -110,7 +107,6 @@ export type DemoConfig = {
 type Run = {
   kit: number;
   company: number;
-  other: number;
   suffix: string;
   gasPrice: string;
   expires: number;
@@ -121,7 +117,7 @@ type Run = {
   paid?: { before: Hex | null; after: Hex };
   results?: { ana: Hex; ben: Hex; client: Hex };
 };
-type Prepared = { id: string; part: string; sealed: Sealed; signature?: Hex; tag?: Hex; advance?: boolean };
+type Prepared = { id: string; part: string; sealed: Sealed; introducer?: Sealed; signature?: Hex; tag?: Hex };
 
 class Refused extends Error {
   readonly code: DemoError;
@@ -151,7 +147,7 @@ export function createDemoServer(config: DemoConfig) {
   const notes = signedNotes(seed);
   const read = { address: contract, abi } as const;
 
-  const domainOf = (run: Run, which: 'company' | 'other') => `${COMPANIES[run[which]].slug}-${run.suffix}.example`;
+  const domainOf = (run: Run) => `${COMPANIES[run.company].slug}-${run.suffix}.example`;
   const idOf = (run: Run) => `${String(run.kit)}-${run.suffix}`;
   function readRun(note: unknown): Run {
     const run = notes.read('run', note) as Run | null;
@@ -304,12 +300,11 @@ export function createDemoServer(config: DemoConfig) {
     const run: Run = {
       kit,
       company,
-      other: (company + 1) % COMPANIES.length,
       suffix: randomBytes(4).toString('hex'),
       gasPrice: String(price),
       expires: now() + RUN_LIFETIME,
     };
-    return { run: notes.write('run', run), company: COMPANIES[company].name, other: COMPANIES[run.other].name };
+    return { run: notes.write('run', run), company: COMPANIES[company].name };
   }
 
   /** Encryption for a later step. The browser asks while the visitor is still reading. */
@@ -319,16 +314,14 @@ export function createDemoServer(config: DemoConfig) {
     const base = { id: idOf(run), part: String(body.part) };
     let prepared: Prepared;
     if (body.part === 'ana' || body.part === 'ben') {
-      const id = companyId(domainOf(run, body.part === 'ana' ? 'company' : 'other'));
-      prepared = { ...base, sealed: await config.seal(id, 'euint128', wallet(body.part)) };
+      // Both seal the same company: Ana knows it, Ben only guesses.
+      prepared = { ...base, sealed: await config.seal(companyId(domainOf(run)), 'euint128', wallet(body.part)) };
     } else if (body.part === 'join') {
-      const domain = domainOf(run, 'company');
-      const first = await client.readContract({ ...read, functionName: 'firstLive' });
-      const [sealed, count] = await Promise.all([
+      const domain = domainOf(run);
+      const [sealed, introducer] = await Promise.all([
         config.seal(companyId(domain), 'euint128', wallet('client')),
-        client.readContract({ ...read, functionName: 'introductionCount' }),
+        config.seal(BigInt(wallet('ana')), 'eaddress', wallet('client')), // the client names Ana
       ]);
-      const advance = first < count && (await expiryOf(first)) < now();
       const tag = makeCompanyTag(seed, domain);
       const signature = await signJoin(signer, chainId, contract, {
         client: wallet('client'),
@@ -336,7 +329,7 @@ export function createDemoServer(config: DemoConfig) {
         companyTag: tag,
         expiry: BigInt(run.expires + 600),
       });
-      prepared = { ...base, sealed, signature, tag, advance };
+      prepared = { ...base, sealed, introducer, signature, tag };
     } else if (body.part === 'pay') {
       prepared = { ...base, sealed: await config.seal(BigInt(PAYMENT) * 1_000_000n, 'euint64', wallet('client')) };
     } else throw new Refused('BAD_REQUEST');
@@ -354,32 +347,33 @@ export function createDemoServer(config: DemoConfig) {
           value,
         });
       if (run.introductions) throw new Refused('BAD_REQUEST');
-      const sent = await Promise.all([seal('ana', ana.sealed), seal('ben', ben.sealed)]);
-      const [a, b] = await Promise.all(sent.map((s) => s.receipt));
+      // Ben is first on purpose. Before the client had to name its introducer, he would have taken Ana's fee.
+      const guess = await seal('ben', ben.sealed);
+      const b = await guess.receipt;
+      const real = await seal('ana', ana.sealed);
+      const a = await real.receipt;
       run.introductions = [
         Number(eventOf(a, 'Introduced').args.introduction),
         Number(eventOf(b, 'Introduced').args.introduction),
       ];
       return [
-        { label: "Ana's seal", hash: sent[0].hash },
-        { label: "Ben's seal", hash: sent[1].hash },
+        { label: "Ben's guess", hash: guess.hash },
+        { label: "Ana's seal", hash: real.hash },
       ];
     },
 
-    async join(run: Run, { sealed, signature, tag, advance }: Prepared): Promise<DemoTx[]> {
-      if (!run.introductions || run.client !== undefined) throw new Refused('BAD_REQUEST');
+    async join(run: Run, { sealed, introducer, signature, tag }: Prepared): Promise<DemoTx[]> {
+      if (!run.introductions || run.client !== undefined || !introducer) throw new Refused('BAD_REQUEST');
       const me = wallets(run.kit, 'client');
       let nonce = CLIENT_START_NONCE;
-      // Sent together; the wallet's numbering keeps them in order.
-      const skip = advance
-        ? await send(run, me, nonce++, { functionName: 'advanceFirstLive', args: [200n], gas: GAS.advance })
-        : undefined;
       const joining = await send(run, me, nonce++, {
         functionName: 'join',
-        args: [sealed.handle, sealed.proof, tag, BigInt(run.expires + 600), signature],
+        args: [
+          ...[sealed.handle, sealed.proof, introducer.handle, introducer.proof],
+          ...[tag, BigInt(run.expires + 600), signature],
+        ],
         gas: GAS.join,
       });
-      await skip?.receipt;
       const joined = eventOf(await joining.receipt, 'Joined').args;
       const txs = [{ label: 'Joining', hash: joining.hash }];
       const checks: Sent[] = [];

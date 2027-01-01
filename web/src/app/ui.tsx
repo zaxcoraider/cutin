@@ -45,6 +45,7 @@ const REASONS: Record<string, string> = {
   AlreadyClient: 'That wallet already belongs to a client.',
   SignatureExpired: 'The proof is more than 15 minutes old. Prove the company again.',
   StillChecking: 'The sealed names are not all compared yet. Compare them first.',
+  NothingDue: 'Everybody was already paid. Reload the page to see the latest state.',
   NoLinkOffer: 'This offer was taken back.',
   NotExpired: 'This name has not expired yet, so the deposit has to stay.',
   AlreadyRefunded: 'This deposit was already paid back.',
@@ -159,6 +160,35 @@ export function Button({
     >
       {children}
     </button>
+  );
+}
+
+/** A link to send to one person. */
+export function Share({ link, children }: { link: string; children: string }) {
+  const [copied, setCopied] = useState<boolean>();
+  return (
+    <>
+      <pre>{link}</pre>
+      <button
+        type="button"
+        className="button second"
+        onClick={() => {
+          navigator.clipboard.writeText(link).then(
+            () => {
+              setCopied(true);
+            },
+            () => {
+              setCopied(false);
+            },
+          );
+        }}
+      >
+        {children}
+      </button>
+      <p role="status" className="muted">
+        {copied === undefined ? '' : copied ? 'Copied.' : 'Copying did not work. Select the link and copy it yourself.'}
+      </p>
+    </>
   );
 }
 

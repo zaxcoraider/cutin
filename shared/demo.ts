@@ -25,7 +25,7 @@ export type DemoError =
   | 'NETWORK'; // the test network or Zama does not answer
 
 export type DemoTx = { label: string; hash: string };
-export type StartAnswer = { run: string; company: string; other: string };
+export type StartAnswer = { run: string; company: string };
 export type PrepareAnswer = { prepared: string };
 /** `compared`: how many sealed names the client was compared with, other visitors' included. */
 export type StepAnswer = { run: string; txs: DemoTx[]; compared?: number };

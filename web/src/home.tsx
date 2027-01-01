@@ -9,8 +9,12 @@ const TOO_SLOW = 4_000;
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 const PARTS = [
-  { id: 'seal', title: 'Sealed name', text: "You lock in the client's name first. Nobody else can read it." },
-  { id: 'match', title: 'Blind match', text: 'Zama compares names without opening them. First match wins.' },
+  { id: 'seal', title: 'Sealed name', text: "You lock in the client's name. Nobody else can read it." },
+  {
+    id: 'match',
+    title: 'Blind match',
+    text: 'Zama compares names without opening them. Your client has to name you, so a lucky guess wins nothing.',
+  },
   { id: 'split', title: 'Automatic cut', text: 'The payment splits itself. Only you can open your share.' },
   { id: 'route', title: 'Hidden route', text: 'In private mode, Nym hides your internet address.' },
 ];
@@ -254,7 +258,7 @@ export function Home() {
             <h1>
               <span>Introduce in secret.</span> <span>Still get your cut.</span>
             </h1>
-            <p>Seal a client's name before you introduce them. If they pay, your fee is paid automatically.</p>
+            <p>Seal a client's name and let the client confirm you. When they pay, your fee is paid automatically.</p>
             <Try>
               <a className="button second" href="/introduce">
                 Seal a name
@@ -308,7 +312,7 @@ export function Home() {
 
         <section className="end">
           <div>
-            <h2 className="rise">Seal first. Then make the call.</h2>
+            <h2 className="rise">Seal it. Get confirmed. Then tell the firm.</h2>
             <Try>
               <a className="button second" href={CODE}>
                 Read the code
@@ -316,7 +320,8 @@ export function Home() {
             </Try>
             <p className="limit">
               What it can't do: if the firm and the client pay each other outside CutIn, it can't see that. The client's
-              cashback is a reason to stay. Wallet addresses stay public.
+              cashback is a reason to stay. A dishonest client can also name its own second wallet and keep your cut.
+              Wallet addresses stay public.
             </p>
           </div>
           <Picture id="end" label="A slice of gold that says: your cut." still={isFlat && 'end'} />

@@ -6,6 +6,7 @@ import { bscTestnet } from 'viem/chains';
 import { type DemoConfig, createDemoServer } from './demo.js';
 import { kitWallets } from './demo-kits.js';
 import { RPCS, connect, zama } from './live.js';
+import { sealable } from '../shared/sealable.js';
 
 const MAX_READERS = 200; // 50 visitors
 
@@ -52,7 +53,7 @@ export function demoConfig(env: NodeJS.ProcessEnv = process.env): DemoConfig & {
     broadcast: (serializedTransaction) =>
       Promise.any(doors.map((door) => door.sendRawTransaction({ serializedTransaction }))),
     seal: async (value, type, userAddress) => {
-      const sealed = await sdk.encrypt({ values: [{ value, type }], contractAddress: contract, userAddress });
+      const sealed = await sdk.encrypt({ values: [sealable(value, type)], contractAddress: contract, userAddress });
       return { handle: sealed.encryptedValues[0], proof: sealed.inputProof };
     },
     open: async (handles: Hex[], reader) => {

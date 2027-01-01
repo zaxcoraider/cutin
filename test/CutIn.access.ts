@@ -59,10 +59,14 @@ void describe('CutIn: identity, access and failed payments', () => {
 
     const good = await acme();
     const other = await t.identity(CLIENT, 'other.com');
-    await refuse(t, join([other[0], other[1], good[2], good[3], good[4]]), 'WrongSignature'); // another company's ID
-    await refuse(t, join([good[0], good[1], companyTag('other.com'), good[3], good[4]]), 'WrongSignature');
-    await refuse(t, join([good[0], good[1], good[2], good[3] + 1n, good[4]]), 'WrongSignature');
-    await refuse(t, join([good[0], '0x', good[2], good[3], good[4]]), 'MissingProof');
+    const change = (at: number, value: unknown) =>
+      good.map((v, i) => (i === at ? value : v)) as unknown as Awaited<ReturnType<T['identity']>>;
+    const swapped = [other[0], other[1], ...good.slice(2)] as unknown as typeof good;
+    await refuse(t, join(swapped), 'WrongSignature'); // another company's ID
+    await refuse(t, join(change(4, companyTag('other.com'))), 'WrongSignature');
+    await refuse(t, join(change(5, good[5] + 1n)), 'WrongSignature');
+    await refuse(t, join(change(1, '0x')), 'MissingProof');
+    await refuse(t, join(change(3, '0x')), 'MissingProof');
     await refuse(t, join(good, STRANGER), 'WrongSignature'); // someone else's signature
 
     await join(good);
@@ -106,29 +110,18 @@ void describe('CutIn: identity, access and failed payments', () => {
     await onlyReader(FIRM, (i) => t.read64(firm, i), 9_500n * USD);
   });
 
-  void it('9b. no introducer can learn from check() whether a guess matched', async () => {
+  void it('9b. a guesser cannot learn which company joined, even with a correct guess', async () => {
     const t = await setup();
     await t.introduce(1, 'acme.com'); // a correct guess
     await t.introduce(1, 'other.com'); // a wrong guess
-    await t.join(CLIENT, 'acme.com');
-    const hash = await t.cutIn.write.check([0n, 25n]);
-    const grants = await t.grants(hash);
-    assert.ok(grants.length >= 3); // two results and the "no winner yet" flag
-    const results = [];
-    for (const { account, handle } of grants) {
-      assert.equal(account, getAddress(t.cutIn.address)); // only the contract itself gets access
-      results.push(await t.fhevm.cleartextDb.readBool({ ebool: handle }));
-      for (const i of [FIRM, 1, SERVER, CLIENT, STRANGER])
-        await assert.rejects(t.readBool(handle, i), /not (authorized|allowed)|allow/i);
-    }
-    assert.ok(results.includes(true)); // the matching result really was among the values tried
-    assert.ok(!t.cutIn.abi.some((f) => 'name' in f && /won/i.test(f.name)));
-
-    // Claiming before any payment tells the guesser nothing either: both pay an encrypted zero.
-    for (const i of [0n, 1n]) {
-      const [claimed] = await t.events(await t.cutIn.write.claim([0n, i], t.as(1)));
-      assert.equal(await t.read64((claimed.args as unknown as { amount: Hex }).amount, 1), 0n);
-    }
+    await t.introduce(2, 'acme.com'); // the one that the client names
+    await t.join(CLIENT, 'acme.com', t.address(2));
+    await t.cutIn.write.check([0n, 25n]);
+    const answer = async (i: bigint, who: number) => t.readBool(await t.cutIn.read.confirmedOf([0n, i]), who);
+    assert.deepEqual([await answer(0n, 1), await answer(1n, 1), await answer(2n, 2)], [false, false, true]);
+    // Nobody else can read whether an introducer was confirmed.
+    for (const i of [FIRM, 1, SERVER, CLIENT, STRANGER])
+      await assert.rejects(answer(2n, i), /not (authorized|allowed)|allow/i);
   });
 
   void it('every access grant CutIn ever makes is on the expected list', async () => {
@@ -140,6 +133,7 @@ void describe('CutIn: identity, access and failed payments', () => {
     await t.fund(CLIENT);
     const expected = new Set<string>();
     const add = (handle: Hex, i: number) => expected.add(`${handle} ${getAddress(t.address(i))}`);
+    for (const i of [0n, 1n]) add(await t.cutIn.read.confirmedOf([0n, i]), Number(i) + 1); // each owner its own
     const snapshot = async () => {
       add(await t.cutIn.read.unpaidCashbackOf([0n]), CLIENT);
       add(await t.cutIn.read.unpaidFirm(), FIRM);

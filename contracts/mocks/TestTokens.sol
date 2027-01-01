@@ -22,9 +22,10 @@ contract TestUSDC is ERC20("Test USDC", "tUSDC") {
 }
 
 /// Local tests only: stands in for cUSDCMock. The transfer code is OpenZeppelin's, unchanged.
-/// `setBlocked` copies one feature of the live cUSDCMock, which can block wallets.
+/// `setBlocked` and `setPaused` copy two features of the live cUSDCMock.
 contract TestConfidentialUSDC is ZamaBscConfig, ERC7984ERC20Wrapper {
     mapping(address => bool) public isBlocked;
+    bool public isPaused;
 
     constructor(IERC20 usdc) ERC7984("Test Confidential USDC", "tcUSDC", "") ERC7984ERC20Wrapper(usdc) {}
 
@@ -32,8 +33,13 @@ contract TestConfidentialUSDC is ZamaBscConfig, ERC7984ERC20Wrapper {
         isBlocked[account] = blocked;
     }
 
+    function setPaused(bool paused) external {
+        isPaused = paused;
+    }
+
     function _update(address from, address to, euint64 amount) internal override returns (euint64) {
         require(!isBlocked[from] && !isBlocked[to], "blocked");
+        require(!isPaused, "paused");
         return super._update(from, to, amount);
     }
 }

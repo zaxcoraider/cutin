@@ -2,11 +2,12 @@
 //   npx hardhat run scripts/app-local.ts
 // It prints the settings for the website build.
 import { createServer } from 'node:http';
-import { type Hex, parseAbi, parseEther } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { type Hex, pad, parseAbi, parseEther, toHex } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { createHelper } from '../server/helper.js';
 import { createIdentityServer } from '../server/identity.js';
+import { createPayouts } from '../server/payouts.js';
 import { USD, setup } from '../test-support/cutin.js';
 import { setupHelper } from '../test-support/helper.js';
 
@@ -20,6 +21,10 @@ const acl = (await fhevm.getCoprocessorConfig(cutIn.address)).ACLAddress;
 
 const seal = async (value: bigint, type: string, userAddress: Hex, contractAddress: Hex) => {
   const input = { value, contractAddress, userAddress };
+  if (type === 'eaddress') {
+    const e = await fhevm.helpers.encryptAddress({ ...input, value: pad(toHex(value), { size: 20 }) });
+    return { handle: e.externalEaddress, proof: e.inputProof };
+  }
   if (type === 'euint64') {
     const e = await fhevm.helpers.encryptUint64(input);
     return { handle: e.externalEuint64, proof: e.inputProof };
@@ -46,6 +51,23 @@ const identity = createIdentityServer({
     const e = await seal(id, 'euint128', wallet, cutIn.address);
     return { encryptedId: e.handle, proof: e.proof };
   },
+});
+const payer = privateKeyToAccount(generatePrivateKey());
+await s.networkHelpers.setBalance(payer.address, parseEther('10'));
+const payouts = createPayouts({
+  chainId,
+  contract: cutIn.address,
+  payer,
+  client: {
+    ...pub,
+    getGasPrice: () => Promise.resolve(100_000_000n),
+    sendRawTransaction: async (tx: Parameters<typeof pub.sendRawTransaction>[0]) => {
+      await s.networkHelpers.setNextBlockBaseFeePerGas(50_000_000n);
+      return pub.sendRawTransaction(tx);
+    },
+  },
+  maxGasPrice: 10n ** 11n,
+  patience: { confirm: 10_000, pause: 100 },
 });
 const help = createHelper(await setupHelper(s, 1_000_000n * USD));
 
@@ -92,7 +114,12 @@ const answers: Record<string, (body: string, request: Request) => Promise<Respon
       ),
     );
     if (allowed.includes(false)) return new Response(null, { status: 403 });
-    return Response.json({ value: String(await fhevm.cleartextDb.readUint64({ euint64: handle })) });
+    // The type is in the handle's 31st byte: 0 is yes or no, 5 is a 64-bit number.
+    const isYesNo = handle.slice(62, 64) === '00';
+    const value = isYesNo
+      ? Number(await fhevm.cleartextDb.readBool({ ebool: handle }))
+      : await fhevm.cleartextDb.readUint64({ euint64: handle });
+    return Response.json({ value: String(value) });
   },
   '/api/sim/later': async (body) => {
     await s.networkHelpers.time.increase(Number(body)); // to test expiry
@@ -101,6 +128,7 @@ const answers: Record<string, (body: string, request: Request) => Promise<Respon
   '/api/identity/start': (_, request) => identity.start(request),
   '/api/identity/confirm': (_, request) => identity.confirm(request),
   '/api/wallet/help': (_, request) => help(request),
+  '/api/payouts': (_, request) => payouts(request),
 };
 
 createServer((req, res) => {

@@ -13,15 +13,17 @@ import { bscTestnet } from '@zama-fhe/sdk/chains';
 import { node } from '@zama-fhe/sdk/node';
 import { createConfig } from '@zama-fhe/sdk/viem';
 import { network } from 'hardhat';
-import { type Hex, formatEther, formatUnits, getAddress, parseAbi, parseEther, parseEventLogs } from 'viem';
+import { type Hex, formatEther, formatUnits, getAddress, pad, parseAbi, parseEther, parseEventLogs, toHex } from 'viem';
+
+import { type SealKind, sealable } from '../shared/sealable.js';
 
 const [DEPLOYER, SIGNER, FIRM, RIGHT, WRONG, CLIENT, PAYER] = [0, 1, 2, 3, 4, 5, 6];
 const NAMES = [
   'deployer',
   'identity signer',
   'firm',
-  'introducer A (right)',
-  'introducer B (wrong)',
+  'introducer A (named)',
+  'introducer B (guesser)',
   'client',
   'client second wallet',
 ];
@@ -33,7 +35,7 @@ const SETTINGS = {
   cashbackBps: 100n,
   deposit: parseEther('0.001'),
   maxActive: 10n,
-  lifetime: 90n * 86_400n,
+  lifetime: 14n * 86_400n,
 };
 const PAYMENT = 1_000n * USD;
 const WRAPPED = 1_500n * USD;
@@ -148,20 +150,16 @@ const sdkOf = (i: number) => {
   }
   return sdk;
 };
-async function encrypt(
-  what: string,
-  by: number,
-  type: 'euint64' | 'euint128',
-  value: bigint,
-  user: number,
-  contract: Hex,
-) {
+async function encrypt(what: string, by: number, type: SealKind, value: bigint, user: number, contract: Hex) {
   const start = Date.now();
   const input = { contractAddress: contract, userAddress: address(user) };
   let out: { handle: Hex; proof: Hex };
   if (live) {
-    const e = await sdkOf(by).encrypt({ values: [{ value, type }], ...input });
+    const e = await sdkOf(by).encrypt({ values: [sealable(value, type)], ...input });
     out = { handle: e.encryptedValues[0], proof: e.inputProof };
+  } else if (type === 'eaddress') {
+    const e = await fhevm.helpers.encryptAddress({ value: pad(toHex(value), { size: 20 }), ...input });
+    out = { handle: e.externalEaddress, proof: e.inputProof };
   } else if (type === 'euint64') {
     const e = await fhevm.helpers.encryptUint64({ value, ...input });
     out = { handle: e.externalEuint64, proof: e.inputProof };
@@ -303,8 +301,9 @@ const companyId = (domain: string) =>
 
 console.log('\nIntroductions');
 for (const [name, who, domain] of [
-  ['introduce (right company)', RIGHT, 'acme.example'],
-  ['introduce (wrong company)', WRONG, 'globex.example'],
+  // B guesses the right company and is first. Only A is named by the client.
+  ['introduce (the guesser, first)', WRONG, 'acme.example'],
+  ['introduce (the real introducer)', RIGHT, 'acme.example'],
 ] as const) {
   if (has(name)) continue;
   const e = await encrypt(name, who, 'euint128', companyId(domain), who, cutIn.address);
@@ -316,6 +315,15 @@ if (!has('join')) {
   // This part plays the identity server: it encrypts the ID for the client's wallet and signs it.
   const domain = 'acme.example';
   const e = await encrypt('join', SIGNER, 'euint128', companyId(domain), CLIENT, cutIn.address);
+  // And this part plays the client's browser: it encrypts who introduced it.
+  const named = await encrypt(
+    'join: who introduced',
+    CLIENT,
+    'eaddress',
+    BigInt(address(RIGHT)),
+    CLIENT,
+    cutIn.address,
+  );
   const expiry = (await pub.getBlock()).timestamp + 600n;
   const tag: Hex = `0x${createHmac('sha256', randomBytes(32)).update(domain).digest('hex')}`; // throwaway secret for this run
   const signature = await wallets[SIGNER].signTypedData({
@@ -331,7 +339,7 @@ if (!has('join')) {
     primaryType: 'Join',
     message: { client: address(CLIENT), encryptedId: e.handle, companyTag: tag, expiry },
   });
-  await call('join', CLIENT, onCutIn('join', [e.handle, e.proof, tag, expiry, signature]));
+  await call('join', CLIENT, onCutIn('join', [e.handle, e.proof, named.handle, named.proof, tag, expiry, signature]));
 }
 await call('check', DEPLOYER, onCutIn('check', [0n, 25n]));
 await call('linkWallet', CLIENT, onCutIn('linkWallet', [address(PAYER)]));
@@ -368,16 +376,18 @@ const pay = async (name: string, amount: bigint) => {
   return call(name, PAYER, onCutIn('pay', e ? [e.handle, e.proof] : []));
 };
 type Receipt = Awaited<ReturnType<typeof step>>;
-const amountIn = (receipt: Receipt) => {
-  const event = parseEventLogs({ abi: cutIn.abi, logs: receipt.logs }).find((e) => 'amount' in e.args);
+const amountIn = (receipt: Receipt, owner?: Hex) => {
+  const event = parseEventLogs({ abi: cutIn.abi, logs: receipt.logs }).find(
+    (e) => 'amount' in e.args && (!owner || ('owner' in e.args && e.args.owner === owner)),
+  );
   if (!event) throw new Error('No CutIn amount in this transaction');
   return (event.args as unknown as { amount: Hex }).amount;
 };
 const paid = amountIn(await pay('pay $1,000', PAYMENT));
 
 console.log('\nClaims (the loser first, both sent by the deployer)');
-const loser = amountIn(await call('claim for introducer B (wrong)', DEPLOYER, onCutIn('claim', [0n, 1n])));
-const winner = amountIn(await call('claim for introducer A (right)', DEPLOYER, onCutIn('claim', [0n, 0n])));
+const loser = amountIn(await call('claim for introducer B (guesser)', DEPLOYER, onCutIn('claim', [0n, 0n])));
+const winner = amountIn(await call('claim for introducer A (named)', DEPLOYER, onCutIn('claim', [0n, 1n])));
 const cashback = amountIn(await call('claim cashback', DEPLOYER, onCutIn('claimCashback', [0n])));
 const firm = amountIn(await call('firm withdraws', FIRM, onCutIn('firmWithdraw', [])));
 
@@ -397,8 +407,7 @@ for (const i of [WRONG, FIRM, CLIENT, DEPLOYER]) await expectRefused("introducer
 
 console.log('\nA payment larger than the balance ($5,000 with $500 left)');
 const moved = amountIn(await pay('pay $5,000 with only $500', TOO_MUCH));
-await call('claim again for introducer B', DEPLOYER, onCutIn('claim', [0n, 1n]));
-const again = amountIn(await call('claim again for introducer A', DEPLOYER, onCutIn('claim', [0n, 0n])));
+const again = amountIn(await call('pay out everyone', DEPLOYER, onCutIn('payOut', [0n])), getAddress(address(RIGHT)));
 await expectValue('too large: amount that moved', moved, cutIn.address, PAYER, 0n);
 await expectValue('too large: payer balance unchanged', await balanceOf(PAYER), token, PAYER, WRAPPED - PAYMENT);
 await expectValue('too large: new fee for introducer A', again, cutIn.address, RIGHT, 0n);

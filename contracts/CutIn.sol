@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.27;
 
-import {FHE, ebool, euint64, euint128, externalEuint64, externalEuint128} from "@fhevm/solidity/lib/FHE.sol";
+import {
+    FHE,
+    ebool,
+    euint64,
+    euint128,
+    eaddress,
+    externalEuint64,
+    externalEuint128,
+    externalEaddress
+} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -9,8 +18,9 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 
 /// @title CutIn: introduce in secret, still get your cut.
-/// @notice One firm per contract. An introducer seals a company's ID. When that company signs up and pays the firm
-///         through this contract, the first introducer to have named it earns a fee.
+/// @notice One firm per contract. An introducer seals a company's ID. When that company signs up, it names who introduced
+///         it, encrypted. If both match, the introducer earns a fee from every payment made through this contract.
+///         Sealing a correct guess is not enough: the client has to name you.
 /// @dev    Chain: BNB Smart Chain testnet (97). Not audited. Test money only.
 ///
 ///         Rule for every line below: code never branches or reverts on an encrypted value. Every revert depends on
@@ -31,7 +41,12 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         uint256 start;
         uint256 upTo;
         uint256 checked;
+        // Payouts go around the list in order. `nextPayout` is whose turn it is. `payoutsLeft` is how many steps are left
+        // after the last payment: one per introduction, and one for the cashback. Zero means that nothing is due.
+        uint256 nextPayout;
+        uint256 payoutsLeft;
         euint128 companyId; // readable by nobody
+        eaddress introducer; // who the client says introduced it, or zero for nobody; readable by nobody
         ebool noWinner; // true until an introduction matches; readable by nobody
         euint64 unpaidFee; // readable by nobody
         euint64 unpaidCashback; // readable by `wallet`
@@ -42,6 +57,8 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     uint256 public constant MAX_CHECKS = 25;
     /// @notice Most introductions one `claimBatch` call pays. More would pass Zama's depth limit.
     uint256 public constant MAX_CLAIMS = 8;
+    /// @notice Most expired introductions that one `join` skips. `advanceFirstLive` can skip more.
+    uint256 public constant MAX_SKIPS = 100;
     bytes32 private constant JOIN_TYPEHASH =
         keccak256("Join(address client,bytes32 encryptedId,bytes32 companyTag,uint256 expiry)");
 
@@ -60,8 +77,8 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     /// @notice Every introduction before this one has expired. New clients start here.
     uint256 public firstLive;
 
-    /// @dev client => introduction => "this one won"; readable by nobody. If owners could read it, anyone could seal
-    ///      guesses and learn which company a new client wallet belongs to, without a payment.
+    /// @dev client => introduction => "the client confirmed this one"; readable by the introduction's owner. A guesser
+    ///      learns nothing from it: "no" is the same answer for a wrong company and for a client that named someone else.
     mapping(uint256 => mapping(uint256 => ebool)) private _won;
     /// @dev wallet => client number + 1 (0 means not a client)
     mapping(address => uint256) private _clientOf;
@@ -82,6 +99,8 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     /// @dev Emitted identically for winners and losers. `amount` is encrypted.
     event Claimed(uint256 indexed client, uint256 indexed introduction, address indexed owner, euint64 amount);
     event CashbackClaimed(uint256 indexed client, address indexed wallet, euint64 amount);
+    /// @dev The token refused this wallet, which anyone can see there too. Its fee stays owed; see `claim`.
+    event PayoutSkipped(uint256 indexed client, uint256 indexed introduction);
     event FirmWithdrawn(euint64 amount);
     event DepositRefunded(uint256 indexed introduction, address indexed owner);
 
@@ -99,6 +118,7 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     error NoLinkOffer();
     error StillChecking();
     error NotChecked();
+    error NothingDue();
     error NotFirm();
     error NotIntroducer();
     error NotExpired();
@@ -169,11 +189,15 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
 
     // ------------------------------------------------------------------ client
 
-    /// @notice Sign up. The identity server checks the work email, encrypts the ID for this wallet and signs it.
+    /// @notice Sign up. The identity server checks the company's website, encrypts the ID for this wallet and signs it.
+    /// @param encIntroducer The wallet that introduced this company, or the zero address for nobody. Encrypted in the
+    ///        client's browser, so the identity server never sees it. It can't be changed later.
     /// @param companyTag HMAC(server secret, normalized domain). Public, so it must never be a plain hash.
     function join(
         externalEuint128 encId,
         bytes calldata proof,
+        externalEaddress encIntroducer,
+        bytes calldata introducerProof,
         bytes32 companyTag,
         uint256 expiry,
         bytes calldata signature
@@ -193,10 +217,14 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         Client storage c = _clients.push();
         c.wallet = msg.sender;
         c.joinedAt = uint64(block.timestamp);
+        _skipExpired(MAX_SKIPS);
         c.start = firstLive;
         c.checked = firstLive;
+        c.nextPayout = firstLive;
         c.upTo = _introductions.length;
         c.companyId = _importId(encId, proof);
+        if (introducerProof.length == 0) revert MissingProof();
+        c.introducer = FHE.allowThis(FHE.fromExternal(encIntroducer, introducerProof));
         c.noWinner = FHE.allowThis(FHE.asEbool(true));
         c.unpaidFee = FHE.allowThis(FHE.asEuint64(0));
         c.unpaidCashback = FHE.allow(FHE.allowThis(FHE.asEuint64(0)), msg.sender);
@@ -251,6 +279,8 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         c.unpaidFee = FHE.allowThis(FHE.add(c.unpaidFee, fee));
         c.unpaidCashback = FHE.allow(FHE.allowThis(FHE.add(c.unpaidCashback, cashback)), c.wallet);
         _unpaidFirm = FHE.allow(FHE.allowThis(FHE.add(_unpaidFirm, firmShare)), firm);
+        // A new payment never sends the turn back to the start, so nobody at the end of the list can be kept waiting.
+        c.payoutsLeft = c.checked - c.start + 1;
         emit Paid(client, msg.sender, amount);
     }
 
@@ -260,10 +290,15 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     /// @dev    The lifetime is fixed, so expiry times never decrease along the list: the first live introduction
     ///         ends the walk and none behind it can have expired.
     function advanceFirstLive(uint256 max) external {
+        _skipExpired(max);
+    }
+
+    function _skipExpired(uint256 max) private {
         uint256 i = firstLive;
         uint256 left = _introductions.length - i;
         uint256 end = i + (max < left ? max : left);
         while (i < end && _introductions[i].expiresAt < block.timestamp) i++;
+        if (i == firstLive) return;
         firstLive = i;
         emit FirstLiveAdvanced(i);
     }
@@ -278,23 +313,48 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         uint256 end = i + (max < left ? max : left);
         ebool noWinner = c.noWinner;
 
+        eaddress introducer = c.introducer;
         for (; i < end; i++) {
             Introduction storage intro = _introductions[i];
             ebool hit;
             if (intro.expiresAt < c.joinedAt) {
                 hit = FHE.asEbool(false);
             } else {
-                hit = FHE.and(FHE.eq(intro.companyId, c.companyId), noWinner);
+                ebool isNamed = FHE.and(FHE.eq(intro.companyId, c.companyId), FHE.eq(introducer, intro.owner));
+                hit = FHE.and(isNamed, noWinner); // one introducer may have sealed the same company twice
                 noWinner = FHE.and(noWinner, FHE.not(hit));
             }
-            _won[client][i] = FHE.allowThis(hit);
+            _won[client][i] = FHE.allow(FHE.allowThis(hit), intro.owner);
         }
         c.noWinner = FHE.allowThis(noWinner);
         c.checked = end;
         emit Checked(client, end, c.upTo);
     }
 
-    /// @notice Pay out one introduction. Anyone can call it; the money always goes to the introduction's owner.
+    /// @notice Pay out the next up to MAX_CLAIMS introductions of a client, winners and losers alike, and its cashback at
+    ///         the end. Repeat until `payoutOf` says that nothing is left. Anyone can call it and nobody can choose who is
+    ///         paid, so a call gives no hint about who won.
+    /// @dev    A wallet that the token refuses is skipped, so it cannot stop the others. See `_payNext`.
+    function payOut(uint256 client) external nonReentrant {
+        Client storage c = _client(client);
+        uint256 left = c.payoutsLeft;
+        if (left == 0) revert NothingDue();
+        uint256 i = c.nextPayout;
+        for (uint256 n = 0; n < MAX_CLAIMS && left > 1; n++) {
+            _payNext(c, client, i);
+            if (++i == c.checked) i = c.start;
+            left--;
+        }
+        if (left == 1) {
+            _payCashback(c, client);
+            left = 0;
+        }
+        c.nextPayout = i;
+        c.payoutsLeft = left;
+    }
+
+    /// @notice Pay out one introduction. Anyone can call it; the money always goes to the introduction's owner. Prefer
+    ///         `payOut`: claiming only for yourself is a hint that you won.
     ///         Non-winners receive an encrypted zero, with the same steps and events as a winner.
     function claim(uint256 client, uint256 introduction) external nonReentrant {
         Client storage c = _client(client);
@@ -317,7 +377,10 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
 
     /// @notice Pay out a client's cashback. Anyone can call it; the money always goes to the client's main wallet.
     function claimCashback(uint256 client) external nonReentrant {
-        Client storage c = _client(client);
+        _payCashback(_client(client), client);
+    }
+
+    function _payCashback(Client storage c, uint256 client) private {
         euint64 unpaid = c.unpaidCashback;
         euint64 sent = _send(c.wallet, unpaid);
         c.unpaidCashback = FHE.allow(FHE.allowThis(FHE.sub(unpaid, sent)), c.wallet);
@@ -359,11 +422,22 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
         return (c.wallet, c.joinedAt, c.start, c.upTo, c.checked);
     }
 
+    /// @notice Whose turn it is, and how many steps are left. Zero steps: everybody was paid out after the last payment.
+    function payoutOf(uint256 client) external view returns (uint256 next, uint256 left) {
+        Client storage c = _client(client);
+        return (c.nextPayout, c.payoutsLeft);
+    }
+
     /// @notice The client a wallet belongs to. Reverts if none.
     function clientOf(address wallet) external view returns (uint256) {
         uint256 n = _clientOf[wallet];
         if (n == 0) revert UnknownClient();
         return n - 1;
+    }
+
+    /// @notice Encrypted "the client confirmed me". Only that introduction's owner can decrypt it.
+    function confirmedOf(uint256 client, uint256 introduction) external view returns (ebool) {
+        return _won[client][introduction];
     }
 
     /// @notice Encrypted. Only the client's main wallet can decrypt it.
@@ -383,10 +457,31 @@ contract CutIn is ZamaBscConfig, EIP712, ReentrancyGuard {
     ///      the record is written after the transfer; every function that touches it is `nonReentrant`.
     function _claim(Client storage c, uint256 client, uint256 introduction) private {
         address owner = _introductions[introduction].owner;
-        euint64 unpaid = c.unpaidFee;
-        euint64 payout = FHE.select(_won[client][introduction], unpaid, FHE.asEuint64(0));
-        euint64 sent = _send(owner, payout);
-        c.unpaidFee = FHE.allowThis(FHE.sub(unpaid, sent));
+        _settle(c, client, introduction, owner, _send(owner, _owed(c, client, introduction)));
+    }
+
+    /// @dev The same as `_claim`, but a wallet that the token refuses does not stop the list.
+    function _payNext(Client storage c, uint256 client, uint256 introduction) private {
+        address owner = _introductions[introduction].owner;
+        euint64 payout = _owed(c, client, introduction);
+        FHE.allowTransient(payout, address(token));
+        try token.confidentialTransfer(owner, payout) returns (euint64 sent) {
+            _settle(c, client, introduction, owner, sent);
+        } catch {
+            // Was it really about this wallet? The same transfer to this contract itself changes nothing and costs the
+            // same. If the token is paused, or the caller left too little gas or too little of Zama's computing limit,
+            // it fails too, and with it the whole call. So nobody can make us skip a wallet that could be paid.
+            _send(address(this), payout);
+            emit PayoutSkipped(client, introduction);
+        }
+    }
+
+    function _owed(Client storage c, uint256 client, uint256 introduction) private returns (euint64) {
+        return FHE.select(_won[client][introduction], c.unpaidFee, FHE.asEuint64(0));
+    }
+
+    function _settle(Client storage c, uint256 client, uint256 introduction, address owner, euint64 sent) private {
+        c.unpaidFee = FHE.allowThis(FHE.sub(c.unpaidFee, sent));
         emit Claimed(client, introduction, owner, sent);
     }
 

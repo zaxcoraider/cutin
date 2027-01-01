@@ -155,11 +155,30 @@ try {
   const simulated = sent.some((s) => s.includes('/api/sim/'));
   check(`no company name in ${String(sent.length)} requests from the introducer`, leaks.length === 0, leaks[0]);
 
+  await ana.sees("Waiting for your client. Don't tell the firm yet.");
+  const link = await ana.page.locator('pre', { hasText: '/client#from=' }).innerText();
+  const wallet = link.split('#from=')[1];
+  check('her link carries her wallet after the # sign', /\/client#from=0x[0-9a-fA-F]{40}$/.test(link), link);
+
   // ---------------------------------------------------------------- the client, in another browser
   const client = await person(browser);
-  await client.page.goto(`${BASE}/client`);
+  const toServer: string[] = [];
+  client.page.on('request', (r) => {
+    // Everything except the local simulator, which stands in for the blockchain and for Zama.
+    if (!r.url().includes('/api/sim/'))
+      toServer.push(`${r.url()} ${JSON.stringify(r.headers())} ${r.postData() ?? ''}`);
+  });
+  await client.page.goto(link.replace(/^https?:\/\/[^/]+/, BASE).slice(0, -1)); // one letter is missing
   await client.press('Make a test wallet here');
   await client.press('Get free test BNB');
+  await client.sees('The link you opened is damaged.');
+  await client.press('Join as this company');
+  await client.sees('Choose who introduced you first.');
+  check('a damaged link names nobody', true);
+  await client.page.goto('about:blank');
+  await client.page.goto(link.replace(/^https?:\/\/[^/]+/, BASE));
+  await client.sees('Who sent me the link');
+  check('the link leaves the address bar', !client.page.url().includes('#'), client.page.url());
   await client.sees('Which company are you?');
   await client.page.getByLabel('My real company').check();
   await client.page.getByLabel('Its website').fill('example.com');
@@ -172,9 +191,15 @@ try {
   await client.press('Use another company');
   await client.page.getByLabel('A pretend company').check();
   await client.page.getByLabel('Its website').fill(company);
+  await client.page.getByLabel('Nobody').check();
+  await client.press('Join as this company');
+  await client.sees('Tick the box under "Nobody" first.');
+  check('"Nobody" has to be confirmed', true);
+  await client.page.getByLabel('Who sent me the link').check();
   await client.shot('client-join');
   await client.press('Join as this company');
-  await client.press('Compare the names');
+  await client.sees('Get test dollars'); // our server compared the names, without another press
+  check('the names are compared without another press', true);
   await client.press(/Get \$20,000/);
   for (const text of ['10,50', '1e4', '0x10']) {
     await client.page.getByLabel('Amount in test dollars').fill(text);
@@ -199,14 +224,35 @@ try {
     );
   for (const start = Date.now(); !(await isSent());)
     if (Date.now() - start > 9_000) throw new Error('Nothing was sent');
-  await client.page.reload();
-  await client.press("Pay everyone's claims");
-  await client.sees('Everyone on your list got a sealed amount.');
+  // The visitor leaves while the payment is on its way. Our server pays everyone alone.
+  await new Promise((r) => setTimeout(r, 300)); // long enough to send it, too short for the answer
+  await client.page.goto('about:blank');
+  await new Promise((r) => setTimeout(r, 4_000));
+  const others: string[] = [];
+  client.page.on('request', (r) => r.url().endsWith('/api/payouts') && others.push(r.url()));
+  await client.page.goto(`${BASE}/client`);
+  await client.page.getByLabel('Amount in test dollars').waitFor(); // our server paid everyone
+  check('our server pays everyone while the page is closed', others.length === 0);
   await client.page.getByRole('button', { name: 'Open' }).first().click();
   await client.page.locator('.rows strong').first().waitFor();
   const left = await client.page.locator('.rows strong').first().textContent();
   check('a refresh while paying pays once, and 1% comes back', left === '$30,100.00', String(left));
   await client.shot('client-paid');
+  const leaked = toServer.filter((r) => r.toLowerCase().includes(wallet.slice(2).toLowerCase()));
+  check(
+    `who introduced them is in none of ${String(toServer.length)} requests to our server`,
+    leaked.length === 0,
+    leaked[0],
+  );
+  const back = await client.page.locator('pre', { hasText: '/introduce#client=' }).innerText();
+
+  // ---------------------------------------------------------------- the introducer opens the client's link
+  await ana.page.goto('about:blank');
+  await ana.page.goto(back.replace(/^https?:\/\/[^/]+/, BASE));
+  await ana.press('Did they confirm me?');
+  await ana.sees('Your client confirmed you');
+  check('the introducer sees that the client named them', true);
+  await ana.shot('introduce-confirmed');
 
   // ---------------------------------------------------------------- back to the introducer
   await ana.press('Check for new payments');
@@ -257,7 +303,7 @@ try {
     fox.refuse = true;
     await other.press('Pay the firm');
     await other.sees('You said no in your wallet');
-    const saysPaid = await other.page.getByText('Paid. Now pay').count();
+    const saysPaid = await other.page.getByText('Paid. We pay').count();
     check('a refused payment does not count as paid', saysPaid === 0);
     fox.refuse = false;
     fox.replace = 'cancel';
@@ -269,16 +315,20 @@ try {
     await cancelled(0);
     check('a cancelled permission can be given again', true);
     await cancelled(1);
-    const stillUnpaid = (await other.page.getByText('Paid. Now pay').count()) === 0;
+    const stillUnpaid = (await other.page.getByText('Paid. We pay').count()) === 0;
     check('a payment cancelled in the wallet can be tried again', stillUnpaid);
     fox.replace = 'speed up';
     fox.first = 0;
+    // Our server is down this time, so the page offers its own button, for everyone.
+    await other.page.route('**/api/payouts', (r) => r.fulfill({ status: 503, body: '{"error":"EMPTY"}' }));
     await other.press('Pay the firm');
-    await other.sees('Paid. Now pay');
+    await other.sees('Paid. We pay');
     check('a payment sped up in the wallet counts once', true);
     fox.replace = undefined;
-    await other.press("Pay everyone's claims");
-    await other.sees('Everyone on your list got a sealed amount.');
+    await other.press('Pay everyone myself');
+    await other.page.getByLabel('Amount in test dollars').waitFor();
+    check('the visitor can pay everyone when our server is down', true);
+    await other.page.unroute('**/api/payouts');
     await ana.press('Check for new payments');
     await ana.press('Open my balance');
     const both = await ana.page.locator('.amount').textContent();
@@ -299,6 +349,25 @@ try {
     await other.press('I checked, continue');
     await other.page.getByLabel('Amount in test dollars').waitFor();
     check('a page closed during a wallet question asks to check first', true);
+
+    // -------------------------------------------------------------- a client that names nobody
+    const quiet = await person(browser);
+    const secret = `pine-and-co.example`;
+    await quiet.page.goto(`${BASE}/client`);
+    await quiet.press('Make a test wallet here');
+    await quiet.press('Get free test BNB');
+    await quiet.page.getByLabel('Its website').fill(secret);
+    await quiet.page.getByLabel('Nobody').check();
+    await quiet.page.getByLabel(/I know that I can't change this later/).check();
+    await quiet.press('Join as this company');
+    await quiet.press(/Get \$20,000/);
+    const second = await quiet.page.locator('pre', { hasText: '/introduce#client=' }).innerText();
+    await ana.page.goto('about:blank');
+    await ana.page.goto(second.replace(/^https?:\/\/[^/]+/, BASE));
+    await ana.press('Did they confirm me?');
+    await ana.sees('This client joined but did not confirm you.');
+    check('the introducer is told clearly when a client did not name them', true);
+    await ana.shot('introduce-not-confirmed');
 
     // -------------------------------------------------------------- 90 days later
     await fetch(`${BASE}/api/sim/later`, { method: 'POST', body: String(91 * 86_400) });

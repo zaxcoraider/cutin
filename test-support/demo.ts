@@ -1,6 +1,6 @@
 // The live demo on the local FHEVM simulator: used by the tests and by scripts/demo-local.ts.
 import { randomBytes } from 'node:crypto';
-import { type Hex, encodeFunctionData, parseAbi, parseEther } from 'viem';
+import { type Hex, encodeFunctionData, pad, parseAbi, parseEther, toHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 import { type DemoConfig, createDemoServer } from '../server/demo.js';
@@ -75,6 +75,10 @@ export async function setupDemo(
         const e = await fhevm.helpers.encryptUint64(input);
         return { handle: e.externalEuint64, proof: e.inputProof };
       }
+      if (type === 'eaddress') {
+        const e = await fhevm.helpers.encryptAddress({ ...input, value: pad(toHex(value), { size: 20 }) });
+        return { handle: e.externalEaddress, proof: e.inputProof };
+      }
       const e = await fhevm.helpers.encryptUint128(input);
       return { handle: e.externalEuint128, proof: e.inputProof };
     },
@@ -93,7 +97,7 @@ export async function setupDemo(
         }),
       ),
     runsPerDay: 1_000,
-    gasTimes: 3n,
+    gasTimes: 2n, // more would pass the limit for one transaction
     maxGasPrice: 10n ** 11n, // the simulator is dearer than the real network
     limiter: () => true,
     now: () => Math.floor(Date.now() / 1000) + clock.ahead,
@@ -108,7 +112,6 @@ type Answer = Partial<StepAnswer> & {
   error?: DemoError;
   prepared?: string;
   company?: string;
-  other?: string;
   dollars?: number;
 };
 type Demo = Pick<ReturnType<typeof createDemoServer>, 'start' | 'prepare' | 'step' | 'open'>;

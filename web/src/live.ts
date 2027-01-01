@@ -90,7 +90,7 @@ function newSession(company: string, signal: AbortSignal): Session {
 }
 
 export type Live = {
-  names?: { company: string; other: string };
+  isReady?: boolean;
   txs: Partial<Record<StepName, DemoTx[]>>;
   compared?: number;
   dollars: Partial<Record<Reader, number>>;
@@ -113,14 +113,14 @@ export function useLive(company: string, on: boolean) {
     // The encryption takes several seconds, so it is done while the visitor reads.
     void (async () => {
       try {
-        const { company: name, other } = await s.start();
+        await s.start();
         if (stop.signal.aborted) return;
-        setLive((l) => ({ ...l, names: { company: name, other } }));
+        setLive((l) => ({ ...l, isReady: true }));
         await Promise.all(Object.values(s.prepare).map((prepare) => prepare()));
       } catch (e) {
         // Problems while preparing show only if nothing can start. A later step asks again and reports its own.
         if (!stop.signal.aborted && e instanceof LiveError)
-          setLive((l) => (l.names || l.problem ? l : { ...l, problem: { code: e.code } }));
+          setLive((l) => (l.isReady || l.problem ? l : { ...l, problem: { code: e.code } }));
       }
     })();
     return () => {

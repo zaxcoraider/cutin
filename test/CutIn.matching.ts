@@ -46,7 +46,7 @@ void describe('CutIn: matching, expiry and money split', () => {
     await t.fund(CLIENT);
     await t.pay(CLIENT, 10_000n * USD);
 
-    await t.cutIn.write.claim([0n, 0n]); // must not fail, must pay nothing
+    await t.viem.assertions.revertWithCustomError(t.cutIn.write.claim([0n, 0n]), t.cutIn, 'NotChecked'); // not on the list
     assert.equal(await t.balance(1), 0n);
     await t.cutIn.write.claim([0n, 1n]);
     assert.equal(await t.balance(2), 400n * USD);

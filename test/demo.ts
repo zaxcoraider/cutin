@@ -19,7 +19,7 @@ void describe('live demo', () => {
     assert.equal(compared, 2);
     assert.deepEqual(
       txs.map((t) => t.label),
-      ["Ana's seal", "Ben's seal", 'Joining', 'Comparing', 'The payment', 'Ana and Ben', 'Cashback'],
+      ["Ben's guess", "Ana's seal", 'Joining', 'Comparing', 'The payment', 'Ana and Ben', 'Cashback'],
     );
     for (const { hash } of txs)
       assert.equal((await s.pub.getTransactionReceipt({ hash: hash as `0x${string}` })).status, 'success');
@@ -38,19 +38,19 @@ void describe('live demo', () => {
     const s = await setupDemo(1, {}, { deposit: 0n, maxActive: 10n });
     const { run } = await askDemo(s.demo, 'start', { company: 'harbor-studio' });
     const prepared = await readyFor(s.demo, 'seal', run);
-    // Ben's seal arrives late, after 27 others.
+    // Ana's seal arrives late, after 27 others.
     let held: (() => Promise<unknown>) | undefined;
-    const ben = s.wallets(0, 'ben').address.toLowerCase();
+    const ana = s.wallets(0, 'ana').address.toLowerCase();
     const slow = createDemoServer({
       ...s.config,
       patience: { confirm: 60_000, open: 2_000, pause: 20 },
       broadcast: async (raw) => {
         const from = recoverTransactionAddress({ serializedTransaction: raw as never });
-        if ((await from).toLowerCase() === ben && !held) {
+        if ((await from).toLowerCase() === ana && !held) {
           held = () => s.config.broadcast(raw);
           return;
         }
-        if ((await from).toLowerCase() !== ben) await s.config.broadcast(raw);
+        if ((await from).toLowerCase() !== ana) await s.config.broadcast(raw);
       },
     });
     const sealing = askDemo(slow, 'step', { run, step: 'seal', prepared });
@@ -72,7 +72,7 @@ void describe('live demo', () => {
       labels = (a.txs ?? []).map((t) => t.label);
     }
     assert.equal(compared, 29);
-    assert.deepEqual(labels, ['Ana', 'Ben', 'Cashback']);
+    assert.deepEqual(labels, ['Ben', 'Ana', 'Cashback']);
     assert.equal((await askDemo(s.demo, 'open', { run: current, reader: 'ana' })).dollars, 400);
     assert.equal((await askDemo(s.demo, 'open', { run: current, reader: 'ben' })).dollars, 0);
   });
@@ -246,7 +246,7 @@ void describe('live demo', () => {
     const { txs, results, compared } = await visit(s.demo);
     assert.deepEqual(results, EXPECTED);
     assert.equal(compared, 2);
-    assert.equal(txs.length, 7);
+    assert.equal(txs.length, 7); // joining skips them itself, without an extra transaction
     assert.equal(await s.cutIn.read.firstLive(), 2n);
   });
 

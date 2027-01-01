@@ -2,22 +2,27 @@
 //   PART=status  npx hardhat run scripts/demo-kits.ts --network bscTestnet     which wallets are ready or used
 //   PART=plan    KITS=20 ...    what it would cost. Sends nothing
 //   PART=prepare KITS=20 ...    makes sure that 20 unused runs are ready. Safe to stop and start again
-//   PART=sweep   ...            sends the test BNB left in used wallets back to the deployer
+//   PART=sweep   ...            gets deposits back, and sends the test BNB left in used wallets to the deployer
 // The seed and the deployer key come from Hardhat's encrypted keystore. Only addresses and amounts are printed.
 import hre, { network } from 'hardhat';
 import { configVariable } from 'hardhat/config';
 import { type Hex, encodeFunctionData, formatEther, parseAbi, zeroHash } from 'viem';
 
-import { DEMO_SEED } from '../hardhat.config.js';
+import { DEMO_SEED, OLD_DEMO_SEED } from '../hardhat.config.js';
 import { FUNDING, ROLES, countKits, isFree, kitWallets, readyCheck } from '../server/demo-kits.js';
+import { DEMO } from '../shared/contracts.js';
 import { PAYMENT } from '../shared/demo.js';
+import { ownNames } from '../shared/own-names.js';
 
-const CONTRACT: Hex = '0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680'; // the demo copy
+// OLD=1 looks at the first demo contract and its own wallets, to get their test BNB back.
+const isOld = process.env.OLD === '1';
+const CONTRACT: Hex = isOld ? '0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680' : DEMO;
+const SEED = isOld ? OLD_DEMO_SEED : DEMO_SEED;
 const PART = process.env.PART ?? 'status';
 const KITS = Number(process.env.KITS ?? 0);
 const DOLLARS = BigInt(PAYMENT) * 1_000_000n;
 const OPERATOR_UNTIL = 1_772_323_200 + 366 * 86_400; // March 2, 2027
-const GAS = { send: 21_000n, wrap: 480_000n, approve: 90_000n };
+const GAS = { send: 21_000n, wrap: 480_000n, approve: 90_000n, refund: 70_000n };
 
 const abi = parseAbi([
   'function token() view returns (address)',
@@ -29,6 +34,10 @@ const abi = parseAbi([
   'function wrap(address to, uint256 amount) returns (bytes32)',
   'function confidentialBalanceOf(address) view returns (bytes32)',
   'function setOperator(address operator, uint48 until)',
+  'function introductionCount() view returns (uint256)',
+  'function activeIntroductions(address) view returns (uint256)',
+  'function introductionInfo(uint256) view returns (address owner, uint64 expiresAt, bool depositRefunded)',
+  'function refundDeposit(uint256 introduction)',
 ]);
 
 const { viem, networkName } = await network.create();
@@ -36,8 +45,8 @@ const pub = await viem.getPublicClient();
 if (networkName !== 'bscTestnet' || (await pub.getChainId()) !== 97) throw new Error('Only for BSC testnet (97)');
 const [deployer] = await viem.getWalletClients();
 const me = deployer.account.address;
-const seed = await hre.hooks.runHandlerChain('configurationVariables', 'fetchValue', [configVariable(DEMO_SEED)], () =>
-  Promise.reject(new Error(`${DEMO_SEED} is not in the keystore: run scripts/create-wallets.ts`)),
+const seed = await hre.hooks.runHandlerChain('configurationVariables', 'fetchValue', [configVariable(SEED)], () =>
+  Promise.reject(new Error(`${SEED} is not in the keystore: run scripts/create-wallets.ts`)),
 );
 const wallets = kitWallets(Buffer.from(seed.slice(2), 'hex'));
 const token = await pub.readContract({ address: CONTRACT, abi, functionName: 'token' });
@@ -62,6 +71,7 @@ const confirmed = async (hash: Hex) => {
   if (receipt.status !== 'success') throw new Error(`Failed on-chain: ${hash}`);
 };
 
+if (isOld && PART !== 'status' && PART !== 'sweep') throw new Error('The old contract is not used any more');
 if (PART === 'plan' || PART === 'prepare') {
   const cost = perKit * BigInt(missing) + gasPrice * 250_000n;
   console.log(
@@ -128,6 +138,30 @@ if (PART === 'plan' || PART === 'prepare') {
 
 if (PART === 'sweep') {
   let swept = 0n;
+  const at = { address: CONTRACT, abi } as const;
+  const [count, { timestamp }] = await Promise.all([
+    pub.readContract({ ...at, functionName: 'introductionCount' }),
+    pub.getBlock(),
+  ]);
+  const refund = async (account: ReturnType<typeof wallets>) => {
+    const active = await pub.readContract({ ...at, functionName: 'activeIntroductions', args: [account.address] });
+    if (active === 0n) return;
+    const read = (ids: bigint[]) =>
+      Promise.all(ids.map((id) => pub.readContract({ ...at, functionName: 'introductionInfo', args: [id] })));
+    for (const own of await ownNames(read, account.address, count, active, [], 0)) {
+      if (own.refunded || own.expiresAt >= timestamp) continue;
+      const raw = await account.signTransaction({
+        type: 'legacy',
+        chainId: 97,
+        to: CONTRACT,
+        data: encodeFunctionData({ abi, functionName: 'refundDeposit', args: [own.id] }),
+        gas: GAS.refund,
+        gasPrice,
+        nonce: await pub.getTransactionCount({ address: account.address }),
+      });
+      await confirmed(await pub.sendRawTransaction({ serializedTransaction: raw }));
+    }
+  };
   const sweepKit = async (kit: number) => {
     if (await isFree(pub, wallets, kit)) return;
     if ((await pub.getTransactionCount({ address: wallets(kit, 'client').address })) < 4) {
@@ -136,6 +170,7 @@ if (PART === 'sweep') {
     }
     for (const role of ROLES) {
       const account = wallets(kit, role);
+      if (role !== 'client') await refund(account);
       const value = (await pub.getBalance({ address: account.address })) - GAS.send * gasPrice;
       if (value <= 0n) continue;
       const raw = await account.signTransaction({

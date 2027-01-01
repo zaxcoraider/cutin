@@ -58,6 +58,8 @@ void describe('CutIn: claims', () => {
 
   void it('D. winner, loser and expired claims look the same from outside', async () => {
     const t = await setup();
+    // Joining skips 100 expired names, so the 101st is still on the list.
+    for (let n = 0; n < 100; n++) await t.introduce(5 + (n % 2), 'junk.com');
     await t.introduce(4, 'acme.com');
     await t.networkHelpers.time.increase(Number(LIFETIME) + 1); // wallet 4 is now expired
     await t.introduce(1, 'other.com');
@@ -67,7 +69,7 @@ void describe('CutIn: claims', () => {
     await t.cutIn.write.check([0n, 25n]);
     await t.fund(CLIENT);
     await t.pay(CLIENT, 10_000n * USD);
-    await t.cutIn.write.claim([0n, 1n]); // warm-up: the first claim writes to a fresh slot, whoever it is for
+    await t.cutIn.write.claim([0n, 101n]); // warm-up: the first claim writes to a fresh slot, whoever it is for
 
     /** What an outsider sees: every log in order (this includes each FHE operation), and the FHE cost. */
     const look = async (hash: Hex) => {
@@ -80,7 +82,7 @@ void describe('CutIn: claims', () => {
       };
     };
     const claims = [];
-    for (const i of [2n, 3n, 0n]) {
+    for (const i of [102n, 103n, 100n]) {
       const hash = await t.cutIn.write.claim([0n, i]);
       claims.push({ seen: await look(hash), executed: await t.trace(hash, [t.cutIn.address, t.token.address]) });
     }

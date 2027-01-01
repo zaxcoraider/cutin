@@ -11,6 +11,9 @@
     },
     "api/demo/*.ts": {
       "maxDuration": 120
+    },
+    "api/payouts.ts": {
+      "maxDuration": 120
     }
   },
   "headers": [
@@ -42,6 +45,12 @@
           "value": "camera=(), microphone=(), geolocation=()"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/payouts",
+      "schedule": "0 5 * * *"
     }
   ]
 }

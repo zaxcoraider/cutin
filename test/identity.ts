@@ -354,11 +354,21 @@ async function world() {
     const res = await createIdentityServer({ ...config, limiter, ...change })[endpoint](request);
     return { ...((await res.json()) as Answer), status: res.status };
   };
-  const joinWith = (i: number, a: Answer) =>
-    w.cutIn.write.join(
-      [a.encryptedId as Hex, a.proof as Hex, a.companyTag as Hex, BigInt(a.expiry ?? 0), a.signature as Hex],
+  /** The client's browser encrypts who introduced it. Here that is wallet 1. The server never sees it. */
+  const joinWith = async (i: number, a: Answer) => {
+    const named = await w.fhevm.helpers.encryptAddress({
+      value: w.address(1),
+      contractAddress: w.cutIn.address,
+      userAddress: w.address(i),
+    });
+    return w.cutIn.write.join(
+      [
+        ...([a.encryptedId as Hex, a.proof as Hex, named.externalEaddress, named.inputProof] as const),
+        ...([a.companyTag as Hex, BigInt(a.expiry ?? 0), a.signature as Hex] as const),
+      ],
       w.as(i),
     );
+  };
   return { ...w, website, ask, joinWith, sealed: () => sealed, wait: (s: number) => (time += s) };
 }
 

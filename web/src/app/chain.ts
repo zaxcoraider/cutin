@@ -79,7 +79,8 @@ export function problemOf(error: unknown): AppError {
 /** The block of this visitor's own newest transaction, and the next free number of each wallet. */
 let ownBlock = 0n;
 let ownSince = 0;
-function sawOwn(block: bigint) {
+/** Also called with the block of something that our server did for this visitor. */
+export function sawOwn(block: bigint) {
   if (block <= ownBlock) return;
   ownBlock = block;
   ownSince = Date.now();
@@ -115,8 +116,6 @@ export type Sending = {
   note?: string;
   /** Only for browser wallets, which can replace a transaction: what it did, and how things were before it. */
   call?: { to: Hex; data: Hex; since: string; balance: Hex };
-  /** Sent together with this one, with the numbers just below it. So when this one is confirmed, these are too. */
-  before?: { hash: Hex; raw: Hex }[];
 };
 export type Done = { kind: string; note?: string; receipt: TransactionReceipt };
 const keyOf = (address: Hex) => here('sending', address);
@@ -190,11 +189,10 @@ async function outcomeOf(address: Hex, sending: Sending & { hash: Hex }): Promis
 
 async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
   const receipt = await outcomeOf(address, sending);
-  const earlier = await Promise.all((sending.before ?? []).map(({ hash }) => receiptOf(hash)));
   forgetSending(address);
   sawOwn(receipt.blockNumber);
   nextNonce.set(address, Math.max(nextNonce.get(address) ?? 0, sending.nonce + 1));
-  if ([receipt, ...earlier].some((r) => r.status !== 'success')) throw new AppError('FAILED');
+  if (receipt.status !== 'success') throw new AppError('FAILED');
   return { kind: sending.kind, note: sending.note, receipt };
 }
 
@@ -209,7 +207,14 @@ async function alone<T>(address: Hex, work: () => Promise<T>): Promise<T> {
 }
 
 export type Call = { to: Hex; data: Hex; value?: bigint };
-export const send = (wallet: Wallet, kind: string, call: Call, note?: string): Promise<Done> =>
+/** `sent` runs as soon as the transaction's hash is known. */
+export const send = (
+  wallet: Wallet,
+  kind: string,
+  call: Call,
+  note?: string,
+  sent: (hash: Hex) => void = () => undefined,
+): Promise<Done> =>
   alone(wallet.address, async () => {
     if (sendingOf(wallet.address)) throw new AppError('SLOW'); // finish the earlier one first
     const { address, client } = wallet;
@@ -237,6 +242,7 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
         });
         const hash = keccak256(raw);
         if (!save(keyOf(address), { ...sending, hash, raw })) throw new AppError('NO_STORAGE');
+        sent(hash); // before the answer, which a closed page would never get
         await deliver(raw);
         return await finish(address, { ...sending, hash });
       }
@@ -256,6 +262,7 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
         ],
       });
       save(keyOf(address), { ...sending, hash });
+      sent(hash);
       return await finish(address, { ...sending, hash });
     } catch (error) {
       const problem = problemOf(error);
@@ -274,60 +281,18 @@ const deliver = (raw: Hex) =>
     if (!/already known|already exists|already imported|nonce too low/i.test(String(error))) throw error;
   });
 
-/**
- * Sends several independent calls at once and waits for all of them. Only a test wallet can: it signs without asking.
- * False, with nothing sent, when it holds too little for all at the same time. Then they have to go one by one.
- */
-export const sendTogether = (wallet: Wallet, kind: string, calls: Call[], note?: string): Promise<boolean> =>
-  alone(wallet.address, async () => {
-    if (sendingOf(wallet.address)) throw new AppError('SLOW');
-    const { address, client } = wallet;
-    const { account } = client;
-    if (account.type !== 'local' || calls.length === 0) return false;
-    try {
-      const [gas, counted, gasPrice, balance] = await Promise.all([
-        fresh((at) => Promise.all(calls.map((call) => pub.estimateGas({ account: address, ...call, ...at })))),
-        pub.getTransactionCount({ address, blockTag: 'pending' }),
-        pub.getGasPrice(),
-        pub.getBalance({ address }),
-      ]);
-      const limits = gas.map((g) => (g * 125n) / 100n);
-      if (balance < limits.reduce((sum, limit) => sum + limit * gasPrice, 0n)) return false;
-      const first = Math.max(counted, nextNonce.get(address) ?? 0);
-      const signed = await Promise.all(
-        calls.map(async (call, i) => {
-          const raw = await account.signTransaction({
-            type: 'legacy',
-            chainId: chain.id,
-            nonce: first + i,
-            gas: limits[i],
-            gasPrice,
-            ...call,
-          });
-          return { raw, hash: keccak256(raw) };
-        }),
-      );
-      const last = signed[signed.length - 1];
-      const sending = { kind, note, nonce: first + calls.length - 1, ...last, before: signed.slice(0, -1) };
-      if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
-      await Promise.all(signed.map(({ raw }) => deliver(raw)));
-      await finish(address, sending);
-      return true;
-    } catch (error) {
-      throw problemOf(error);
-    }
-  });
-
 /** Picks up a transaction from before a refresh. Undefined when there is none. */
 export const resume = (address: Hex): Promise<Done | undefined> =>
   alone(address, async () => {
     const sending = sendingOf(address);
     if (!sending) return undefined;
-    const { hash, raw, before = [] } = sending;
+    const { hash, raw } = sending;
     if (!hash) throw new AppError('UNSURE', sending.kind);
     // Sending exactly the same one again is safe: it can count only once.
-    if (raw) await Promise.all([...before, { raw }].map((t) => deliver(t.raw).catch(() => undefined)));
-    return finish(address, { ...sending, hash });
+    if (raw) await deliver(raw).catch(() => undefined);
+    const done = await finish(address, { ...sending, hash });
+    ownSince = 0; // it can be old, and our server may have done more since
+    return done;
   });
 
 /** The client number of a wallet, or undefined. */

@@ -4,16 +4,16 @@
 import { createServer } from 'node:http';
 import { getAddress } from 'viem';
 
-import { HELPER, TAG_SECRET } from '../hardhat.config.js';
+import { HELPER, PAYOUT, TAG_SECRET } from '../hardhat.config.js';
 import { liveHelper } from '../server/helper-live.js';
 import { createIdentityServer } from '../server/identity.js';
 import { liveConfig } from '../server/live.js';
+import { livePayouts } from '../server/payouts-live.js';
+import { DEMO, MAIN } from '../shared/contracts.js';
 import { secret } from './secret.js';
 
 const isMain = process.env.MAIN === '1';
-const contract = getAddress(
-  isMain ? '0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa' : '0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680',
-);
+const contract = getAddress(isMain ? MAIN : DEMO);
 const identity = createIdentityServer(
   liveConfig({
     contract,
@@ -22,11 +22,14 @@ const identity = createIdentityServer(
   }),
 );
 process.env.HELPER_KEY = await secret(HELPER); // only inside this process
+process.env.PAYOUT_KEY = await secret(PAYOUT);
+process.env.CUTIN_ADDRESS = contract;
 const help = liveHelper();
 const answers: Record<string, ((request: Request) => Promise<Response>) | undefined> = {
   '/api/identity/start': identity.start,
   '/api/identity/confirm': identity.confirm,
   '/api/wallet/help': help,
+  '/api/payouts': livePayouts(),
 };
 createServer((req, res) => {
   void (async () => {

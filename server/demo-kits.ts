@@ -6,11 +6,11 @@ import { HDKey, hdKeyToAccount } from 'viem/accounts';
 export const ROLES = ['ana', 'ben', 'client'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** Test BNB for one run, in wei. The client's part covers the most expensive run at the highest price in demo.ts. */
+/** Test BNB for one run, in wei. It covers the most expensive run at the highest price in demo.ts. */
 export const FUNDING: Record<Role, bigint> = {
-  ana: 100_000_000_000_000n, // 0.0001
-  ben: 100_000_000_000_000n,
-  client: 2_000_000_000_000_000n, // 0.002
+  ana: 1_100_000_000_000_000n, // 0.0011: the deposit of 0.001, which comes back, and the fees
+  ben: 1_100_000_000_000_000n,
+  client: 2_600_000_000_000_000n, // 0.0026
 };
 
 export function kitWallets(seed: Buffer) {

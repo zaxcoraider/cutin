@@ -8,8 +8,11 @@ import { configVariable } from 'hardhat/config';
 import type { Hex } from 'viem';
 
 import { TAG_SECRET } from '../hardhat.config.js';
+import { connect, zama } from '../server/live.js';
+import { MAIN } from '../shared/contracts.js';
+import { sealable } from '../shared/sealable.js';
 
-const CONTRACT: Hex = '0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa'; // the main contract
+const CONTRACT: Hex = MAIN;
 const COMPANY = 'phase-one-check.example';
 // Not clients of the main contract: Ben for the join, Ana for the website check.
 const WALLET = process.env.DOMAIN ? 9 : 10;
@@ -101,7 +104,16 @@ try {
   else {
     if (!encryptedId || !proof || !companyTag || !expiry || !signature) throw new Error(a.error ?? 'no answer');
     console.log(`  the server answered in ${a.seconds.toFixed(1)} s (first call, includes Zama's key files)`);
-    const args = [encryptedId, proof, companyTag, BigInt(expiry), signature] as const;
+    // A visitor's browser encrypts who introduced them. Here: nobody.
+    const named = await zama(connect()).encrypt({
+      values: [sealable(0n, 'eaddress')],
+      contractAddress: CONTRACT,
+      userAddress: wallet,
+    });
+    const args = [
+      ...([encryptedId, proof, named.encryptedValues[0], named.inputProof] as const),
+      ...([companyTag, BigInt(expiry), signature] as const),
+    ] as const;
     const account = wallets[WALLET].account;
     const gas = ((await cutIn.estimateGas.join(args, { account })) * 12n) / 10n;
     const hash = await cutIn.write.join(args, { account, gas });

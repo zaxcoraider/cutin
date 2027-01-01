@@ -37,6 +37,11 @@ void describe('CutIn: costs', () => {
     await t.fund(CLIENT);
     await measure('pay (first)', await t.pay(CLIENT, 10_000n * USD));
     await measure('pay (later)', await t.pay(CLIENT, 10_000n * USD));
+    await measure('payOut (8 of 25)', await t.cutIn.write.payOut([0n]));
+    await t.cutIn.write.payOut([0n]);
+    await t.cutIn.write.payOut([0n]);
+    await measure('payOut (last one and cashback)', await t.cutIn.write.payOut([0n]));
+    await t.pay(CLIENT, 10_000n * USD);
     await measure('claim', await t.cutIn.write.claim([0n, 3n]));
     await measure('claimBatch(8)', await t.cutIn.write.claimBatch([0n, 8n, 8n]));
     await measure('claimCashback', await t.cutIn.write.claimCashback([0n]));

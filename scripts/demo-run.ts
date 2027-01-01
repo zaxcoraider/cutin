@@ -2,7 +2,7 @@
 //
 //   PART=plan    wallets and settings, sends nothing
 //   PART=story   deploy, then Ana, Ben, one client, $10,000 and one claimBatch (also three timing samples)
-//   PART=load    25 more introductions, a full check of 25, a payment and a claimBatch of 8
+//   PART=load    25 more introductions from 25 wallets, a full check of 25, a payment, and payOut until everyone is paid
 //   PART=expiry  run at least one hour after `load`: old introductions must be skipped for a new client
 //
 //   PART=story npx hardhat run scripts/demo-run.ts --network bscTestnet --build-profile production
@@ -18,9 +18,23 @@ import { node } from '@zama-fhe/sdk/node';
 import { createConfig } from '@zama-fhe/sdk/viem';
 import hre, { network } from 'hardhat';
 import { configVariable } from 'hardhat/config';
-import { type Hex, formatEther, formatUnits, keccak256, parseAbi, parseEther, parseEventLogs, toHex } from 'viem';
+import {
+  type Hex,
+  createWalletClient,
+  custom,
+  formatEther,
+  formatUnits,
+  keccak256,
+  pad,
+  parseAbi,
+  parseEther,
+  parseEventLogs,
+  toHex,
+} from 'viem';
+import { HDKey, hdKeyToAccount } from 'viem/accounts';
 
-import { TAG_SECRET } from '../hardhat.config.js';
+import { DEMO_SEED, TAG_SECRET } from '../hardhat.config.js';
+import { type SealKind, sealable } from '../shared/sealable.js';
 
 const DEPLOYER = 0;
 const [SIGNER, FIRM, ANA, BEN, CLIENT, LOAD_CLIENT, LATE_CLIENT] = [7, 8, 9, 10, 11, 12, 13];
@@ -39,9 +53,9 @@ const NAMES: Record<number, string> = {
   [LOAD_CLIENT]: 'client (load test)',
   [LATE_CLIENT]: 'client (after one hour)',
 };
-const CROWD = [2, 3, 4, 5, 6, ANA, BEN, DEPLOYER]; // eight different owners, the most expensive case for a batch of 8
+const CROWD = Array.from({ length: 25 }, (_, n) => 100 + n); // 25 different owners: one name per wallet, and the dearest case
 const USD = 1_000_000n;
-const SETTINGS = { feeBps: 400n, cashbackBps: 100n, deposit: 0n, maxActive: 10_000n, lifetime: 3_600n };
+const SETTINGS = { feeBps: 400n, cashbackBps: 100n, deposit: parseEther('0.001'), maxActive: 1n, lifetime: 3_600n };
 const FUNDING: [number, bigint][] = [
   [FIRM, parseEther('0.002')],
   [ANA, parseEther('0.003')],
@@ -51,14 +65,29 @@ const FUNDING: [number, bigint][] = [
   [LATE_CLIENT, parseEther('0.002')],
 ];
 const RIGHT = 'harbor-studio.example';
-const WRONG = 'pine-and-co.example';
 
 const connection = await network.create();
 const { fhevm, viem, networkHelpers } = connection;
 const live = connection.networkName === 'bscTestnet';
 const part = process.env.PART ?? (live ? 'plan' : 'all');
 const pub = await viem.getPublicClient();
-const wallets = await viem.getWalletClients();
+const wallets = [...(await viem.getWalletClients())];
+const keystore = (name: string) =>
+  hre.hooks.runHandlerChain('configurationVariables', 'fetchValue', [configVariable(name)], () =>
+    Promise.reject(new Error(`${name} is not in the keystore`)),
+  );
+const crowdRoot = HDKey.fromMasterSeed(
+  Buffer.from((live ? await keystore(DEMO_SEED) : toHex(randomBytes(32))).slice(2), 'hex'),
+);
+for (const [n, i] of CROWD.entries()) {
+  NAMES[i] = `crowd ${String(n + 1)}`;
+  const account = hdKeyToAccount(crowdRoot, { accountIndex: 9, addressIndex: n }); // apart from the live demo's wallets
+  // The simulator only decrypts for its own wallets, and the fourth one is the winner.
+  wallets[i] =
+    !live && n === 3
+      ? wallets[14]
+      : createWalletClient({ account, chain: pub.chain, transport: custom(connection.provider) });
+}
 const address = (i: number) => wallets[i].account.address;
 const chainId = await pub.getChainId();
 if (chainId !== (live ? 97 : 31337)) throw new Error(`Wrong chain: ${chainId}`);
@@ -132,11 +161,11 @@ async function step(name: string, by: number, send: () => Promise<Hex>) {
   return receipt;
 }
 type Receipt = Awaited<ReturnType<typeof step>>;
-type Call = { address: Hex; abi: readonly unknown[]; functionName: string; args: readonly unknown[] };
+type Call = { address: Hex; abi: readonly unknown[]; functionName: string; args: readonly unknown[]; value?: bigint };
 const call = (name: string, by: number, c: Call) =>
   step(name, by, async () => {
-    const gas = ((await pub.estimateContractGas({ ...c, account: wallets[by].account })) * 12n) / 10n;
-    return wallets[by].writeContract({ ...c, gas, gasPrice });
+    const gas = ((await pub.estimateContractGas({ ...c, account: wallets[by].account } as never)) * 12n) / 10n;
+    return wallets[by].writeContract({ ...c, gas, gasPrice } as never);
   });
 
 // ---------------------------------------------------------------- encryption (real on testnet, mocked locally)
@@ -158,18 +187,21 @@ const sdkOf = (i: number) => {
   }
   return sdk;
 };
-async function encrypt(type: 'euint64' | 'euint128', value: bigint, user: number, contract: Hex) {
+async function encrypt(type: SealKind, value: bigint, user: number, contract: Hex) {
   const start = Date.now();
   const input = { contractAddress: contract, userAddress: address(user) };
   let out: readonly [Hex, Hex];
   if (live) {
     // One shared SDK, so Zama's large key files are downloaded once. Encrypting sends no transaction: retrying is safe.
-    const attempt = () => sdkOf(DEPLOYER).encrypt({ values: [{ value, type }], ...input });
+    const attempt = () => sdkOf(DEPLOYER).encrypt({ values: [sealable(value, type)], ...input });
     const e = await attempt().catch((error: unknown) => {
       console.log(`      encryption failed once, retrying: ${error instanceof Error ? error.message : 'unknown'}`);
       return attempt();
     });
     out = [e.encryptedValues[0], e.inputProof];
+  } else if (type === 'eaddress') {
+    const e = await fhevm.helpers.encryptAddress({ value: pad(toHex(value), { size: 20 }), ...input });
+    out = [e.externalEaddress, e.inputProof];
   } else if (type === 'euint64') {
     const e = await fhevm.helpers.encryptUint64({ value, ...input });
     out = [e.externalEuint64, e.inputProof];
@@ -294,11 +326,12 @@ const tagSecret = live
 async function seal(name: string, by: number, domain: string) {
   if (has(name)) return;
   const e = await encrypt('euint128', companyId(domain), by, cutIn.address);
-  await call(name, by, onCutIn('introduce', e));
+  await call(name, by, { ...onCutIn('introduce', e), value: SETTINGS.deposit });
 }
-async function join(name: string, who: number, domain: string) {
+async function join(name: string, who: number, domain: string, introducer: number) {
   if (has(name)) return;
   const [encryptedId, proof] = await encrypt('euint128', companyId(domain), who, cutIn.address);
+  const named = await encrypt('eaddress', BigInt(address(introducer)), who, cutIn.address);
   const expiry = (await pub.getBlock()).timestamp + 900n;
   const companyTag: Hex = `0x${createHmac('sha256', Buffer.from(tagSecret.slice(2), 'hex'))
     .update(domain)
@@ -316,7 +349,7 @@ async function join(name: string, who: number, domain: string) {
     primaryType: 'Join',
     message: { client: address(who), encryptedId, companyTag, expiry },
   });
-  await call(name, who, onCutIn('join', [encryptedId, proof, companyTag, expiry, signature]));
+  await call(name, who, onCutIn('join', [encryptedId, proof, ...named, companyTag, expiry, signature]));
 }
 async function getTestMoney(who: number, dollars: bigint) {
   const n = NAMES[who];
@@ -392,24 +425,20 @@ async function story() {
       wallets[DEPLOYER].sendTransaction({ to: address(i), value, gasPrice }),
     );
   await getTestMoney(CLIENT, 30_000n);
+  // Ben guesses the same company and is first. In the first version of the contract he would have taken Ana's fee.
+  await seal('Ben seals Harbor Studio', BEN, RIGHT);
   await seal('Ana seals Harbor Studio', ANA, RIGHT);
-  await seal('Ben seals Pine & Co', BEN, WRONG);
-  await join('Harbor Studio joins', CLIENT, RIGHT);
+  await join('Harbor Studio joins', CLIENT, RIGHT, ANA);
   await call('compare the names', DEPLOYER, onCutIn('check', [0n, 25n]));
   const paid = await timed('pay', 'Harbor Studio pays $10,000', CLIENT, payment(CLIENT, 10_000n), CLIENT, amountOf);
-  const claims = await timed(
-    'claimBatch',
-    'one claimBatch pays Ana and Ben',
-    DEPLOYER,
-    batch(0n, 0n, 8n),
-    ANA,
-    amountOf,
+  const claims = await timed('claimBatch', 'one claimBatch pays Ana and Ben', DEPLOYER, batch(0n, 0n, 8n), ANA, (r) =>
+    amountOf(r, 1),
   );
   const cashback = await call('claim cashback', DEPLOYER, onCutIn('claimCashback', [0n]));
   const firm = await call('firm withdraws', FIRM, onCutIn('firmWithdraw', []));
   await expectValue('payment', amountOf(paid), cutIn.address, CLIENT, 10_000n * USD);
-  await expectValue('Ana fee', amountOf(claims, 0), cutIn.address, ANA, 400n * USD);
-  await expectValue('Ben fee', amountOf(claims, 1), cutIn.address, BEN, 0n);
+  await expectValue('Ana fee', amountOf(claims, 1), cutIn.address, ANA, 400n * USD);
+  await expectValue('Ben fee', amountOf(claims, 0), cutIn.address, BEN, 0n);
   await expectValue('client cashback', amountOf(cashback), cutIn.address, CLIENT, 100n * USD);
   await expectValue('firm share', amountOf(firm), cutIn.address, FIRM, 9_500n * USD);
   if (live) saveStory();
@@ -417,7 +446,7 @@ async function story() {
   console.log('\nTwo more timing samples');
   for (const n of [2, 3]) {
     await timed('pay', `timing payment ${n}`, CLIENT, payment(CLIENT, 1_000n), CLIENT, amountOf);
-    await timed('claimBatch', `timing claimBatch ${n}`, DEPLOYER, batch(0n, 0n, 8n), ANA, amountOf);
+    await timed('claimBatch', `timing claimBatch ${n}`, DEPLOYER, batch(0n, 0n, 8n), ANA, (r) => amountOf(r, 1));
   }
 }
 
@@ -432,9 +461,14 @@ function saveStory() {
       recordedAt: state.startedAt,
       label: 'Real testnet transactions, pretend people.',
     },
-    settings: { feePercent: 4, cashbackPercent: 1, depositBNB: '0', lifetimeSeconds: Number(SETTINGS.lifetime) },
+    settings: {
+      feePercent: 4,
+      cashbackPercent: 1,
+      depositBNB: formatEther(SETTINGS.deposit),
+      lifetimeSeconds: Number(SETTINGS.lifetime),
+    },
     people: Object.fromEntries([ANA, BEN, CLIENT, FIRM].map((i) => [NAMES[i], address(i)])),
-    sealedNames: { Ana: 'Harbor Studio', Ben: 'Pine & Co' },
+    sealedNames: { Ana: 'Harbor Studio', Ben: 'Harbor Studio' },
     transactions: state.txs
       .slice(0, until)
       .map(({ step: what, by, hash, gas, seconds }) => ({ step: what, by, hash, gas, seconds })),
@@ -443,19 +477,23 @@ function saveStory() {
   writeFileSync('docs/demo-run.json', JSON.stringify(recording, null, 2) + '\n');
 }
 
-const FIRST = 2; // introductions 0 and 1 belong to the story
 async function load() {
-  console.log('\nLoad test: 25 more introductions from eight wallets');
-  // Rounds of eight: every wallet seals once per round, so eight claims in a row have eight different owners.
+  console.log('\nLoad test: 25 more introductions from 25 wallets');
+  for (const by of CROWD)
+    await step(`fund ${NAMES[by]}`, DEPLOYER, () =>
+      wallets[DEPLOYER].sendTransaction({
+        to: address(by),
+        value: SETTINGS.deposit + parseEther(live ? '0.00015' : '0.1'),
+        gasPrice,
+      } as never),
+    );
   const size = live ? 4 : 1; // wallets working at the same time
-  for (let round = 0; round < 25; round += CROWD.length)
-    for (let i = round; i < Math.min(round + CROWD.length, 25); i += size)
-      await Promise.all(
-        CROWD.slice(i - round, i - round + size).map(async (by, k) => {
-          const n = i + k;
-          if (n < 25) await seal(`load seal ${n + 1}`, by, n === 3 ? 'load-test.example' : `crowd-${n}.example`);
-        }),
-      );
+  for (let at = 0; at < 25; at += size)
+    await Promise.all(
+      CROWD.slice(at, at + size).map((by, k) =>
+        seal(`load seal ${at + k + 1}`, by, at + k === 3 ? 'load-test.example' : `crowd-${at + k}.example`),
+      ),
+    );
   state.lastSealAt ??= Number((await pub.getBlock()).timestamp);
   save();
   check(
@@ -465,26 +503,28 @@ async function load() {
   );
 
   await getTestMoney(LOAD_CLIENT, 10_000n);
-  await join('load client joins', LOAD_CLIENT, 'load-test.example');
+  await join('load client joins', LOAD_CLIENT, 'load-test.example', CROWD[3]);
   const full = await call('full check of 25', DEPLOYER, onCutIn('check', [1n, 25n]));
   check('compared in one call', eventsOf(full)[0].args.checked === 25n, eventsOf(full)[0].args.checked);
   await call('check the rest', DEPLOYER, onCutIn('check', [1n, 25n]));
   const paid = await call('load client pays $10,000', LOAD_CLIENT, await payment(LOAD_CLIENT, 10_000n)());
   await expectValue('load payment', amountOf(paid), cutIn.address, LOAD_CLIENT, 10_000n * USD);
 
-  // The matching name can sit anywhere in the first lanes, so all owners are paid until the winner is found.
-  const claims = await call('claimBatch of 8', DEPLOYER, onCutIn('claimBatch', [1n, BigInt(FIRST), 8n]));
-  check('claims in one call', eventsOf(claims).length === 8, eventsOf(claims).length);
-  const owners = eventsOf(claims).map((e) => e.args.owner?.toLowerCase());
-  check('different owners in that call', new Set(owners).size === 8, new Set(owners).size);
-  for (const from of [10n, 18n, 26n])
-    await call(`claimBatch from ${from}`, DEPLOYER, onCutIn('claimBatch', [1n, from, 8n]));
+  // Anyone can pay everyone: eight names per call, and the cashback in the last one. The 27 names take four calls.
   const winner = CROWD[3];
   const seen: bigint[] = [];
-  for (const name of ['claimBatch of 8', 'claimBatch from 10', 'claimBatch from 18', 'claimBatch from 26'])
-    for (const e of eventsOf(await step(name, DEPLOYER, () => Promise.reject(new Error('unreachable')))))
+  for (const [n, size] of [8, 8, 8, 3].entries()) {
+    const claimed = eventsOf(await call(`payOut ${n + 1}`, DEPLOYER, onCutIn('payOut', [1n]))).filter(
+      (e) => e.name === 'Claimed',
+    );
+    check('claims in one call', claimed.length === size, claimed.length);
+    check('different owners in that call', new Set(claimed.map((e) => e.args.owner)).size === size, size);
+    for (const e of claimed)
       if (e.args.owner?.toLowerCase() === address(winner).toLowerCase())
         seen.push(await read(e.args.amount, cutIn.address, winner));
+  }
+  const [, left] = await cutIn.read.payoutOf([1n]);
+  check('payout steps left', left === 0n, left);
   const total = seen.reduce((a, b) => a + b, 0n);
   check(
     `${NAMES[winner]} got exactly $400 over ${seen.length} claims`,
@@ -493,16 +533,23 @@ async function load() {
   );
 }
 
+/** Wallets that work at the same time can be numbered in another order. */
+const numberOf = async (n: number) => {
+  const receipt = await step(`load seal ${n + 1}`, CROWD[n], () => Promise.reject(new Error('unreachable')));
+  const [event] = parseEventLogs({ abi: cutIn.abi, logs: receipt.logs, eventName: 'Introduced' });
+  return (event.args as unknown as { introduction: bigint }).introduction;
+};
 async function expiry() {
   console.log('\nExpiry: after one hour');
   const last = await cutIn.read.introductionInfo([26n]);
   if (!live) await networkHelpers.time.increase(3_601);
   const now = (await pub.getBlock()).timestamp;
-  if (!has('advanceFirstLive') && now <= last[1]) throw new Error(`Too early: wait ${last[1] - now + 1n} more seconds`);
-  await call('advanceFirstLive', DEPLOYER, onCutIn('advanceFirstLive', [100n]));
-  check('first live introduction', (await cutIn.read.firstLive()) >= 27n, await cutIn.read.firstLive());
+  if (!has('Ana gets the deposit back') && now <= last[1])
+    throw new Error(`Too early: wait ${last[1] - now + 1n} more seconds`);
+  await call('Ana gets the deposit back', ANA, onCutIn('refundDeposit', [1n])); // one active name per wallet
   await seal('Ana seals a fresh name', ANA, 'late-client.example');
-  await join('late client joins', LATE_CLIENT, 'late-client.example');
+  await join('late client joins', LATE_CLIENT, 'late-client.example', ANA);
+  check('joining skipped the expired names', (await cutIn.read.firstLive()) === 27n, await cutIn.read.firstLive());
   const info = await cutIn.read.clientInfo([2n]);
   check('the new client starts at', info[2] === 27n, info[2]);
   check('introductions it must check', info[3] - info[2] === 1n, info[3] - info[2]);
@@ -521,6 +568,11 @@ async function expiry() {
     refused.includes('NotChecked'),
     refused ? 'NotChecked' : 'it was accepted',
   );
+
+  console.log('\nEvery deposit comes back');
+  await call('Ben gets the deposit back', BEN, onCutIn('refundDeposit', [0n]));
+  for (const [n, by] of CROWD.entries())
+    await call(`${NAMES[by]} gets the deposit back`, by, onCutIn('refundDeposit', [await numberOf(n)]));
 }
 
 try {

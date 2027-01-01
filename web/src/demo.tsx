@@ -15,15 +15,21 @@ const stepsFor = (company: string, other: string, compared: number): Step[] => [
   {
     id: 'seal',
     title: 'Two introducers seal a name',
-    story: `Ana thinks ${company} will hire this firm. Ben thinks it will be ${other}. Each seals a name before telling the firm anything.`,
+    story:
+      company === other
+        ? `Ana introduced ${company}. Ben only guesses that name, and he seals it first. Can he take Ana's fee?`
+        : `Ana thinks ${company} will hire this firm. Ben thinks it will be ${other}. Each seals a name before telling the firm anything.`,
     button: 'Seal both names',
-    waiting: 'Sealing both names.',
+    waiting: company === other ? 'Sealing both names, Ben first.' : 'Sealing both names.',
     done: 'Both names are sealed.',
   },
   {
     id: 'join',
     title: 'The client signs up',
-    story: `${company} proves who it is and joins.`,
+    story:
+      company === other
+        ? `${company} proves who it is and names Ana. Her wallet is sealed too, so nobody sees whom it named.`
+        : `${company} proves who it is and joins.`,
     button: 'Compare the names',
     waiting: 'Joining and comparing the sealed names.',
     done: `Compared ${String(compared)} names. The result is sealed.`,
@@ -49,7 +55,10 @@ const stepsFor = (company: string, other: string, compared: number): Step[] => [
 const tx = (label: string, name: string): DemoTx => ({ label, hash: step(name).hash });
 const RECORDED: { txs: Record<StepName, DemoTx[]>; dollars: Record<Reader, number> } = {
   txs: {
-    seal: [tx("Ana's seal", 'Ana seals Harbor Studio'), tx("Ben's seal", 'Ben seals Pine & Co')],
+    seal: [
+      tx("Ana's seal", `Ana seals ${demoRun.sealedNames.Ana}`),
+      tx("Ben's seal", `Ben seals ${demoRun.sealedNames.Ben}`),
+    ],
     join: [tx('Joining', 'Harbor Studio joins'), tx('Comparing', 'compare the names')],
     pay: [tx('The payment', 'Harbor Studio pays $10,000')],
     claim: [
@@ -167,7 +176,7 @@ function Run({ isLive }: { isLive: boolean }) {
 
   const chosen = COMPANIES.findIndex((c) => c.slug === slug);
   const names = isLive
-    ? (live.names ?? { company: COMPANIES[chosen].name, other: COMPANIES[(chosen + 1) % COMPANIES.length].name })
+    ? { company: COMPANIES[chosen].name, other: COMPANIES[chosen].name }
     : { company: demoRun.sealedNames.Ana, other: demoRun.sealedNames.Ben };
   const { company: ANA_KNOWS, other: BEN_KNOWS } = names;
   const STEPS = stepsFor(ANA_KNOWS, BEN_KNOWS, isLive ? (live.compared ?? 2) : 2);
@@ -372,7 +381,11 @@ function Run({ isLive }: { isLive: boolean }) {
           )}
           {last && !finished && !waiting && !problem && <p>{last.done}</p>}
           {opened.length === READERS.length && (
-            <p className="ending">Ana got paid. Ben didn't. The public record looks the same for both.</p>
+            <p className="ending">
+              {ANA_KNOWS === BEN_KNOWS
+                ? 'Ben guessed right and was first. Ana still got paid, because the client named her. The public record looks the same for both.'
+                : "Ana got paid. Ben didn't. The public record looks the same for both."}
+            </p>
           )}
         </div>
         {lastTxs && <Transactions txs={lastTxs} />}

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { type Hex, encodeFunctionData, parseEventLogs, zeroHash } from 'viem';
 
 import { type OwnName, ownNames } from '../../shared/own-names.js';
+import { clientIn, clientLink } from '../../shared/links.js';
 import { DomainError, companyId, isPretendCompany, normalizeDomain } from '../../shared/identity.js';
 import { type At, type Done, cutIn, fresh, inGroups, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
+import { finishOthers } from './app/payouts.js';
 import { load, save } from './app/store.js';
-import { Button, type Ready, Status, WalletPage, bnb, day, usd } from './app/ui.js';
+import { Button, type Ready, Share, Status, WalletPage, bnb, day, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
@@ -22,11 +24,22 @@ function remember({ kind, note, receipt }: Done, address: Hex) {
   save(namesKey(address), { ...namesOf(address), [String(event.args.introduction)]: note });
 }
 
+/** Sign-ups that clients sent a link about, newest first. They come after the # sign and are saved only here. */
+const clientsKey = here('clients', '');
+const clientsSeen = () => load<string[]>(clientsKey) ?? [];
+function readLink() {
+  const client = clientIn(location.hash);
+  if (client === undefined) return;
+  save(clientsKey, [...new Set([String(client), ...clientsSeen()])].slice(0, 20));
+  history.replaceState(null, '', location.pathname);
+}
+readLink();
+
 export const Introduce = () => (
   <WalletPage
     role="introducer"
     title="Seal a name before you share it"
-    lead="Know a company that could hire this firm? Seal its name first. If it becomes a client and pays, you get your cut."
+    lead="Know a company that could hire this firm? Seal its name, and let the company confirm you. When it pays, you get your cut."
     onResumed={(done, wallet) => {
       remember(done, wallet.address);
     }}
@@ -46,6 +59,115 @@ function read(text: string): { domain?: string; problem?: string } {
   } catch (error) {
     return { problem: error instanceof DomainError ? PROBLEM[error.code] : PROBLEM.INVALID_DOMAIN };
   }
+}
+
+type Found = { state: 'none' | 'early' | 'comparing' } | { state: 'sealed'; handles: { id: bigint; handle: Hex }[] };
+/** Did this client name me? The answer is sealed, and only this introducer's wallet can open it. */
+function Confirmation({
+  wallet,
+  work,
+  version,
+  mine,
+  client,
+}: Pick<Ready, 'wallet' | 'work' | 'version'> & { mine: OwnName[]; client: bigint }) {
+  const { address } = wallet;
+  const key = here('confirmed', `${address}:${String(client)}`);
+  const [found, setFound] = useState<Found>();
+  /** The number of the name that was confirmed, or "no". */
+  const [answer, setAnswer] = useState(() => load<string>(key));
+  const { setProblem } = work;
+  useEffect(() => {
+    let old = false;
+    fresh(async (at): Promise<Found> => {
+      const count = await pub.readContract({ ...cutIn, functionName: 'clientCount', ...at });
+      if (client >= count) return { state: 'none' };
+      const [, , start, upTo, checked] = await pub.readContract({
+        ...cutIn,
+        functionName: 'clientInfo',
+        args: [client],
+        ...at,
+      });
+      const ids = mine.map((m) => m.id).filter((id) => id >= start && id < upTo);
+      if (ids.length === 0) return { state: 'early' };
+      if (checked < upTo) return { state: 'comparing' };
+      const handles = await inGroups(ids, async (id) => ({
+        id,
+        handle: await pub.readContract({ ...cutIn, functionName: 'confirmedOf', args: [client, id], ...at }),
+      }));
+      return { state: 'sealed', handles };
+    }).then(
+      (f) => {
+        if (!old) setFound(f);
+      },
+      (error: unknown) => {
+        if (!old) setProblem(problemOf(error));
+      },
+    );
+    return () => {
+      old = true;
+    };
+  }, [client, mine, version, setProblem]);
+
+  const look = (handles: { id: bigint; handle: Hex }[]) =>
+    void work.run('Opening your answer.', 'about 20 seconds', async () => {
+      let yes: bigint | undefined;
+      // One after the other: a browser wallet may ask for permission the first time.
+      for (const { id, handle } of handles) if ((await open(wallet, handle, CUTIN)) === 1n) yes ??= id;
+      const text = yes === undefined ? 'no' : String(yes);
+      save(key, text);
+      setAnswer(text);
+    });
+  const number = `Client number ${String(client)}`;
+  if (answer !== undefined && answer !== 'no')
+    return (
+      <div className="answer">
+        <h3>Your client confirmed you</h3>
+        <p className="measure">
+          <strong>{namesOf(address)[answer] ?? `Your sealed name number ${answer}`}</strong> named you. You can tell the
+          firm now. Your cut applies to payments made through CutIn.
+        </p>
+      </div>
+    );
+  return (
+    <div className="answer">
+      <h3>{number}</h3>
+      {answer === 'no' && (
+        <p className="problem">
+          This client joined but did not confirm you. Either it named somebody else or nobody, or it is a company you
+          did not seal. You will not get a cut from it, so don't count on it. Ask your client.
+        </p>
+      )}
+      {answer === undefined && (
+        <>
+          {!found && <p>Reading the network.</p>}
+          {found?.state === 'none' && <p>There is no such client yet. Check the link, or try again in a minute.</p>}
+          {found?.state === 'early' && (
+            <p className="problem">
+              None of your sealed names counted when this client joined. You get no cut from it. A name has to be sealed
+              before the company joins.
+            </p>
+          )}
+          {found?.state === 'comparing' && (
+            <p>It joined. The names are still being compared. Check again in a minute.</p>
+          )}
+          {found?.state === 'sealed' && (
+            <>
+              <p>It joined. The answer is sealed, and only you can open it. Don't tell the firm yet.</p>
+              <Button
+                work={work}
+                second
+                onPress={() => {
+                  look(found.handles);
+                }}
+              >
+                Did they confirm me?
+              </Button>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 function Introducer({ wallet, work, version, refresh }: Ready) {
@@ -130,7 +252,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
     });
     if (ok) {
       setText('');
-      setDone(`${domain} is sealed. Now you can tell the firm.`);
+      setDone(`${domain} is sealed. Now send the company your link below. Don't tell the firm yet.`);
     }
     refresh();
   };
@@ -211,6 +333,26 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
         </p>
       </section>
 
+      {mine?.some((m) => !m.refunded) && (
+        <section className="panel" aria-labelledby="confirm-title">
+          <h2 id="confirm-title">Get confirmed by your client</h2>
+          {clientsSeen().length === 0 && (
+            <p>
+              <strong>Waiting for your client. Don't tell the firm yet.</strong>
+            </p>
+          )}
+          <p className="measure">
+            Send this link to the company, privately. It has to name you when it joins, so that nobody who just guessed
+            the name can take your cut. Your wallet address is after the # sign, so our server never gets it.
+          </p>
+          <Share link={clientLink(location.origin, address)}>Copy link for my client</Share>
+          <p className="muted measure">After joining, your client gets a link for you. Open it on this device.</p>
+          {clientsSeen().map((id) => (
+            <Confirmation key={id} {...{ wallet, work, version, mine }} client={BigInt(id)} />
+          ))}
+        </section>
+      )}
+
       <section className="panel" aria-labelledby="mine-title">
         <h2 id="mine-title">Your sealed names</h2>
         {mine === undefined && <p>Reading the network.</p>}
@@ -274,6 +416,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
           type="button"
           onClick={() => {
             refresh();
+            void finishOthers().then(refresh); // everybody's, in order, in case a payout got stuck
           }}
         >
           Check for new payments

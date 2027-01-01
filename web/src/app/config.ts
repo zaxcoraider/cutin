@@ -2,6 +2,8 @@
 import { type Hex, defineChain, getAddress, parseAbi } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
+import { MAIN } from '../../../shared/contracts.js';
+
 export const SIMULATED = import.meta.env.VITE_SIMULATOR === '1';
 const env = import.meta.env as Record<string, string | undefined>;
 
@@ -18,7 +20,7 @@ export const chain = SIMULATED
     })
   : bscTestnet;
 
-export const CUTIN: Hex = getAddress(env.VITE_CUTIN ?? '0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa');
+export const CUTIN: Hex = getAddress(env.VITE_CUTIN ?? MAIN);
 export const TOKEN: Hex = getAddress(env.VITE_TOKEN ?? '0xbD875FBC6048461f703691793049Da082CeF9e78');
 /** For what this browser remembers about one contract. After a new deployment, numbers and names start again. */
 export const here = (kind: string, rest: string) => `${kind}:${CUTIN.toLowerCase()}:${rest.toLowerCase()}`;
@@ -27,14 +29,15 @@ export const explorer = (kind: 'tx' | 'address', id: string) => `https://testnet
 export const cutInAbi = parseAbi([
   'function introduce(bytes32 encId, bytes proof) payable returns (uint256)',
   'function refundDeposit(uint256 introduction)',
-  'function join(bytes32 encId, bytes proof, bytes32 companyTag, uint256 expiry, bytes signature) returns (uint256)',
+  'function join(bytes32 encId, bytes proof, bytes32 encIntroducer, bytes introducerProof, bytes32 companyTag, uint256 expiry, bytes signature) returns (uint256)',
   'function linkWallet(address wallet)',
   'function cancelLink(address wallet)',
   'function acceptLink(uint256 client)',
   'function pay(bytes32 encAmount, bytes proof)',
   'function check(uint256 client, uint256 max)',
-  'function claimBatch(uint256 client, uint256 from, uint256 max)',
-  'function claimCashback(uint256 client)',
+  'function payOut(uint256 client)',
+  'function payoutOf(uint256 client) view returns (uint256 next, uint256 left)',
+  'function confirmedOf(uint256 client, uint256 introduction) view returns (bytes32)',
   'function firmWithdraw()',
   'function firm() view returns (address)',
   'function feeBps() view returns (uint64)',
@@ -62,7 +65,7 @@ export const cutInAbi = parseAbi([
   'error NotClientWallet()',
   'error NoLinkOffer()',
   'error StillChecking()',
-  'error NotChecked()',
+  'error NothingDue()',
   'error NotFirm()',
   'error NotExpired()',
   'error AlreadyRefunded()',

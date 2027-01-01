@@ -10,7 +10,8 @@ const claim = demoRun.transactions.find((t) => t.step === 'one claimBatch pays A
 
 const READERS = [
   { what: 'Company name in an introduction', who: 'Nobody, not even through the contract' },
-  { what: 'Whether an introduction won', who: 'Nobody directly. An introducer learns it from their own result' },
+  { what: 'Who introduced a client', who: 'Nobody. The client seals it in its own browser' },
+  { what: 'Whether the client confirmed an introduction', who: 'Only the introducer who sealed it' },
   { what: "An introducer's fee", who: 'That introducer' },
   { what: 'A payment', who: 'The wallet that paid' },
   { what: 'Cashback', who: 'The client' },
