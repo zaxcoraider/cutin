@@ -1,5 +1,6 @@
 // The wallet that gives new visitors test money (server/helper.ts).
 //   PART=status npx hardhat run scripts/helper-setup.ts --network bscTestnet
+//   PART=bnb BNB=0.05 ...     sends it that much more test BNB, and nothing else
 //   PART=fund BNB=0.05 ...    tops it up to 0.05 test BNB and gives it test dollars for 50 clients
 import { network } from 'hardhat';
 import { type Hex, formatEther, http, createWalletClient, getAddress, parseAbi, parseEther } from 'viem';
@@ -47,6 +48,12 @@ const done = async (what: string, hash: Hex) => {
 };
 
 const { its, dollars, allowed } = await show();
+if (process.env.PART === 'bnb') {
+  const more = parseEther(process.env.BNB ?? '0');
+  if (its + more > parseEther('0.1')) throw new Error('Too much for a wallet whose key is on a server');
+  await done('sent BNB', await deployer.sendTransaction({ to: helper.address, value: more }));
+  await show();
+}
 if (process.env.PART === 'fund') {
   const wanted = parseEther(process.env.BNB ?? '0');
   if (wanted > parseEther('0.1')) throw new Error('Too much for a wallet whose key is on a server');
