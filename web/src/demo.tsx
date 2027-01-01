@@ -142,7 +142,7 @@ export function Demo() {
             ? 'Live on BNB Smart Chain testnet. Pretend people, test money.'
             : `Recorded on ${recordedOn}. Real testnet transactions, pretend people.`}
         </p>
-        <nav aria-label="Demo version">
+        <nav className="switch" aria-label="Demo version">
           <a href="#live" aria-current={mode === 'live' ? 'true' : undefined}>
             Live
           </a>
@@ -296,24 +296,26 @@ function Run({ isLive }: { isLive: boolean }) {
         {next ? (
           <>
             {isLive && done === 0 && (
-              <p className="choose">
-                <label htmlFor="company">The client in this run</label>
-                <select
-                  id="company"
-                  value={slug}
-                  disabled={waiting !== undefined}
-                  onChange={(e) => {
-                    setSlug(e.target.value);
-                  }}
-                >
+              <fieldset className="choose" disabled={waiting !== undefined}>
+                <legend>
+                  The client in this run <span className="muted">Pretend companies</span>
+                </legend>
+                <div className="options">
                   {COMPANIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
+                    <label key={c.slug}>
+                      <input
+                        type="radio"
+                        name="company"
+                        checked={slug === c.slug}
+                        onChange={() => {
+                          setSlug(c.slug);
+                        }}
+                      />
                       {c.name}
-                    </option>
+                    </label>
                   ))}
-                </select>
-                <span className="muted">A pretend company</span>
-              </p>
+                </div>
+              </fieldset>
             )}
             <button
               className="button"
@@ -356,8 +358,10 @@ function Run({ isLive }: { isLive: boolean }) {
           {problem && (
             <div className="problem">
               <p>{PROBLEMS[problem.code]}</p>
-              <p>
-                <a href="#recorded">Watch the recording</a>
+              <p className="actions">
+                <a className="go" href="#recorded">
+                  Watch the recording
+                </a>
                 {(mustRestart || !problem.at) && (
                   <button className="link" type="button" onClick={startAgain}>
                     Start again
@@ -373,8 +377,10 @@ function Run({ isLive }: { isLive: boolean }) {
         </div>
         {lastTxs && <Transactions txs={lastTxs} />}
         {finished && (
-          <p>
-            <a href="/proof">Check it yourself</a>
+          <p className="actions">
+            <a className="go" href="/proof">
+              Check it yourself
+            </a>
             <button className="link" type="button" onClick={startAgain}>
               Start again
             </button>

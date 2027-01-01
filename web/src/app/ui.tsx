@@ -134,11 +134,14 @@ export function Status({ work, children }: { work: Work; children?: ReactNode })
 export function Button({
   work,
   second,
+  label,
   onPress,
   children,
 }: {
   work: Work;
   second?: boolean;
+  /** For screen readers, when the words on the button are not enough. */
+  label?: string;
   onPress: () => void;
   children: ReactNode;
 }) {
@@ -146,6 +149,7 @@ export function Button({
     <button
       type="button"
       className={second ? 'button second' : 'button'}
+      aria-label={label}
       aria-disabled={work.working !== undefined}
       onClick={() => {
         if (!work.working) onPress();
@@ -214,7 +218,9 @@ export function WalletPage(props: Props) {
   if (isReady) return <WalletSteps {...props} />;
   return (
     <Frame {...props}>
-      <Connecting onReady={ready} />
+      <div className="desk">
+        <Connecting onReady={ready} />
+      </div>
     </Frame>
   );
 }
@@ -224,7 +230,7 @@ const Frame = ({ role, title, lead, children }: Pick<Props, 'role' | 'title' | '
   <Page here="use">
     <div className="mode">
       <p>{SIMULATED ? 'Local simulator. Nothing here is real.' : 'BNB Smart Chain testnet. Test money only.'}</p>
-      <nav aria-label="Who you are">
+      <nav className="switch" aria-label="Who you are">
         {TABS.map((t) => (
           <a key={t.role} href={t.href} aria-current={t.role === role ? 'true' : undefined}>
             {t.label}
@@ -366,160 +372,183 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
 
   return (
     <Frame {...{ role, title, lead }}>
-      {before}
-      {PRIVATE && <PrivateOn />}
-      {!wallet && (
-        <section className="panel" aria-labelledby="choose-wallet">
-          <h2 id="choose-wallet">Choose a wallet</h2>
-          {role !== 'firm' && (
-            <>
-              <Button work={work} onPress={useTest}>
-                Make a test wallet here
-              </Button>
-              <p className="muted">
-                Nothing to install. It is made in this page and stored only in this browser. Test money only.
-              </p>
-            </>
-          )}
-          {found.map((f) => (
-            <p key={f.id} className="row">
-              <Button
-                work={work}
-                second
-                onPress={() => {
-                  useBrowser(f);
-                }}
-              >
-                Use my wallet: {f.name}
-              </Button>
-            </p>
-          ))}
-          {found.length === 0 && !PRIVATE && (
-            <p className="muted">To use your own wallet, open this page in a browser that has one, like MetaMask.</p>
-          )}
-          <Status work={work} />
-        </section>
-      )}
-      {wallet && (
-        <>
-          <section className="panel wallet" aria-label="Your wallet">
-            <p>
-              <strong>{wallet.name}</strong> <Address of={wallet.address} />
-              {wallet.kind === 'test' && <span className="muted"> Test money only, kept in this browser</span>}
-            </p>
-            <p>
-              {balance === undefined ? 'Reading the balance.' : `${bnb(balance)} test BNB`}
-              {balance !== undefined && balance >= LOW && balance < ENOUGH_GAS && (
-                <button
-                  className="link"
-                  type="button"
-                  aria-disabled={work.working !== undefined}
-                  onClick={() => {
-                    if (!work.working) getGas(wallet.address);
-                  }}
-                >
-                  Get more
-                </button>
+      <div className="desk">
+        <div className="work">
+          {before}
+          {!wallet && (
+            <section className="panel" aria-labelledby="choose-wallet">
+              <h2 id="choose-wallet">Choose a wallet</h2>
+              {role !== 'firm' && (
+                <>
+                  <Button work={work} onPress={useTest}>
+                    Make a test wallet here
+                  </Button>
+                  <p className="muted">
+                    Nothing to install. It is made in this page and stored only in this browser. Test money only.
+                  </p>
+                </>
               )}
-              <button className="link" type="button" onClick={leave}>
-                Change wallet
-              </button>
-            </p>
-          </section>
-          {helpText && balance !== undefined && balance >= LOW && <p className="muted">{helpText}</p>}
-          {balance === undefined && work.problem && (
-            <section className="panel">
-              <Status work={work} />
-              <Button
-                work={work}
-                onPress={() => {
-                  setProblem(undefined);
-                  refresh();
-                }}
-              >
-                Read again
-              </Button>
-            </section>
-          )}
-          {wrongChain ? (
-            <section className="panel">
-              <h2>Your wallet is on another network</h2>
-              <p>CutIn only works on {chain.name}. Your money on other networks is not touched.</p>
-              <Button
-                work={work}
-                onPress={() =>
-                  void run(`Waiting for ${wallet.name}.`, 'until you answer there', async () => {
-                    await switchChain(wallet);
-                    refresh();
-                  })
-                }
-              >
-                Switch to {chain.name}
-              </Button>
-              <Status work={work} />
-            </section>
-          ) : isUnsure ? (
-            <section className="panel">
-              <h2>Check your wallet first</h2>
-              <p className="measure">
-                This page closed while {wallet.name} was asking you to confirm something. If the question is still open
-                there, reject it. If you already confirmed, wait a few seconds, then look at your{' '}
-                <a href={explorer('address', wallet.address)} target="_blank" rel="noreferrer">
-                  latest transactions
-                </a>
-                . That way nothing is sent twice.
-              </p>
-              <Button
-                work={work}
-                onPress={() => {
-                  forgetSending(wallet.address);
-                  setUnsure(false);
-                  refresh();
-                }}
-              >
-                I checked, continue
-              </Button>
-            </section>
-          ) : balance !== undefined && balance < LOW && !sendingOf(wallet.address) ? (
-            <section className="panel">
-              <h2>First, a little test BNB</h2>
-              <p>It pays the network fees and has no real value.</p>
-              <Button
-                work={work}
-                onPress={() => {
-                  getGas(wallet.address);
-                }}
-              >
-                Get free test BNB
-              </Button>
-              <Status work={work}>{helpText && <p>{helpText}</p>}</Status>
-              {helpText && !PRIVATE && (
-                <p>
-                  <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">
-                    BNB Chain faucet
-                  </a>
+              {found.length > 0 && (
+                <>
+                  {role !== 'firm' && <h3>Or use your own</h3>}
+                  <div className="wallets">
+                    {found.map((f) => (
+                      <Button
+                        key={f.id}
+                        work={work}
+                        second
+                        label={`Use my wallet: ${f.name}`}
+                        onPress={() => {
+                          useBrowser(f);
+                        }}
+                      >
+                        {f.name}
+                      </Button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {found.length === 0 && !PRIVATE && (
+                <p className="muted">
+                  To use your own wallet, open this page in a browser that has one, like MetaMask.
                 </p>
               )}
+              <Status work={work} />
             </section>
-          ) : (
-            balance !== undefined && (
-              <>
-                {sendingOf(wallet.address) && !work.working && (
-                  <section className="panel">
-                    <h2>A transaction is still on its way</h2>
-                    <Status work={work} />
-                    <Button work={work} onPress={() => void pickUp(wallet)}>
-                      Check again
-                    </Button>
-                  </section>
-                )}
-                {children({ wallet, work, balance, version, refresh })}
-              </>
-            )
           )}
-        </>
-      )}
-      {!PRIVATE && !SIMULATED && role !== 'firm' && <PrivateOffer />}
+          {wallet && (
+            <>
+              <section className="panel wallet" aria-label="Your wallet">
+                <p>
+                  <strong>{wallet.name}</strong> <Address of={wallet.address} />
+                  {wallet.kind === 'test' && <span className="muted"> Test money only, kept in this browser</span>}
+                </p>
+                <p>
+                  {balance === undefined ? 'Reading the balance.' : `${bnb(balance)} test BNB`}
+                  {balance !== undefined && balance >= LOW && balance < ENOUGH_GAS && (
+                    <button
+                      className="link"
+                      type="button"
+                      aria-disabled={work.working !== undefined}
+                      onClick={() => {
+                        if (!work.working) getGas(wallet.address);
+                      }}
+                    >
+                      Get more
+                    </button>
+                  )}
+                  <button className="link" type="button" onClick={leave}>
+                    Change wallet
+                  </button>
+                </p>
+              </section>
+              {helpText && balance !== undefined && balance >= LOW && <p className="muted">{helpText}</p>}
+              {balance === undefined && work.problem && (
+                <section className="panel">
+                  <Status work={work} />
+                  <Button
+                    work={work}
+                    onPress={() => {
+                      setProblem(undefined);
+                      refresh();
+                    }}
+                  >
+                    Read again
+                  </Button>
+                </section>
+              )}
+              {wrongChain ? (
+                <section className="panel">
+                  <h2>Your wallet is on another network</h2>
+                  <p>CutIn only works on {chain.name}. Your money on other networks is not touched.</p>
+                  <Button
+                    work={work}
+                    onPress={() =>
+                      void run(`Waiting for ${wallet.name}.`, 'until you answer there', async () => {
+                        await switchChain(wallet);
+                        refresh();
+                      })
+                    }
+                  >
+                    Switch to {chain.name}
+                  </Button>
+                  <Status work={work} />
+                </section>
+              ) : isUnsure ? (
+                <section className="panel">
+                  <h2>Check your wallet first</h2>
+                  <p className="measure">
+                    This page closed while {wallet.name} was asking you to confirm something. If the question is still
+                    open there, reject it. If you already confirmed, wait a few seconds, then look at your{' '}
+                    <a href={explorer('address', wallet.address)} target="_blank" rel="noreferrer">
+                      latest transactions
+                    </a>
+                    . That way nothing is sent twice.
+                  </p>
+                  <Button
+                    work={work}
+                    onPress={() => {
+                      forgetSending(wallet.address);
+                      setUnsure(false);
+                      refresh();
+                    }}
+                  >
+                    I checked, continue
+                  </Button>
+                </section>
+              ) : balance !== undefined && balance < LOW && !sendingOf(wallet.address) ? (
+                <section className="panel">
+                  <h2>First, a little test BNB</h2>
+                  <p>It pays the network fees and has no real value.</p>
+                  <Button
+                    work={work}
+                    onPress={() => {
+                      getGas(wallet.address);
+                    }}
+                  >
+                    Get free test BNB
+                  </Button>
+                  <Status work={work}>{helpText && <p>{helpText}</p>}</Status>
+                  {helpText && !PRIVATE && (
+                    <p>
+                      <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">
+                        BNB Chain faucet
+                      </a>
+                    </p>
+                  )}
+                </section>
+              ) : (
+                balance !== undefined && (
+                  <>
+                    {sendingOf(wallet.address) && !work.working && (
+                      <section className="panel">
+                        <h2>A transaction is still on its way</h2>
+                        <Status work={work} />
+                        <Button work={work} onPress={() => void pickUp(wallet)}>
+                          Check again
+                        </Button>
+                      </section>
+                    )}
+                    {children({ wallet, work, balance, version, refresh })}
+                  </>
+                )
+              )}
+            </>
+          )}
+        </div>
+        {PRIVATE ? (
+          <aside className="is-on">
+            <PrivateOn />
+          </aside>
+        ) : (
+          !SIMULATED &&
+          role !== 'firm' && (
+            <aside>
+              <PrivateOffer />
+            </aside>
+          )
+        )}
+      </div>
     </Frame>
   );
 }

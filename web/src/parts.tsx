@@ -61,7 +61,7 @@ export function Page({ here, className, children }: PageProps) {
           <i aria-hidden="true" />
           In
         </a>
-        <nav aria-label="Main">
+        <nav className="switch" aria-label="Main">
           <a href="/demo" aria-current={here === 'demo' ? 'page' : undefined}>
             Demo
           </a>

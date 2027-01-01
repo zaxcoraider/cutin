@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Page } from './parts.js';
 import type { HomeWorld } from './world/home.js';
@@ -133,6 +133,7 @@ function Fee({ world, isFlat }: { world: { current?: HomeWorld }; isFlat: boolea
             min="1"
             max="20"
             value={percent}
+            style={{ '--fill': `${String(((percent - 1) / 19) * 100)}%` } as CSSProperties}
             onChange={(e) => {
               const next = Number(e.target.value);
               setPercent(next);
@@ -229,7 +230,10 @@ function Boxes({ world, isFlat }: { world: { current?: HomeWorld }; isFlat: bool
       </div>
       <p className="fact">
         This is a game, but the point is real. We compared 4 winning and 16 losing claims on the testnet. Every public
-        step was the same, and so was the network fee. <a href="/proof">Check it yourself</a>
+        step was the same, and so was the network fee.{' '}
+        <a className="go" href="/proof">
+          Check it yourself
+        </a>
       </p>
     </section>
   );
