@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Hex, encodeFunctionData, isAddress, zeroHash } from 'viem';
 
 import { TEST_DOLLARS } from '../../shared/help.js';
@@ -6,11 +6,40 @@ import { DomainError, normalizeDomain } from '../../shared/identity.js';
 import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
+import type { Wallet } from './app/wallet.js';
 import { Address, Button, type Ready, Status, WalletPage, askHelp, usd } from './app/ui.js';
-import { engineOf, open, seal } from './app/zama.js';
+import { open, openAhead, seal, sealAhead } from './app/zama.js';
 
 const CHECKS = 25n; // the most the contract compares in one transaction
 const CLAIMS = 8n; // the most it pays out in one transaction
+
+const unitsOf = (text: string) => {
+  const amount = Number(text.replace(/[,$\s]/g, ''));
+  return BigInt(Math.round((Number.isFinite(amount) ? amount : 0) * 1e6));
+};
+
+/** Until when this page knows that CutIn may move a wallet's test dollars, in milliseconds. */
+const allowedUntil = new Map<Hex, number>();
+/** Lets CutIn move this wallet's test dollars for one hour, unless it already may. */
+async function allow(wallet: Wallet, before: () => void = () => undefined) {
+  const { address } = wallet;
+  if ((allowedUntil.get(address) ?? 0) > Date.now()) return;
+  const isAllowed = await fresh((at) =>
+    pub.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'isOperator', args: [address, CUTIN], ...at }),
+  );
+  if (isAllowed) return;
+  before();
+  const { timestamp } = await pub.getBlock();
+  await send(wallet, 'allow', {
+    to: TOKEN,
+    data: encodeFunctionData({
+      abi: tokenAbi,
+      functionName: 'setOperator',
+      args: [CUTIN, Number(timestamp) + 3_600],
+    }),
+  });
+  allowedUntil.set(address, Date.now() + 50 * 60_000);
+}
 
 type State = {
   id?: bigint;
@@ -80,9 +109,6 @@ function ClientSteps(ready: Ready) {
   const { run, setProblem } = work;
   const [done, setDone] = useState('');
 
-  useEffect(() => {
-    void engineOf(wallet).catch(() => undefined);
-  }, [wallet]);
   useEffect(() => {
     let old = false;
     fresh((at) => readState(address, at)).then(
@@ -398,6 +424,27 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
   const isMain = state.main?.toLowerCase() === address.toLowerCase();
   const names = state.upTo - state.start;
 
+  const isPaying = !due && state.balance !== zeroHash;
+  // The amount and the balance are prepared while the visitor reads, so that paying is quick.
+  useEffect(() => {
+    if (isPaying) openAhead(wallet, state.balance, TOKEN);
+  }, [wallet, isPaying, state.balance]);
+  const first = useRef(true);
+  useEffect(() => {
+    const units = unitsOf(text);
+    if (!isPaying || units <= 0n) return;
+    const timer = setTimeout(
+      () => {
+        sealAhead(wallet, units, 'euint64');
+      },
+      first.current ? 0 : 1_000,
+    );
+    first.current = false;
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [wallet, isPaying, text]);
+
   const show = async (handle: Hex, contract: Hex) => {
     const units = handle === zeroHash ? 0n : (shown[handle] ?? (await open(wallet, handle, contract)));
     setShown((s) => ({ ...s, [handle]: units }));
@@ -405,8 +452,7 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
   };
   const pressPay = async () => {
     setProblem('');
-    const amount = Number(text.replace(/[,$\s]/g, ''));
-    const units = BigInt(Math.round((Number.isFinite(amount) ? amount : 0) * 1e6));
+    const units = unitsOf(text);
     if (units <= 0n) {
       setProblem('Type an amount above zero.');
       return;
@@ -421,32 +467,14 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
           setProblem(`You have ${usd(have)}, so you can't pay ${usd(units)}. Nothing was sent.`);
           return;
         }
-        const isAllowed = await fresh((at) =>
-          pub.readContract({
-            address: TOKEN,
-            abi: tokenAbi,
-            functionName: 'isOperator',
-            args: [address, CUTIN],
-            ...at,
-          }),
-        );
-        if (!isAllowed) {
+        await allow(wallet, () => {
           say(
             wallet.kind === 'test'
               ? 'Allowing CutIn to move test dollars for one hour.'
               : `Confirm in ${wallet.name}: CutIn may move test dollars for one hour.`,
             'a few seconds',
           );
-          const { timestamp } = await pub.getBlock();
-          await send(wallet, 'allow', {
-            to: TOKEN,
-            data: encodeFunctionData({
-              abi: tokenAbi,
-              functionName: 'setOperator',
-              args: [CUTIN, Number(timestamp) + 3_600],
-            }),
-          });
-        }
+        });
         say('Sealing the amount in this browser.', 'about 10 seconds');
         const { handle, proof } = await seal(wallet, units, 'euint64');
         say(wallet.kind === 'test' ? 'Paying.' : `Now confirm the payment in ${wallet.name}.`, 'a few seconds');
@@ -528,8 +556,15 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
               work={work}
               onPress={() => {
                 let text: string | undefined;
-                void run('Sending you test dollars.', 'about 5 seconds', async () => {
+                const isTest = wallet.kind === 'test';
+                const what = isTest
+                  ? 'Sending you test dollars, and letting CutIn move them for one hour.'
+                  : 'Sending you test dollars.';
+                void run(what, 'about 5 seconds', async () => {
+                  // If the permission fails here, paying asks for it again.
+                  const permission = isTest ? allow(wallet).catch(() => undefined) : undefined;
                   text = await askHelp('money', address);
+                  await permission;
                 }).then(() => {
                   setProblem(text ?? '');
                   refresh();

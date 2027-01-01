@@ -6,7 +6,7 @@ import { type At, type Done, cutIn, fresh, inGroups, newest, problemOf, pub, sen
 import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import { Button, type Ready, Status, WalletPage, bnb, day, usd } from './app/ui.js';
-import { engineOf, open, seal } from './app/zama.js';
+import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
 type Mine = { id: bigint; expiresAt: bigint; refunded: boolean };
@@ -62,9 +62,21 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
     domain !== undefined &&
     (mine ?? []).some((m) => names[String(m.id)] === domain && Number(m.expiresAt) * 1000 > Date.now());
 
+  const canSeal = settings !== undefined && settings.active < settings.most && !isRepeat;
+  // Encrypts once the visitor stops typing, so that pressing the button is quick. Nothing is sent to the blockchain yet.
   useEffect(() => {
-    void engineOf(wallet).catch(() => undefined); // starts loading the encryption while the visitor types
-  }, [wallet]);
+    if (!domain || !canSeal) return;
+    const timer = setTimeout(() => {
+      sealAhead(wallet, companyId(domain), 'euint128');
+    }, 1_000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [wallet, domain, canSeal]);
+  const sealedCut = balance?.handle;
+  useEffect(() => {
+    if (sealedCut && sealedCut !== zeroHash) openAhead(wallet, sealedCut, TOKEN);
+  }, [wallet, sealedCut]);
 
   useEffect(() => {
     let old = false;

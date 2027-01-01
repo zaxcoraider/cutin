@@ -18,7 +18,7 @@ import { load, save } from './store.js';
 import { type Wallet, chainOf } from './wallet.js';
 
 // Through Nym every call is slow, so many small reads travel as one, and private.ts sets the time limits.
-const viaNym = { batch: { wait: 20 }, timeout: 300_000, retryCount: 0 };
+export const viaNym = { batch: { wait: 20 }, timeout: 300_000, retryCount: 0 };
 export const pub = createPublicClient({
   chain,
   transport: fallback(
@@ -76,6 +76,12 @@ export function problemOf(error: unknown): AppError {
 
 /** The block of this visitor's own newest transaction, and the next free number of each wallet. */
 let ownBlock = 0n;
+let ownSince = 0;
+function sawOwn(block: bigint) {
+  if (block <= ownBlock) return;
+  ownBlock = block;
+  ownSince = Date.now();
+}
 const nextNonce = new Map<Hex, number>();
 
 export type At = { blockNumber: bigint };
@@ -84,9 +90,11 @@ export type At = { blockNumber: bigint };
  * visitor's own last transaction. A node that does not have it yet gives an error, and then we ask again.
  */
 export async function fresh<T>(work: (at: At) => Promise<T>): Promise<T> {
-  for (const start = Date.now(); ;) {
+  const start = Date.now();
+  // Just after the visitor's own transaction, its block is new enough. That saves one question.
+  for (let isRecent = start - ownSince < 8_000; ; isRecent = false) {
     try {
-      const newest = await pub.getBlockNumber({ cacheTime: 0 });
+      const newest = isRecent ? ownBlock : await pub.getBlockNumber({ cacheTime: 0 });
       return await work({ blockNumber: newest > ownBlock ? newest : ownBlock });
     } catch (error) {
       const problem = problemOf(error);
@@ -108,7 +116,7 @@ async function receiptOf(hash: Hex): Promise<TransactionReceipt> {
   for (const start = Date.now(); Date.now() - start < patience(60_000, 180_000);) {
     const receipt = await pub.getTransactionReceipt({ hash }).catch(() => undefined);
     if (receipt) return receipt;
-    await new Promise((r) => setTimeout(r, 1_000));
+    await new Promise((r) => setTimeout(r, patience(1_000, 300))); // through Nym the question itself takes long enough
   }
   throw new AppError('SLOW');
 }
@@ -116,13 +124,13 @@ async function receiptOf(hash: Hex): Promise<TransactionReceipt> {
 /** Our server sent something to this visitor: later reads must include it. */
 export async function arrived(hash: Hex) {
   const { blockNumber } = await receiptOf(hash);
-  if (blockNumber > ownBlock) ownBlock = blockNumber;
+  sawOwn(blockNumber);
 }
 
 async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
   const receipt = await receiptOf(sending.hash);
   forgetSending(address);
-  if (receipt.blockNumber > ownBlock) ownBlock = receipt.blockNumber;
+  sawOwn(receipt.blockNumber);
   nextNonce.set(address, Math.max(nextNonce.get(address) ?? 0, sending.nonce + 1));
   if (receipt.status !== 'success') throw new AppError('FAILED');
   return { kind: sending.kind, note: sending.note, receipt };

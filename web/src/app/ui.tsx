@@ -20,6 +20,7 @@ import {
   switchChain,
   testWallet,
 } from './wallet.js';
+import { warm } from './zama.js';
 
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 /** In private mode this is no link: opening it would show BscScan the wallet together with the visitor's own address. */
@@ -305,6 +306,10 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
       old = true;
     };
   }, [wallet, version, setProblem]);
+
+  useEffect(() => {
+    if (wallet && role !== 'firm') warm(wallet);
+  }, [wallet, role]);
 
   const pickUp = useCallback(
     async (w: Wallet) => {

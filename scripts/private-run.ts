@@ -2,6 +2,7 @@
 //   VITE_SERVER=https://cutin-eight.vercel.app npm run web:build && npm run web:preview     (or BASE=the public website)
 //   node scripts/private-run.ts            one run through Nym
 //   DIRECT=1 node scripts/private-run.ts   the same without Nym
+// READ=5 waits 5 seconds before each press, like a person who reads. Those seconds are left out of the times.
 // SHORT=1 stops after the introducer's part. OUT=file.json saves the result, without the visitor's real address.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -10,6 +11,7 @@ import { type Page, chromium } from 'playwright';
 const BASE = process.env.BASE ?? 'http://localhost:4173';
 const isDirect = process.env.DIRECT === '1';
 const isShort = process.env.SHORT === '1';
+const READING = Number(process.env.READ ?? 0) * 1_000; // a person reads before pressing; not counted as waiting
 const PATIENCE = 120_000; // for one step
 
 const cache = `${homedir()}/Library/Caches/ms-playwright/`;
@@ -27,6 +29,7 @@ const browser = await chromium.launch({
 const began = Date.now();
 const times: Record<string, number> = {};
 let last = began;
+let reading = 0;
 const lap = (what: string) => {
   const now = Date.now();
   times[what] = Math.round((now - last) / 100) / 10;
@@ -50,7 +53,16 @@ async function person(path: string) {
   });
   if (!isDirect) await page.addInitScript(`localStorage.setItem('cutin:v1:private', 'true')`);
   await page.goto(BASE + path);
-  const press = (name: string | RegExp) => page.getByRole('button', { name, exact: true }).first().click();
+  const press = async (name: string | RegExp) => {
+    const button = page.getByRole('button', { name, exact: true }).first();
+    if (READING) {
+      await button.and(page.locator('[aria-disabled="false"], :not([aria-disabled])')).waitFor();
+      await page.waitForTimeout(READING);
+      last += READING;
+      reading += READING;
+    }
+    await button.click();
+  };
   return { page, press };
 }
 const isOn = async ({ page }: { page: Page }) => {
@@ -68,7 +80,8 @@ const table = ({ page }: { page: Page }) =>
     return { host, nym: Number(nym), blocked: Number(blocked), failed: Number(failed) };
   })`);
 
-const company = `nym-trial-${String(Date.now()).slice(-7)}.example`;
+// The process number keeps runs that start at the same moment apart.
+const company = `nym-trial-${String(Date.now()).slice(-7)}-${String(process.pid)}.example`;
 const result: Record<string, unknown> = { date: new Date().toISOString(), base: BASE, isDirect, company };
 let ok = false;
 const ana = await person('/introduce');
@@ -156,7 +169,8 @@ if (!isDirect) {
   console.log('introducer:', result.introducerCalls, 'client:', result.clientCalls ?? '');
 }
 result.times = times;
-result.total = Math.round((Date.now() - began) / 1000);
+result.readingPause = READING / 1000;
+result.total = Math.round((Date.now() - began - reading) / 1000);
 result.ok = ok;
 console.log(
   `${ok ? 'OK' : 'FAIL'}, total ${String(result.total)} s`,

@@ -92,10 +92,9 @@ async function routed(input: RequestInfo | URL, init: RequestInit = {}): Promise
   const { body } = init;
   const size = typeof body === 'string' ? body.length : ((body as ArrayBuffer | null | undefined)?.byteLength ?? 0);
   const isBig = size > BIG;
-  // Our own server sends test money, so it is asked once. Anything else may be asked again: a signed transaction counts
-  // only once, however often it is sent.
-  const limit = isOurs ? 120_000 : isBig ? 90_000 : routes.get(url.host)?.nym ? 20_000 : 40_000;
-  for (let left = isOurs ? 1 : isBig ? 2 : 3; ; left--) {
+  // Asking again is safe. A signed transaction counts only once, and our server gives no money to a wallet that has some.
+  const limit = isOurs ? 60_000 : isBig ? 90_000 : routes.get(url.host)?.nym ? 20_000 : 40_000;
+  for (let left = isOurs || isBig ? 2 : 3; ; left--) {
     try {
       const call = async () => {
         const start = performance.now();
@@ -189,6 +188,7 @@ async function start(say: (text: string) => void) {
     say('Checking that answers come back.');
     await within(45_000, firstAnswer(nym.mixFetch));
     sessionStorage.removeItem(TRIES);
+    greeted = greet(nym.mixFetch); // after the first answer: more at once would make "on" come later
     open();
   } catch (error) {
     // Some Nym exits accept a connection and then never answer. Only a new page can choose another one.
@@ -217,8 +217,21 @@ function firstAnswer(go: typeof fetch) {
   return Promise.any([...RPCS, SEPOLIA].map(first));
 }
 
+/** The first call to a service through Nym takes 10 to 20 seconds longer. This makes it before it is needed. */
+const greet = (go: typeof fetch) =>
+  Promise.allSettled(
+    [`${SERVER}/private-code.json`, KEY_LIST].map(async (url) => {
+      const start = performance.now();
+      await go(url);
+      count(new URL(url).host, 'nym', Math.round(performance.now() - start));
+    }),
+  );
+let greeted: Promise<unknown> | undefined;
+
 /** The address an outside service sees when this page calls it. */
 export async function seenAddress(): Promise<string | undefined> {
+  await tunnel;
+  await greeted; // the services that the visitor is waiting for come first
   const text = (await (await routed(ECHO)).text()).trim();
   return /^[\d.]{7,15}$|^[\da-f:]{3,39}$/i.test(text) ? text : undefined;
 }

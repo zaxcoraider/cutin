@@ -176,8 +176,14 @@ try {
   await client.page.getByLabel('Amount in test dollars').fill('10,000');
   await client.shot('client-pay');
   await client.press('Pay the firm');
-  await client.page.getByText(/^Paying\./).waitFor();
-  await client.page.reload(); // in the middle of paying
+  // Refresh while the payment is on its way: written down in this browser, not confirmed yet.
+  const isSent = () =>
+    client.page.evaluate<boolean>(
+      `Object.keys(localStorage).some((k) => k.includes('sending:') && localStorage.getItem(k).includes('"pay"'))`,
+    );
+  for (const start = Date.now(); !(await isSent());)
+    if (Date.now() - start > 9_000) throw new Error('Nothing was sent');
+  await client.page.reload();
   await client.press("Pay everyone's claims");
   await client.sees('Everyone on your list got a sealed amount.');
   await client.page.getByRole('button', { name: 'Open' }).first().click();

@@ -1,7 +1,7 @@
 // Encrypting and opening, both in this browser. The local simulator has its own version of the two.
-import type { Hex } from 'viem';
+import { type EIP1193RequestFn, type Hex, createClient, http } from 'viem';
 
-import { AppError, problemOf, pub } from './chain.js';
+import { AppError, problemOf, pub, viaNym } from './chain.js';
 import { CUTIN, RPCS, SIMULATED } from './config.js';
 import { PRIVATE } from './private.js';
 import type { Wallet } from './wallet.js';
@@ -10,7 +10,30 @@ export type Sealed = { handle: Hex; proof: Hex };
 type Engine = {
   seal: (value: bigint, type: 'euint64' | 'euint128') => Promise<Sealed>;
   open: (handle: Hex, contract: Hex) => Promise<bigint>;
+  /** Everything that is the same for every value: Zama's public keys, their check, and this visitor's reading key. */
+  warm: () => Promise<unknown>;
 };
+
+/**
+ * A connection for Zama's SDK in private mode: calls made together travel as one. `keep` is for Zama's key record on
+ * Ethereum, which the SDK reads twice in a row; there the second time gets the first answer.
+ */
+function grouped(url: string, keep: boolean) {
+  const ask = createClient({ transport: http(url, viaNym) }).request as EIP1193RequestFn;
+  const kept = new Map<string, Promise<unknown>>();
+  const request = (args: never): Promise<unknown> => {
+    const key = JSON.stringify(args);
+    const earlier = kept.get(key);
+    if (earlier) return earlier;
+    const answer: Promise<unknown> = ask(args);
+    if (keep) {
+      kept.set(key, answer);
+      answer.catch(() => kept.delete(key));
+    }
+    return answer;
+  };
+  return { request };
+}
 
 async function realEngine(wallet: Wallet): Promise<Engine> {
   // Loaded only here, so the other pages stay small.
@@ -20,7 +43,21 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
     import('@zama-fhe/sdk/viem'),
     import('@zama-fhe/sdk/web'),
   ]);
-  const zamaChain = { ...preset, network: RPCS[1] };
+  const keyChain = preset.keyVerification.chain;
+  const zamaChain = PRIVATE
+    ? {
+        ...preset,
+        network: grouped(RPCS[1], false) as never,
+        keyVerification: { chain: { ...keyChain, network: grouped(keyChain.network, true) as never } },
+      }
+    : { ...preset, network: RPCS[1] };
+  // The SDK prepares itself during the first encryption. Its own relayer can fetch and check the keys earlier.
+  // `createRelayer` is not in the SDK's types, so this does nothing if a later version drops it.
+  type Maker = { createRelayer?: (...args: unknown[]) => { fetchFheEncryptionKeyBytes: () => Promise<unknown> } };
+  let relayer: ReturnType<NonNullable<Maker['createRelayer']>> | undefined;
+  const transport = web({ batchRpcCalls: true, ...(PRIVATE ? { offloadEncrypt: false } : {}) });
+  const make = (transport as Maker).createRelayer;
+  const watched = make ? { ...transport, createRelayer: (...args: unknown[]) => (relayer = make(...args)) } : transport;
   const sdk = new ZamaSDK(
     createConfig({
       chains: [zamaChain],
@@ -29,7 +66,7 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
       walletClient: wallet.client as never,
       storage: new MemoryStorage(), // permission to read is forgotten when the page closes
       // The SDK's own encryption worker makes calls that private mode cannot catch, so there it stays in the page.
-      relayers: { [zamaChain.id]: web(PRIVATE ? { offloadEncrypt: false } : {}) },
+      relayers: { [zamaChain.id]: watched },
     }),
   );
   return {
@@ -47,6 +84,7 @@ async function realEngine(wallet: Wallet): Promise<Engine> {
       if (typeof value !== 'bigint') throw new Error('Expected a number');
       return value;
     },
+    warm: () => Promise.all([relayer?.fetchFheEncryptionKeyBytes(), sdk.permits.warmTransportKeyPair()]),
   };
 }
 
@@ -60,6 +98,7 @@ function simulatedEngine(wallet: Wallet): Engine {
     seal: async (value, type) =>
       (await ask('seal', { value: value.toString(), type, contract: CUTIN, user: wallet.address })) as Sealed,
     open: async (handle, contract) => BigInt((await ask('open', { handle, contract, user: wallet.address })).value),
+    warm: () => Promise.resolve(),
   };
 }
 
@@ -76,7 +115,44 @@ export function engineOf(wallet: Wallet) {
   return kept.engine;
 }
 
-export async function seal(wallet: Wallet, value: bigint, type: 'euint64' | 'euint128') {
+/** Starts the slow first steps while the visitor is still reading or waiting. Problems show up later, when it counts. */
+export function warm(wallet: Wallet) {
+  void engineOf(wallet)
+    .then((engine) => engine.warm())
+    .catch(() => undefined);
+}
+
+type Kind = 'euint64' | 'euint128';
+const nameOf = (wallet: Wallet, value: bigint, type: Kind) => `${wallet.address}:${type}:${String(value)}`;
+/** The newest value that was encrypted before the visitor pressed the button. It is used once. */
+let ahead: { name: string; work: Promise<Sealed> } | undefined;
+/** What the visitor is sealing right now, so that it is not prepared a second time. */
+let current: string | undefined;
+export function sealAhead(wallet: Wallet, value: bigint, type: Kind) {
+  const name = nameOf(wallet, value, type);
+  if (ahead?.name === name || current === name) return;
+  const mine = { name, work: sealNow(wallet, value, type) };
+  ahead = mine;
+  mine.work.catch(() => {
+    if (ahead === mine) ahead = undefined;
+  });
+}
+export async function seal(wallet: Wallet, value: bigint, type: Kind): Promise<Sealed> {
+  const name = nameOf(wallet, value, type);
+  current = name;
+  try {
+    if (ahead?.name === name) {
+      const { work } = ahead;
+      ahead = undefined;
+      const ready = await work.catch(() => undefined);
+      if (ready) return ready;
+    }
+    return await sealNow(wallet, value, type);
+  } finally {
+    current = undefined;
+  }
+}
+async function sealNow(wallet: Wallet, value: bigint, type: Kind) {
   try {
     return await (await engineOf(wallet)).seal(value, type);
   } catch {
@@ -85,8 +161,23 @@ export async function seal(wallet: Wallet, value: bigint, type: 'euint64' | 'eui
 }
 
 const PATIENCE = PRIVATE ? 240_000 : 90_000;
+const opened = new Map<string, Promise<bigint>>();
+/** An encrypted value never changes, so each is opened once. */
+export function open(wallet: Wallet, handle: Hex, contract: Hex): Promise<bigint> {
+  const key = `${wallet.address}:${handle}`;
+  const earlier = opened.get(key);
+  if (earlier) return earlier;
+  const work = openNow(wallet, handle, contract);
+  opened.set(key, work);
+  work.catch(() => opened.delete(key));
+  return work;
+}
+/** Opens an amount before the visitor asks. Only with a test wallet: a browser wallet would show a question. */
+export function openAhead(wallet: Wallet, handle: Hex, contract: Hex) {
+  if (wallet.kind === 'test') open(wallet, handle, contract).catch(() => undefined);
+}
 /** A new amount can take a while before Zama has computed it, so this asks again until it is ready. */
-export async function open(wallet: Wallet, handle: Hex, contract: Hex) {
+async function openNow(wallet: Wallet, handle: Hex, contract: Hex) {
   const start = Date.now();
   for (;;) {
     try {
