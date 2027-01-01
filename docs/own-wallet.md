@@ -52,6 +52,8 @@ Two full runs with the new contract (the demo copy), two separate browsers each,
 | Introducer opens the result                 | 18.7 s | 20.7 s |
 | Everything, with getting test money         | 78 s   | 79 s   |
 
+A third run, on the public website and the main contract, took 69 s and also gave $400.00.
+
 ## Measured with the first version, December 31, 2026
 
 One full run from one computer, on the demo copy of the contract, with two separate browsers. The introducer's page was refreshed right after its transaction was written down.

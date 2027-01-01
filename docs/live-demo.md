@@ -31,7 +31,7 @@ The server plays all four people, so in this demo it knows the names. In real us
 
 ## Measured on the website, December 31, 2026
 
-These runs used the first version of the contract. On the new one, one run through the same server code on a Mac took 54 s and gave the right amounts.
+These runs used the first version of the contract. On the new one, one run through the same server code on a Mac took 54 s and gave the right amounts, and one run on the live website on January 1, 2027 took 57 s and did too.
 
 `cutin-eight.vercel.app`, free plan. The visitor pressed every button at once, so nothing could be prepared while reading. All 10 runs gave the right amounts.
 
