@@ -367,7 +367,7 @@ function Run({ isLive }: { isLive: boolean }) {
           )}
           {last && !finished && !waiting && !problem && <p>{last.done}</p>}
           {opened.length === READERS.length && (
-            <p className="ending">Ana got paid. Ben didn't. Only they can read their own result.</p>
+            <p className="ending">Ana got paid. Ben didn't. The public record looks the same for both.</p>
           )}
         </div>
         {lastTxs && <Transactions txs={lastTxs} />}

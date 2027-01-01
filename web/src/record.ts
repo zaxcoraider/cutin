@@ -1,9 +1,14 @@
 // The recorded run. Every number and link on the site comes from these two files, written by the testnet scripts.
 import main from '../../deployments-public/bsc-testnet.json';
 import demo from '../../docs/demo-run.json';
+import sameResult from '../../docs/same-record-result.json';
+import sameTest from '../../docs/same-record.json';
 
 export const demoRun = demo;
 export const mainRun = main;
+/** The winner and loser comparison, made by scripts/same-record.ts and same-record-check.ts. */
+export const same = { ...sameTest, ...sameResult };
+if (!same.same || !same.control) throw new Error('The comparison found a difference: do not publish it');
 
 const EXPLORER = 'https://testnet.bscscan.com';
 export const txLink = (hash: string) => `${EXPLORER}/tx/${hash}`;

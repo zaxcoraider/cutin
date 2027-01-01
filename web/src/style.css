@@ -916,3 +916,10 @@ main > .panel.wallet {
   min-width: 10rem;
   overflow-wrap: anywhere;
 }
+
+/* Short words in narrow columns stay in one piece. */
+.whole th,
+.whole td {
+  overflow-wrap: normal;
+  word-break: normal;
+}

@@ -1,0 +1,355 @@
+{
+  "recordedAt": "2027-01-01T11:19:45.939Z",
+  "chainId": 97,
+  "contract": "0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "introductions": ["104", "105", "106", "107"],
+  "introducers": [
+    "0x31B7F8f54D88AB5B60C3d27c2108F6E6e3599D50",
+    "0x730F7bCeA00df609565b9Ca623795bf6bBac00D7",
+    "0x3b43Bc83698e0d3Acb8Cf2d41a27fC977565Ad46",
+    "0xC5b650981645a8e74D1f92186EfcC35a4d16f0d5"
+  ],
+  "runs": [
+    {
+      "client": "42",
+      "start": "104",
+      "wallet": "0x1EC24da6C8fEe075918205A29B0546eDaab08fF1",
+      "winner": null,
+      "got": [
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        }
+      ],
+      "txs": {
+        "join": {
+          "hash": "0x04567676c7ce96ac0b80d3f9b47d2fc9c6acfdf7e228d0ca0c9e1c8bd670fb38",
+          "gas": "633502"
+        },
+        "check": {
+          "hash": "0x1d161f920eaf1c728455a83f65576f852847c31737406458cdbb9be122d0fb2f",
+          "gas": "609692"
+        },
+        "pay": {
+          "hash": "0xdd8de1bcfc66651a673026617cc53e4dd8b924360f13f2fad22e487e90132267",
+          "gas": "924701"
+        },
+        "claimBatch": {
+          "hash": "0xdde7e1467764a8274ba38bcd2af8ab871f452908f4e0285398d3bd2b7124bb1d",
+          "gas": "1742968"
+        },
+        "payAgain": {
+          "hash": "0x5d209ab71eccf618952a32ef899847898826e1028b8feb35c8875ffdc254093c",
+          "gas": "926641"
+        }
+      },
+      "singles": [
+        {
+          "hash": "0x1e58ed1e4ed5b6804749940a21e280c95b50f50bdac4cd7bdc8770f9861921e7",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x09c9bb91cbe4cf9c91d32f5b83f59f5437aa89a0600064598a0c7fdf9dc70152",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x5a4f0bc6d9412573211a2c01669b3f4b00e99e25deb79403cdac156a4cce5cba",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x69e103851d4f8ee31693410b9257279a6809e31235c86f4361e18d2d393b103e",
+          "gas": "490423"
+        }
+      ],
+      "cashback": {
+        "hash": "0x3d2f5321f4e6ceeaf6f7e30650d54929b508a1730c405a24813e2e242c8ba15d",
+        "gas": "477351"
+      }
+    },
+    {
+      "client": "43",
+      "start": "104",
+      "wallet": "0xb141D5631199Ac098C64776cb31EAe88CE59F96f",
+      "winner": 0,
+      "got": [
+        {
+          "batch": 40,
+          "single": 40
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        }
+      ],
+      "txs": {
+        "join": {
+          "hash": "0x5bcf2cd383a6ba45b022c653742e47644cf3ca38def63687929d8545e3eebd97",
+          "gas": "633514"
+        },
+        "check": {
+          "hash": "0x7433133ad9f69138dd59840125b36268cf354f53114ea126edeb87400d609595",
+          "gas": "609688"
+        },
+        "pay": {
+          "hash": "0xc7c8b489eb385a55dee9b34c4052b4216ae85277c8d9581ea1bb9e7aaf966d42",
+          "gas": "924701"
+        },
+        "claimBatch": {
+          "hash": "0xf6fa04fdb87f65545407f170ee4efcbeb8eca06eb89057302cf31a2f53c71108",
+          "gas": "1641364"
+        },
+        "payAgain": {
+          "hash": "0xaf9a98a9e657494da51db10f7ce3cd22b8d5026de42920e2a6cefb23ad808317",
+          "gas": "926665"
+        }
+      },
+      "singles": [
+        {
+          "hash": "0x8b7778938b051ff5b91dd5c0f57ebc772e41ce7aab3345a1347e910d877b8a27",
+          "gas": "490423"
+        },
+        {
+          "hash": "0xc70a0d4f3a0c403d06b024e84b294d2da6fce6bf228678301518be0ebb3d3647",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x51d7ad0cc39062eb7331d2f4653a2a96e5032c768f39442cdc775043809c6537",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x679a67ec465129d2c75781686a1c58072b6c28448cbb3d32de9585329bb49739",
+          "gas": "490423"
+        }
+      ],
+      "cashback": {
+        "hash": "0xfdbec9f9bd5cebdd990d8ee25cd3ddf9e334834f2dc37c301d43f1be209b5008",
+        "gas": "477351"
+      }
+    },
+    {
+      "client": "45",
+      "start": "104",
+      "wallet": "0xF8CBc45581394F3037328d4bF68174119ffecEd3",
+      "winner": 1,
+      "got": [
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 40,
+          "single": 40
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        }
+      ],
+      "txs": {
+        "join": {
+          "hash": "0xe4abf717a1a2582901735a72e1e064aa5acdf46b85217334a565ae11504a71a8",
+          "gas": "633514"
+        },
+        "check": {
+          "hash": "0xb2600bcf262ea60a0cf11c163e015679e262039ba1830f49353a5983649106d9",
+          "gas": "609688"
+        },
+        "pay": {
+          "hash": "0x04e0d29a43f0d6e3af68a97709d1003ea962e3c544df8574b3ad89d34ffeeffb",
+          "gas": "924701"
+        },
+        "claimBatch": {
+          "hash": "0x3ebbb41d562009e81009ed642c945833b20745110b72c488db42639a5190f6d7",
+          "gas": "1641360"
+        },
+        "payAgain": {
+          "hash": "0xd14d21f030fe5e9b84177d1d3a32fcfd08106b74c4aa18759d869302e24daaa4",
+          "gas": "926697"
+        }
+      },
+      "singles": [
+        {
+          "hash": "0xb9385b6be250f0fa0bb9047d0d31a0dc7211f5ba5d1b769d88aa39c68d4825b4",
+          "gas": "490419"
+        },
+        {
+          "hash": "0x23e1b951bc3c96638e781c00a09ca6e076133f4cfd2e00b09ed6a5c88f79e2b2",
+          "gas": "490419"
+        },
+        {
+          "hash": "0x9a4ab5f516fd617d762759402930bbc048ae95f5f115374891dcf8c0d9cd351d",
+          "gas": "490419"
+        },
+        {
+          "hash": "0xa3fed90224f98771a1884f4db4f2579ee44f9dcecdf7e0ab87ed7ebf81f57424",
+          "gas": "490423"
+        }
+      ],
+      "cashback": {
+        "hash": "0xbfe3991395f7436a4d44ef975213cc5c507f75c9bf08e09baad76e181e734be9",
+        "gas": "477347"
+      }
+    },
+    {
+      "client": "44",
+      "start": "104",
+      "wallet": "0x460E5085432C54d99D8668078DEc7b93dE22bCE2",
+      "winner": 2,
+      "got": [
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 40,
+          "single": 40
+        },
+        {
+          "batch": 0,
+          "single": 0
+        }
+      ],
+      "txs": {
+        "join": {
+          "hash": "0xe894918ba2e8c5d1f27cba06deeb2d2e041f94cabd69e3fb06a8d0ba0d598079",
+          "gas": "633502"
+        },
+        "check": {
+          "hash": "0x98fedd8f3d164c23c13069a86cf2fda13e4e4e983245a23a6caac790e3232ef4",
+          "gas": "609688"
+        },
+        "pay": {
+          "hash": "0x98840e818779458e5e97b2a0519bb27feb5789aa0bcbb343497b4e22cf4271be",
+          "gas": "924677"
+        },
+        "claimBatch": {
+          "hash": "0xb9485c15cf391a35e8fd5a3bc070865e3dba2f50bd78c9c4843d3faac56dd441",
+          "gas": "1641360"
+        },
+        "payAgain": {
+          "hash": "0xd1c66487f97c7524a501dc366c551029e37f065a37dc63f57ea16f8ed645fef3",
+          "gas": "926685"
+        }
+      },
+      "singles": [
+        {
+          "hash": "0x87bc9bbc2fa55e2cee4b98bcc43d4311c586946fa329b3dec57b07f315a4a6a4",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x068085743c6d04f8702e41e37633f8078a982dd7521dd373190f3cd586c1cc1f",
+          "gas": "490423"
+        },
+        {
+          "hash": "0xe6b0b34d7702dfdab34dc82c6e4eb9886ad695e431517ed8898feaeb0b74b0dc",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x67ee726b7ccb4352d4a786a8f48fdabce9662834a3519b8c6c0212d2e2eaca12",
+          "gas": "490423"
+        }
+      ],
+      "cashback": {
+        "hash": "0x15422e7e17b6c2efcbecd10b654717320461a31ec0692c1a5631fc69af15f2a4",
+        "gas": "477347"
+      }
+    },
+    {
+      "client": "46",
+      "start": "104",
+      "wallet": "0xCF779b94884F6732A72b75080A5e84C8daFbdd0A",
+      "winner": 3,
+      "got": [
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 0,
+          "single": 0
+        },
+        {
+          "batch": 40,
+          "single": 40
+        }
+      ],
+      "txs": {
+        "join": {
+          "hash": "0xd5ab25e457f510dea158dbf45f6cc82db8c84c0558e564bdb640affc33122779",
+          "gas": "593710"
+        },
+        "check": {
+          "hash": "0xbb697e6c933348d5be66071f0dde13573d44482fb4d34907f1a8535acbeb533d",
+          "gas": "609692"
+        },
+        "pay": {
+          "hash": "0x0dea6248c9ff0d94306ad073842948f92d8ff3751bab47d43f5f4fa45c1493d9",
+          "gas": "924697"
+        },
+        "claimBatch": {
+          "hash": "0x8e673b315bc6a2be4f7b414ff79140af1c26642ef586656ad5c224c57c4e76f7",
+          "gas": "1641364"
+        },
+        "payAgain": {
+          "hash": "0x8148457009066172ee96675d06916ad9dd7bc4d75d8497199fbff6156f184d4a",
+          "gas": "926701"
+        }
+      },
+      "singles": [
+        {
+          "hash": "0xa28eda2039d061080282ff942e62df335de5ceb627dc9e2904479f4ea27295dc",
+          "gas": "490423"
+        },
+        {
+          "hash": "0x9f31dc9cc418231aa48b3af4d79b6df0aa560cec62a744e8864c7a9d9e8d9342",
+          "gas": "490419"
+        },
+        {
+          "hash": "0x33e84a8427e23c7fae2a7109932ad5f51ce54bf48b1f5b4cf28cc92bfa1ba5f8",
+          "gas": "490419"
+        },
+        {
+          "hash": "0x0f0ae56930a1a71f58928fe5f0826bca762c1d392fa9a70fe4636de4d4948aa2",
+          "gas": "490419"
+        }
+      ],
+      "cashback": {
+        "hash": "0x0db4379e913762044c4c893f0050b8c4efe9b495f258a6e71097f67cc3446ed8",
+        "gas": "477347"
+      }
+    }
+  ]
+}

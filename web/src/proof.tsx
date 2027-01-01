@@ -1,5 +1,5 @@
 import { Page } from './parts.js';
-import { addressLink, demoRun, dollars, mainRun, recordedOn, sourceLink, txLink } from './record.js';
+import { addressLink, demoRun, dollars, mainRun, recordedOn, same, sourceLink, txLink } from './record.js';
 
 const ACL = '0x9Adac873Ae2f737AF011f0778305Cff0B220ac36';
 const RPC = 'https://bsc-testnet-dataseed.bnbchain.org';
@@ -92,6 +92,52 @@ export function Proof() {
             </p>
           </li>
         </ol>
+      </section>
+
+      <section>
+        <h2>Can the public see who won?</h2>
+        <p className="measure">
+          We tested it on the real testnet. Four introducers each sealed a company, and five clients joined. Every
+          introducer won once and lost four times, from the same wallet and the same place in the list. Then we compared
+          what the transactions show in public: each event, each step of the encrypted calculation, and the network fee.
+        </p>
+        <table className="plain whole">
+          <thead>
+            <tr>
+              <th scope="col">What the public sees</th>
+              <th scope="col">Won</th>
+              <th scope="col">Lost</th>
+              <th scope="col">Look</th>
+            </tr>
+          </thead>
+          <tbody>
+            {same.rows.map((r) => (
+              <tr key={r.what}>
+                <th scope="row">{r.what}</th>
+                <td>{r.winners}</td>
+                <td>{r.losers}</td>
+                <td>{r.same ? 'Same' : 'Different'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="measure">
+          In the last three rows, "won" means a client that somebody introduced. Two things differ without showing who
+          won: the first encrypted transaction in a block costs 4 gas more, and the first private payment a wallet ever
+          gets takes other steps.
+        </p>
+        <p className="measure">
+          Look at two claims side by side:{' '}
+          <a href={txLink(same.runs[1].singles[0].hash)} target="_blank" rel="noreferrer">
+            this one paid $40
+          </a>
+          ,{' '}
+          <a href={txLink(same.runs[3].singles[0].hash)} target="_blank" rel="noreferrer">
+            this one paid $0
+          </a>
+          . Or repeat the whole check in the project's folder. It needs no wallet and no key:
+        </p>
+        <pre tabIndex={0}>node scripts/same-record-check.ts</pre>
       </section>
 
       <section>
