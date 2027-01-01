@@ -295,5 +295,225 @@
       "wss://nym-gateway-04.swisscryptonodes.ch:9001",
       "https://csp.withgoogle.com"
     ]
+  },
+  {
+    "date": "2027-01-01T10:46:24.087Z",
+    "base": "https://cutin-eight.vercel.app",
+    "isDirect": true,
+    "company": "nym-trial-0384087.example",
+    "cut": "$400.00",
+    "times": {
+      "introducer: page and Nym ready": 0.9,
+      "introducer: got test BNB": 7.2,
+      "introducer: sealed a name": 13.4,
+      "client: page and Nym ready": 0.4,
+      "client: got test BNB": 7.5,
+      "client: joined": 19.4,
+      "client: compared the names": 2.3,
+      "client: got test dollars": 5.3,
+      "client: paid": 19.9,
+      "client: paid out the claims": 5.8,
+      "introducer: opened the cut": 19.2
+    },
+    "total": 101,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://cutin-eight.vercel.app",
+      "https://bsc-testnet-dataseed.bnbchain.org",
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://csp.withgoogle.com"
+    ]
+  },
+  {
+    "date": "2027-01-01T10:46:54.106Z",
+    "base": "https://cutin-eight.vercel.app",
+    "isDirect": true,
+    "company": "nym-trial-0414106.example",
+    "cut": "$400.00",
+    "times": {
+      "introducer: page and Nym ready": 0.2,
+      "introducer: got test BNB": 7.7,
+      "introducer: sealed a name": 13.4,
+      "client: page and Nym ready": 0.2,
+      "client: got test BNB": 9.5,
+      "client: joined": 16.4,
+      "client: compared the names": 2.3,
+      "client: got test dollars": 5.3,
+      "client: paid": 19.9,
+      "client: paid out the claims": 5.8,
+      "introducer: opened the cut": 19.2
+    },
+    "total": 100,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://cutin-eight.vercel.app",
+      "https://bsc-testnet-dataseed.bnbchain.org",
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://csp.withgoogle.com"
+    ]
+  },
+  {
+    "date": "2027-01-01T10:47:24.153Z",
+    "base": "https://cutin-eight.vercel.app",
+    "isDirect": true,
+    "company": "nym-trial-0444153.example",
+    "cut": "$400.00",
+    "times": {
+      "introducer: page and Nym ready": 0.2,
+      "introducer: got test BNB": 7.1,
+      "introducer: sealed a name": 12.9,
+      "client: page and Nym ready": 0.2,
+      "client: got test BNB": 9,
+      "client: joined": 15.9,
+      "client: compared the names": 2.3,
+      "client: got test dollars": 5.3,
+      "client: paid": 19.4,
+      "client: paid out the claims": 7.8,
+      "introducer: opened the cut": 18.7
+    },
+    "total": 99,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://cutin-eight.vercel.app",
+      "https://bsc-testnet-dataseed.bnbchain.org",
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://csp.withgoogle.com"
+    ]
+  },
+  {
+    "date": "2027-01-01T10:49:09.609Z",
+    "base": "https://cutin-eight.vercel.app",
+    "isDirect": false,
+    "company": "nym-trial-0549609.example",
+    "introducerSeen": "103.82.101.75",
+    "clientSeen": "91.226.227.190",
+    "cut": "$400.00",
+    "introducerCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 20,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 10,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "clientCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 57,
+        "blocked": 0,
+        "failed": 3
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 11,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 13,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 4,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "directAfterReady": [
+      "https://validator.nymtech.net/api/v1/nym-nodes/rewarded-set",
+      "https://validator.nymtech.net/api/v2/unstable/nym-nodes/skimmed/mixnodes/active?page=0",
+      "https://validator.nymtech.net/api/v2/unstable/nym-nodes/skimmed/entry-gateways?page=0",
+      "https://validator.nymtech.net/api/v1/nym-nodes/rewarded-set",
+      "https://validator.nymtech.net/api/v2/unstable/nym-nodes/skimmed/mixnodes/active?page=0",
+      "https://validator.nymtech.net/api/v2/unstable/nym-nodes/skimmed/entry-gateways?page=0"
+    ],
+    "bypass": {
+      "button": "Your browser blocked the direct call.",
+      "frame": "blocked",
+      "socket": "blocked",
+      "worker": "blocked"
+    },
+    "times": {
+      "introducer: page and Nym ready": 25.1,
+      "introducer: got test BNB": 35,
+      "introducer: sealed a name": 74,
+      "client: page and Nym ready": 32.6,
+      "client: got test BNB": 47.2,
+      "client: joined": 26.4,
+      "client: compared the names": 19.9,
+      "client: got test dollars": 17.8,
+      "client: paid": 77.4,
+      "client: paid out the claims": 95,
+      "introducer: opened the cut": 28.2
+    },
+    "total": 479,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://cutin-eight.vercel.app",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://validator.nymtech.net",
+      "wss://node-06.privacymeow.fyi:9001",
+      "wss://kh1.oceanus-nym-vpn-exit.ch:9001",
+      "https://csp.withgoogle.com"
+    ]
   }
 ]

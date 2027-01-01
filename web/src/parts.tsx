@@ -73,7 +73,7 @@ export function Page({ here, children }: { here?: 'demo' | 'proof' | 'use'; chil
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <footer>Built on BNB Smart Chain testnet with Zama. Test money only. Not audited.</footer>
+      <footer>Built on BNB Smart Chain testnet with Zama and Nym. Test money only. Not audited.</footer>
     </>
   );
 }
