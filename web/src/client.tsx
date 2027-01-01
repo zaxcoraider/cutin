@@ -3,7 +3,7 @@ import { type Hex, encodeFunctionData, isAddress, zeroHash } from 'viem';
 
 import { TEST_DOLLARS } from '../../shared/help.js';
 import { DomainError, normalizeDomain } from '../../shared/identity.js';
-import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
+import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send, sendTogether } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import type { Wallet } from './app/wallet.js';
@@ -95,6 +95,7 @@ export const Client = () => (
     title="Pay in private, get cashback"
     lead="Prove which company you are, pay the firm through CutIn, and get 1% back if somebody introduced you."
     onResumed={({ kind, note }) => {
+      if (kind === 'all claims' && note) save(dueKey(BigInt(note)), undefined);
       if (kind === 'pay' && note) save(dueKey(BigInt(note)), {} satisfies Due);
     }}
   >
@@ -499,17 +500,30 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
       async () => {
         // Always the whole list, winners and losers together, so this shows nothing about who won.
         const from = BigInt(due?.next ?? state.start);
-        for (let at = from; at < state.checked; at += CLAIMS) {
-          await send(wallet, 'claims', {
-            to: CUTIN,
-            data: encodeFunctionData({ abi: cutInAbi, functionName: 'claimBatch', args: [id, at, CLAIMS] }),
+        const claims: { call: { to: Hex; data: Hex }; next: bigint }[] = [];
+        for (let at = from; at < state.checked; at += CLAIMS)
+          claims.push({
+            call: {
+              to: CUTIN,
+              data: encodeFunctionData({ abi: cutInAbi, functionName: 'claimBatch', args: [id, at, CLAIMS] }),
+            },
+            next: at + CLAIMS,
           });
-          save(dueKey(id), { next: String(at + CLAIMS) } satisfies Due);
-        }
-        await send(wallet, 'cashback', {
+        const cashback = {
           to: CUTIN,
           data: encodeFunctionData({ abi: cutInAbi, functionName: 'claimCashback', args: [id] }),
-        });
+        };
+        // A test wallet sends all at once. A browser wallet asks for each, so there they go one by one.
+        const isSent =
+          wallet.kind === 'test' &&
+          (await sendTogether(wallet, 'all claims', [...claims.map((c) => c.call), cashback], String(id)));
+        if (!isSent) {
+          for (const { call, next } of claims) {
+            await send(wallet, 'claims', call);
+            save(dueKey(id), { next: String(next) } satisfies Due);
+          }
+          await send(wallet, 'cashback', cashback);
+        }
         save(dueKey(id), undefined);
       },
       'Everyone on your list got a sealed amount. Your cashback is in your balance.',

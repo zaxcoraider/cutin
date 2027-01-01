@@ -105,7 +105,15 @@ export async function fresh<T>(work: (at: At) => Promise<T>): Promise<T> {
 }
 
 /** `note` stays in this browser. It can hold a company name. */
-export type Sending = { kind: string; nonce: number; hash?: Hex; raw?: Hex; note?: string };
+export type Sending = {
+  kind: string;
+  nonce: number;
+  hash?: Hex;
+  raw?: Hex;
+  note?: string;
+  /** Sent together with this one, with the numbers just below it. So when this one is confirmed, these are too. */
+  before?: { hash: Hex; raw: Hex }[];
+};
 export type Done = { kind: string; note?: string; receipt: TransactionReceipt };
 const keyOf = (address: Hex) => `sending:${address.toLowerCase()}`;
 export const sendingOf = (address: Hex) => load<Sending>(keyOf(address));
@@ -129,10 +137,11 @@ export async function arrived(hash: Hex) {
 
 async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
   const receipt = await receiptOf(sending.hash);
+  const earlier = await Promise.all((sending.before ?? []).map(({ hash }) => receiptOf(hash)));
   forgetSending(address);
   sawOwn(receipt.blockNumber);
   nextNonce.set(address, Math.max(nextNonce.get(address) ?? 0, sending.nonce + 1));
-  if (receipt.status !== 'success') throw new AppError('FAILED');
+  if ([receipt, ...earlier].some((r) => r.status !== 'success')) throw new AppError('FAILED');
   return { kind: sending.kind, note: sending.note, receipt };
 }
 
@@ -175,10 +184,7 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
         });
         const hash = keccak256(raw);
         if (!save(keyOf(address), { ...sending, hash, raw })) throw new AppError('NO_STORAGE');
-        await pub.sendRawTransaction({ serializedTransaction: raw }).catch((error: unknown) => {
-          // The first try arrived and only its answer got lost.
-          if (!/already known|already exists|already imported|nonce too low/i.test(String(error))) throw error;
-        });
+        await deliver(raw);
         return await finish(address, { ...sending, hash });
       }
       if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
@@ -206,15 +212,66 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
     }
   });
 
+/** Sends a signed transaction. Sending the same one again is safe: it can count only once. */
+const deliver = (raw: Hex) =>
+  pub.sendRawTransaction({ serializedTransaction: raw }).catch((error: unknown) => {
+    // The first try arrived and only its answer got lost.
+    if (!/already known|already exists|already imported|nonce too low/i.test(String(error))) throw error;
+  });
+
+/**
+ * Sends several independent calls at once and waits for all of them. Only a test wallet can: it signs without asking.
+ * False, with nothing sent, when it holds too little for all at the same time. Then they have to go one by one.
+ */
+export const sendTogether = (wallet: Wallet, kind: string, calls: Call[], note?: string): Promise<boolean> =>
+  alone(wallet.address, async () => {
+    if (sendingOf(wallet.address)) throw new AppError('SLOW');
+    const { address, client } = wallet;
+    const { account } = client;
+    if (account.type !== 'local' || calls.length === 0) return false;
+    try {
+      const [gas, counted, gasPrice, balance] = await Promise.all([
+        fresh((at) => Promise.all(calls.map((call) => pub.estimateGas({ account: address, ...call, ...at })))),
+        pub.getTransactionCount({ address, blockTag: 'pending' }),
+        pub.getGasPrice(),
+        pub.getBalance({ address }),
+      ]);
+      const limits = gas.map((g) => (g * 125n) / 100n);
+      if (balance < limits.reduce((sum, limit) => sum + limit * gasPrice, 0n)) return false;
+      const first = Math.max(counted, nextNonce.get(address) ?? 0);
+      const signed = await Promise.all(
+        calls.map(async (call, i) => {
+          const raw = await account.signTransaction({
+            type: 'legacy',
+            chainId: chain.id,
+            nonce: first + i,
+            gas: limits[i],
+            gasPrice,
+            ...call,
+          });
+          return { raw, hash: keccak256(raw) };
+        }),
+      );
+      const last = signed[signed.length - 1];
+      const sending = { kind, note, nonce: first + calls.length - 1, ...last, before: signed.slice(0, -1) };
+      if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
+      await Promise.all(signed.map(({ raw }) => deliver(raw)));
+      await finish(address, sending);
+      return true;
+    } catch (error) {
+      throw problemOf(error);
+    }
+  });
+
 /** Picks up a transaction from before a refresh. Undefined when there is none. */
 export const resume = (address: Hex): Promise<Done | undefined> =>
   alone(address, async () => {
     const sending = sendingOf(address);
     if (!sending) return undefined;
-    const { hash, raw } = sending;
+    const { hash, raw, before = [] } = sending;
     if (!hash) throw new AppError('UNSURE', sending.kind);
     // Sending exactly the same one again is safe: it can count only once.
-    if (raw) await pub.sendRawTransaction({ serializedTransaction: raw }).catch(() => undefined);
+    if (raw) await Promise.all([...before, { raw }].map((t) => deliver(t.raw).catch(() => undefined)));
     return finish(address, { ...sending, hash });
   });
 
