@@ -13,6 +13,7 @@ Code: [`shared/identity.ts`](../shared/identity.ts) (names, used by browser and 
 
 - It sees the client's domain and wallet during the check. It stores neither and logs neither.
 - It never sees an introducer's company name. Introductions are sealed in the introducer's browser.
+- The blockchain never shows the domain. But while the file is online, anyone who opens it can see that this company uses CutIn. The client is told to delete it after joining.
 - The public file holds only a fingerprint of the token. It does not show the wallet, and a reader of the file cannot finish the check.
 - "This company already joined" is said only after the proof, so nobody can ask who the clients are.
 
@@ -27,7 +28,8 @@ Code: [`shared/identity.ts`](../shared/identity.ts) (names, used by browser and 
 ## Limits
 
 - The file proves control of a website, not that the person is an employee.
-- Websites that redirect `acme.com` to `www.acme.com` are refused, because redirects are never followed.
+- Redirects are never followed. If `acme.com` redirects, `www.acme.com` is asked directly, and nothing else.
+- Every name becomes its main domain, using the Public Suffix List: `pay.acme.com` and `acme.com` are one company, and the file must be on `acme.com`. A company with a second domain can still join again. A shared host that is not on the list would count as one company.
 - Request limits are counted in memory. On serverless hosting each running copy counts separately, so this only slows abuse down. A public launch needs a shared counter or the host's firewall limits.
 - The server is trusted: with its signer key, someone could sign for any company. The contract cannot replace that key.
 - Not yet run on a real host.

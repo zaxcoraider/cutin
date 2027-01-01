@@ -5,6 +5,7 @@
 // Not covered, because a web page cannot do it: loading the page itself, Zama's public key files (loaded openly before
 // Nym starts, the same for everyone) and browser wallets, which use their own connection.
 import { CUTIN, RPCS, SIMULATED } from './config.js';
+import { type Bypass, tryDirect } from '../../../shared/bypass.js';
 import { load, save } from './store.js';
 
 const KEY = 'private';
@@ -235,12 +236,19 @@ export async function seenAddress(): Promise<string | undefined> {
   const text = (await (await routed(ECHO)).text()).trim();
   return /^[\d.]{7,15}$|^[\da-f:]{3,39}$/i.test(text) ? text : undefined;
 }
-/** Makes a direct call on purpose, around our own code. True when the browser stopped it. */
-export async function tryBypass(): Promise<boolean> {
-  try {
-    await native(RPCS[0], { method: 'POST', mode: 'no-cors', body: '{}' });
-    return false;
-  } catch {
-    return true;
-  }
-}
+/** Makes a direct call on purpose, around our own code. */
+export const tryBypass = (): Promise<Bypass> =>
+  tryDirect(
+    () => native(RPCS[0], { method: 'POST', mode: 'no-cors', body: '{}' }),
+    (refused) => {
+      const see = (e: SecurityPolicyViolationEvent) => {
+        if (e.effectiveDirective === 'connect-src') refused(e.blockedURI);
+      };
+      document.addEventListener('securitypolicyviolation', see);
+      return () => {
+        document.removeEventListener('securitypolicyviolation', see);
+      };
+    },
+    RPCS[0],
+    () => new Promise((r) => setTimeout(r, 500)),
+  );

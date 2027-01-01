@@ -13,8 +13,14 @@ import { USD, setup } from './cutin.js';
 const FIRM_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80';
 const SIGNER_KEY = '0x4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356';
 
-export async function setupDemo(kits: number, change: Partial<DemoConfig> = {}) {
-  const s = await setup({ deposit: 0n, lifetime: 3_600n, maxActive: 10_000n });
+/** As on the real network: a deposit, and one live name per wallet. */
+const SETTINGS = { deposit: parseEther('0.001'), lifetime: 3_600n, maxActive: 1n };
+export async function setupDemo(
+  kits: number,
+  change: Partial<DemoConfig> = {},
+  settings: Partial<typeof SETTINGS> = {},
+) {
+  const s = await setup({ ...SETTINGS, ...settings });
   const { pub, token, usdc, cutIn, fhevm } = s;
   const seed = randomBytes(32);
   const wallets = kitWallets(seed);

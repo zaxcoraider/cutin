@@ -9,7 +9,7 @@ import { configVariable } from 'hardhat/config';
 import { type Hex, encodeFunctionData, formatEther, parseAbi, zeroHash } from 'viem';
 
 import { DEMO_SEED } from '../hardhat.config.js';
-import { FUNDING, ROLES, countKits, isFree, isReady, kitWallets } from '../server/demo-kits.js';
+import { FUNDING, ROLES, countKits, isFree, kitWallets, readyCheck } from '../server/demo-kits.js';
 import { PAYMENT } from '../shared/demo.js';
 
 const CONTRACT: Hex = '0xF4EA4fec3425f507f05237a117Ec6ba87A1a2680'; // the demo copy
@@ -45,7 +45,7 @@ const usdc = await pub.readContract({ address: token, abi, functionName: 'underl
 const gasPrice = await pub.getGasPrice();
 const bnb = (wei: bigint) => `${Number(formatEther(wei)).toFixed(5)} test BNB`;
 
-const total = await countKits(pub, wallets);
+const total = await countKits(pub, wallets, CONTRACT);
 const free = (await Promise.all(Array.from({ length: total }, (_, k) => isFree(pub as never, wallets, k)))).filter(
   Boolean,
 ).length;
@@ -156,5 +156,6 @@ if (PART === 'sweep') {
     await Promise.all([0, 1, 2, 3, 4].filter((k) => kit + k < total).map((k) => sweepKit(kit + k)));
   console.log(`swept back ${bnb(swept)}`);
 }
-if (PART === 'status' && total && !(await isReady(pub, wallets, total - 1))) throw new Error('Unexpected gap');
+if (PART === 'status' && total && !(await (await readyCheck(pub, wallets, CONTRACT))(total - 1)))
+  throw new Error('Unexpected gap');
 process.exit(0);

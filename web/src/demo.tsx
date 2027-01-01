@@ -113,7 +113,7 @@ const PROBLEMS: Record<DemoError, string> = {
   FAILED: 'The test network refused a transaction. Start again, or watch the recording instead.',
   SLOW: 'The test network is taking too long. Try again: nothing can be paid twice. Or watch the recording instead.',
   BUSY: 'The live demo has no free wallets right now. Watch the recording instead, or come back later.',
-  TOO_MANY_REQUESTS: 'You have used the live demo a lot this hour. Watch the recording instead, or come back later.',
+  TOO_MANY_REQUESTS: 'You have used the live demo a lot today. Watch the recording instead, or come back later.',
   TAKEN: 'Another visitor was faster and got these pretend people. Start again to get new ones.',
   EXPIRED: 'This run is more than 30 minutes old. Start again to get a new one.',
   BAD_REQUEST: 'This run got mixed up. Start again to get a new one.',

@@ -40,11 +40,37 @@ void describe('company names', () => {
 
   void it('gives different companies different 128-bit IDs, and never changes them', () => {
     assert.notEqual(companyId('acme.com'), companyId('acme.org'));
-    assert.notEqual(companyId('acme.com'), companyId('shop.acme.com'));
+    assert.notEqual(companyId('one.vercel.app'), companyId('two.vercel.app'));
     // Fixed values. If one changes, introductions that are already sealed stop matching.
     // The second is what scripts/demo-run.ts sealed on testnet.
     assert.ok(companyId('acme.com') < 2n ** 128n);
     assert.equal(companyId('harbor-studio.example').toString(16), '8b536e206453caa3f4ea20950a531b');
+  });
+
+  void it('gives the same name when it is run twice, and the same company for every subdomain', () => {
+    const same = [
+      'acme.com',
+      'www.www.acme.com',
+      'www.pay.acme.com',
+      'pay.acme.com',
+      'a.b.c.acme.com',
+      'x@eu.acme.com',
+    ];
+    for (const s of same) assert.equal(normalizeDomain(s), 'acme.com', s);
+    const others = ['shop.acme.co.uk', 'www.www.com', 'www.co.uk.com', 'a.harbor.example', 'x.münchen.de', 'www.ck'];
+    for (const s of [...same, ...others]) assert.equal(normalizeDomain(normalizeDomain(s)), normalizeDomain(s), s);
+    assert.equal(normalizeDomain('shop.acme.co.uk'), 'acme.co.uk');
+    assert.equal(normalizeDomain('a.harbor.example'), 'harbor.example');
+  });
+
+  void it('keeps companies on shared hosts apart, and refuses the host itself', () => {
+    for (const host of ['vercel.app', 'github.io', 'pages.dev', 'web.app', 'myshopify.com']) {
+      assert.equal(normalizeDomain(`www.one.${host}`), `one.${host}`);
+      assert.notEqual(companyId(`one.${host}`), companyId(`two.${host}`));
+      assert.equal(problemOf(host), 'INVALID_DOMAIN', host);
+    }
+    assert.equal(problemOf('co.uk'), 'INVALID_DOMAIN');
+    assert.equal(problemOf('mail.gmail.com'), 'FREE_EMAIL_PROVIDER');
   });
 
   void it('refuses things that are not a public domain', () => {
@@ -73,12 +99,13 @@ void describe('website file', () => {
   const folder = mkdtempSync(path(tmpdir(), 'cutin-test-'));
   const good = fileContent('some token');
   let hits = 0;
-  let answer: (res: ServerResponse) => void = () => undefined;
+  let answer: (res: ServerResponse, host?: string) => void = () => undefined;
+  const asked: string[] = [];
   let options: FetchOptions;
   const files = { key: path(folder, 'key.pem'), cert: path(folder, 'cert.pem') };
   execFileSync(
     'openssl',
-    `req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=acme.com -addext subjectAltName=DNS:acme.com -keyout ${files.key} -out ${files.cert}`.split(
+    `req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=acme.com -addext subjectAltName=DNS:acme.com,DNS:www.acme.com -keyout ${files.key} -out ${files.cert}`.split(
       ' ',
     ),
     { stdio: 'ignore' },
@@ -86,7 +113,8 @@ void describe('website file', () => {
   const cert = readFileSync(files.cert, 'utf8');
   const site = createServer({ key: readFileSync(files.key), cert }, (req, res) => {
     hits++;
-    if (req.url === '/.well-known/cutin.txt') answer(res);
+    asked.push(req.headers.host?.split(':')[0] ?? '');
+    if (req.url === '/.well-known/cutin.txt') answer(res, asked.at(-1));
     else res.writeHead(200).end(good);
   });
 
@@ -133,8 +161,36 @@ void describe('website file', () => {
       answer = (res) => res.writeHead(status, { location: '/copy.txt' }).end(good);
       const before = hits;
       assert.equal(await check(), 'SITE_REDIRECTS');
-      assert.equal(hits, before + 1);
+      assert.equal(hits, before + 2); // acme.com and www.acme.com once each, and never /copy.txt
     }
+  });
+
+  void it('asks www.acme.com directly when acme.com redirects', async () => {
+    const www = (reply: (res: ServerResponse) => void) => {
+      asked.length = 0;
+      answer = (res, host) => {
+        if (host === 'acme.com') res.writeHead(301, { location: 'https://evil.example/cutin.txt' }).end();
+        else reply(res);
+      };
+    };
+    www((res) => res.writeHead(200).end(good));
+    assert.equal(await check(), null);
+    assert.deepEqual(asked, ['acme.com', 'www.acme.com']);
+    www((res) => res.writeHead(200).end('other'));
+    assert.equal(await check(), 'FILE_WRONG');
+    www((res) => res.writeHead(404).end());
+    assert.equal(await check(), 'FILE_NOT_FOUND');
+    // The www address gets the same protection against private networks.
+    www((res) => res.writeHead(200).end(good));
+    const resolve = (name: string) =>
+      Promise.resolve([{ address: name.startsWith('www.') ? '10.0.0.1' : '127.0.0.1', family: 4 }]);
+    assert.equal(await check({ resolve, isAllowed: (a) => a === '127.0.0.1' }), 'SITE_REDIRECTS');
+    assert.deepEqual(asked, ['acme.com']);
+    // Without a redirect, nothing else is asked.
+    asked.length = 0;
+    answer = (res) => res.writeHead(404).end();
+    assert.equal(await check(), 'FILE_NOT_FOUND');
+    assert.deepEqual(asked, ['acme.com']);
   });
 
   void it('stops reading a huge file', async () => {
@@ -402,6 +458,21 @@ void describe('identity server', () => {
     w.website.clear();
     const [client, nobody] = [await claim(8, 'acme.com', false), await claim(8, 'nobody.com', false)];
     assert.deepEqual(client, nobody);
+  });
+
+  void it('does not let a company join again with another spelling or a subdomain', async () => {
+    const w = await world();
+    const claim = async (i: number, domain: string) => {
+      const who = { domain, wallet: w.address(i), mode: 'website' };
+      const start = await w.ask('start', who);
+      assert.equal(start.file?.url, 'https://acme.com/.well-known/cutin.txt', domain);
+      w.website.set('acme.com', start.file.content);
+      return w.ask('confirm', { ...who, token: start.token });
+    };
+    await w.joinWith(9, await claim(9, 'acme.com'));
+    for (const domain of ['www.www.acme.com', 'pay.acme.com', 'ana@eu.acme.com'])
+      assert.equal((await claim(8, domain)).error, 'COMPANY_ALREADY_JOINED', domain);
+    assert.equal(await w.cutIn.read.clientCount(), 1n);
   });
 
   void it('stops when its key is not the one in the contract', async () => {

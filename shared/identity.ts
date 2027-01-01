@@ -1,5 +1,6 @@
 // Company names, shared by the website (browser) and the identity server. Both must turn the same name into the
 // same number, so neither may have its own copy of these functions.
+import { getDomain } from 'tldts';
 import { keccak256, toHex } from 'viem';
 
 export type DomainProblem = 'INVALID_DOMAIN' | 'FREE_EMAIL_PROVIDER';
@@ -33,7 +34,11 @@ const NOT_PUBLIC = new Set(
   'localhost local internal intranet lan home corp private test invalid onion arpa alt'.split(' '),
 );
 
-/** "Ana@www.Acme.com. " -> "acme.com". Throws DomainError. */
+/**
+ * "Ana@www.pay.Acme.com. " -> "acme.com". Throws DomainError. Every name becomes its main domain, so one company cannot
+ * join again with a subdomain. The Public Suffix List knows which endings are shared: "acme.co.uk", "acme.vercel.app" and
+ * "acme.github.io" are main domains, while "co.uk", "vercel.app" and "github.io" stand for no company.
+ */
 export function normalizeDomain(input: string): string {
   const bad = () => new DomainError('INVALID_DOMAIN');
   const text = input.trim();
@@ -51,7 +56,6 @@ export function normalizeDomain(input: string): string {
     throw bad();
   }
   if (domain.endsWith('.')) domain = domain.slice(0, -1);
-  if (domain.startsWith('www.') && domain.slice(4).includes('.')) domain = domain.slice(4);
 
   const labels = domain.split('.');
   const tld = labels.at(-1) ?? '';
@@ -59,8 +63,10 @@ export function normalizeDomain(input: string): string {
   if (!labels.every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) throw bad();
   if (!/^([a-z]{2,}|xn--[a-z0-9-]+)$/.test(tld)) throw bad(); // also refuses IP addresses
   if (NOT_PUBLIC.has(tld)) throw bad();
-  if (isFreeEmail(domain)) throw new DomainError('FREE_EMAIL_PROVIDER');
-  return domain;
+  const main = getDomain(domain, { allowPrivateDomains: true });
+  if (isFreeEmail(domain) || (main && isFreeEmail(main))) throw new DomainError('FREE_EMAIL_PROVIDER');
+  if (!main) throw bad(); // the ending itself, like co.uk or vercel.app
+  return main;
 }
 
 /** The number that gets sealed: keccak256("cutin:v1:" + domain), cut to its first 128 bits. */

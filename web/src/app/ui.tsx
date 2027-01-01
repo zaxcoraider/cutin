@@ -39,13 +39,14 @@ export const usd = (units: bigint) =>
 export const bnb = (wei: bigint) => Number(formatEther(wei)).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
 
 const REASONS: Record<string, string> = {
-  TooManyIntroductions: 'This wallet already has 10 sealed names. Take back the deposit of an expired one first.',
+  TooManyIntroductions:
+    'This wallet already has the most sealed names it can have. Take back the deposit of an expired one first.',
   CompanyAlreadyJoined: 'This company already joined with another wallet.',
   AlreadyClient: 'That wallet already belongs to a client.',
   SignatureExpired: 'The proof is more than 15 minutes old. Prove the company again.',
   StillChecking: 'The sealed names are not all compared yet. Compare them first.',
   NoLinkOffer: 'This offer was taken back.',
-  NotExpired: 'The 90 days are not over yet, so the deposit has to stay.',
+  NotExpired: 'This name has not expired yet, so the deposit has to stay.',
   AlreadyRefunded: 'This deposit was already paid back.',
 };
 const PROBLEMS: Record<AppError['code'], string> = {
@@ -59,7 +60,8 @@ const PROBLEMS: Record<AppError['code'], string> = {
   SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
   FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
   BUSY: 'Another tab is using this wallet. Finish there first.',
-  UNSURE: 'This page closed while your wallet was asking.',
+  UNSURE: 'We can’t see how your last transaction ended. Press "Check again".',
+  CANCELLED: 'That transaction was cancelled or replaced in your wallet, so it did not count. You can try again.',
   NO_STORAGE:
     'This browser does not let the page save anything, so a refresh could lose your place. Use a normal window.',
   UNREADABLE: 'Zama has not opened this amount yet. It stays safe on the network. Try again in a minute.',
@@ -162,7 +164,7 @@ export function Button({
 
 const HELP: Record<HelpError, string> = {
   BAD_REQUEST: 'That did not work. Reload the page and try again.',
-  TOO_MANY_REQUESTS: 'You asked for test money many times this hour. Try again later.',
+  TOO_MANY_REQUESTS: 'You already got a lot of test money. Try again later.',
   ALREADY: 'This wallet already has enough.',
   EMPTY: 'Our test wallet is empty right now. Get free test BNB from the BNB Chain faucet instead.',
   TRY_AGAIN: 'The test network did not answer. Try again in a moment.',
@@ -478,8 +480,8 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                 <section className="panel">
                   <h2>Check your wallet first</h2>
                   <p className="measure">
-                    This page closed while {wallet.name} was asking you to confirm something. If the question is still
-                    open there, reject it. If you already confirmed, wait a few seconds, then look at your{' '}
+                    We can't see how your last transaction ended. If {wallet.name} still shows a question, reject it. If
+                    you already confirmed, sped up or cancelled one, wait a few seconds, then look at your{' '}
                     <a href={explorer('address', wallet.address)} target="_blank" rel="noreferrer">
                       latest transactions
                     </a>

@@ -15,7 +15,10 @@ const READERS = [
   { what: 'A payment', who: 'The wallet that paid' },
   { what: 'Cashback', who: 'The client' },
   { what: "The firm's share", who: 'The firm. A smaller share tells it that some introduction won' },
-  { what: "The client's web address at sign-up", who: 'Our identity server, only during the check' },
+  {
+    what: "The client's web address at sign-up",
+    who: 'Our identity server during the check, and anyone who opens the proof file while it is online',
+  },
   { what: 'Which wallet joined, paid or claimed, and when', who: 'Everyone' },
 ];
 

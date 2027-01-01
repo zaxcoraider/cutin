@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { type Hex, encodeFunctionData, parseEventLogs, zeroHash } from 'viem';
 
+import { type OwnName, ownNames } from '../../shared/own-names.js';
 import { DomainError, companyId, isPretendCompany, normalizeDomain } from '../../shared/identity.js';
-import { type At, type Done, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
-import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
+import { type At, type Done, cutIn, fresh, inGroups, problemOf, pub, send } from './app/chain.js';
+import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import { Button, type Ready, Status, WalletPage, bnb, day, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
-type Mine = { id: bigint; expiresAt: bigint; refunded: boolean };
 type Settings = { deposit: bigint; days: number; most: bigint; active: bigint };
 
-const namesKey = (address: Hex) => `names:${address.toLowerCase()}`;
+const namesKey = (address: Hex) => here('names', address);
 const namesOf = (address: Hex) => load<Record<string, string>>(namesKey(address)) ?? {};
 
 /** The network knows the number of the introduction, this browser knows the name. This puts them together. */
@@ -52,7 +52,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
   const { address } = wallet;
   const [text, setText] = useState('');
   const [settings, setSettings] = useState<Settings>();
-  const [mine, setMine] = useState<Mine[]>();
+  const [mine, setMine] = useState<OwnName[]>();
   const [balance, setBalance] = useState<{ handle: Hex; units?: bigint }>();
   const [done, setDone] = useState('');
   const { run, say, setProblem } = work;
@@ -95,17 +95,17 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
           ...at,
         }),
       ]);
-      const all = await inGroups(newest(count), async (id) => ({
-        id,
-        info: await pub.readContract({ ...cutIn, functionName: 'introductionInfo', args: [id], ...at }),
-      }));
+      const all = await ownNames(
+        (ids) =>
+          inGroups(ids, (id) => pub.readContract({ ...cutIn, functionName: 'introductionInfo', args: [id], ...at })),
+        address,
+        count,
+        active,
+        Object.keys(namesOf(address)).map(BigInt),
+      );
       if (old) return;
       setSettings({ deposit, days: Math.round(Number(lifetime) / 86_400), most, active });
-      setMine(
-        all
-          .filter(({ info }) => info[0].toLowerCase() === address.toLowerCase())
-          .map(({ id, info }) => ({ id, expiresAt: info[1], refunded: info[2] })),
-      );
+      setMine(all);
       setBalance((b) => (b?.handle === handle ? b : { handle }));
     };
     fresh(load).catch((error: unknown) => {

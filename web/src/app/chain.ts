@@ -12,7 +12,8 @@ import {
   keccak256,
 } from 'viem';
 
-import { CUTIN, RPCS, chain, cutInAbi } from './config.js';
+import { type Waiting, whatHappened } from '../../../shared/replaced.js';
+import { CUTIN, RPCS, TOKEN, chain, cutInAbi, here, tokenAbi } from './config.js';
 import { PRIVATE } from './private.js';
 import { load, save } from './store.js';
 import { type Wallet, chainOf } from './wallet.js';
@@ -39,6 +40,7 @@ export type Problem =
   | 'FAILED' // refused by the contract; `detail` names the reason
   | 'BUSY' // another tab is sending
   | 'UNSURE' // the page closed while the wallet was asking
+  | 'CANCELLED' // replaced in the visitor's wallet, so it never counted
   | 'NO_STORAGE'
   | 'UNREADABLE' // Zama did not open a sealed amount
   | 'UNSEALED'; // encrypting did not work
@@ -111,11 +113,13 @@ export type Sending = {
   hash?: Hex;
   raw?: Hex;
   note?: string;
+  /** Only for browser wallets, which can replace a transaction: what it did, and how things were before it. */
+  call?: { to: Hex; data: Hex; since: string; balance: Hex };
   /** Sent together with this one, with the numbers just below it. So when this one is confirmed, these are too. */
   before?: { hash: Hex; raw: Hex }[];
 };
 export type Done = { kind: string; note?: string; receipt: TransactionReceipt };
-const keyOf = (address: Hex) => `sending:${address.toLowerCase()}`;
+const keyOf = (address: Hex) => here('sending', address);
 export const sendingOf = (address: Hex) => load<Sending>(keyOf(address));
 export const forgetSending = (address: Hex) => save(keyOf(address), undefined);
 
@@ -135,8 +139,57 @@ export async function arrived(hash: Hex) {
   sawOwn(blockNumber);
 }
 
+const balanceOf = (address: Hex) =>
+  fresh((at) =>
+    pub.readContract({ address: TOKEN, abi: tokenAbi, functionName: 'confidentialBalanceOf', args: [address], ...at }),
+  );
+const pauseFor = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits for a browser wallet's transaction, also when the visitor speeds it up or cancels it there. */
+async function outcomeOf(address: Hex, sending: Sending & { hash: Hex }): Promise<TransactionReceipt> {
+  const { hash, call } = sending;
+  if (!call) return receiptOf(hash);
+  const waiting: Waiting = { address, hash, nonce: sending.nonce, isSure: false, ...call, since: BigInt(call.since) };
+  for (const start = Date.now(); Date.now() - start < 60_000;) {
+    if (!waiting.isSure) {
+      // The wallet chooses the number itself, so the page asks the network for the real one.
+      const seen = await pub.getTransaction({ hash }).catch(() => undefined);
+      if (seen) {
+        Object.assign(waiting, { nonce: seen.nonce, isSure: true });
+        save(keyOf(address), { ...sending, nonce: seen.nonce });
+      }
+    }
+    const outcome = await whatHappened(
+      {
+        receipt: (h) => pub.getTransactionReceipt({ hash: h }).catch(() => undefined),
+        count: (a) => pub.getTransactionCount({ address: a }),
+        newestBlock: () => pub.getBlockNumber({ cacheTime: 0 }),
+        block: async (blockNumber) => (await pub.getBlock({ blockNumber, includeTransactions: true })).transactions,
+        pause: () => pauseFor(1_000),
+      },
+      waiting,
+    ).catch(() => ({ what: 'waiting' }) as const); // one failed answer does not matter
+    if (outcome.what === 'done') return outcome.receipt;
+    if (outcome.what === 'cancelled') {
+      forgetSending(address);
+      throw new AppError('CANCELLED');
+    }
+    if (outcome.what === 'unknown') {
+      // Only a payment and a sealed name cost something again. Everything else is refused or does nothing the second time.
+      const isHarmless = sending.kind !== 'pay' && sending.kind !== 'seal';
+      // Every payment changes the sealed balance. Unchanged means that it did not happen, so trying again is safe.
+      if (isHarmless || (sending.kind === 'pay' && (await balanceOf(address)) === call.balance)) {
+        forgetSending(address);
+        throw new AppError('CANCELLED');
+      }
+      throw new AppError('UNSURE', sending.kind); // the visitor looks in the wallet; nothing is sent until then
+    }
+    await pauseFor(1_000);
+  }
+  throw new AppError('SLOW');
+}
+
 async function finish(address: Hex, sending: Sending & { hash: Hex }): Promise<Done> {
-  const receipt = await receiptOf(sending.hash);
+  const receipt = await outcomeOf(address, sending);
   const earlier = await Promise.all((sending.before ?? []).map(({ hash }) => receiptOf(hash)));
   forgetSending(address);
   sawOwn(receipt.blockNumber);
@@ -187,6 +240,8 @@ export const send = (wallet: Wallet, kind: string, call: Call, note?: string): P
         await deliver(raw);
         return await finish(address, { ...sending, hash });
       }
+      const [since, sealedBalance] = await Promise.all([pub.getBlockNumber({ cacheTime: 0 }), balanceOf(address)]);
+      sending.call = { to: call.to, data: call.data, since: String(since), balance: sealedBalance };
       if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
       const hash = await client.request({
         method: 'eth_sendTransaction',

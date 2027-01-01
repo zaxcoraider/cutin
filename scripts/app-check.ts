@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { type Browser, type Page, chromium } from 'playwright';
-import { type Hex, createPublicClient, http, isHex } from 'viem';
+import { type Hex, createPublicClient, http, isHex, keccak256 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 const BASE = process.env.BASE ?? 'http://localhost:4173';
@@ -23,7 +23,7 @@ const check = (what: string, ok: boolean, more = '') => {
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 /** A stand-in for MetaMask that signs with a public test key. `behave` can refuse, or be on another network. */
-type Behave = { refuse: boolean; chainId: number };
+type Behave = { refuse: boolean; chainId: number; replace?: 'cancel' | 'speed up'; first: number };
 async function giveWallet(page: Page, key: Hex, behave: Behave) {
   const account = privateKeyToAccount(key);
   const url = `${BASE}/api/sim/rpc`;
@@ -53,6 +53,13 @@ async function giveWallet(page: Page, key: Hex, behave: Behave) {
       } as const;
       try {
         const serializedTransaction = await account.signTransaction(tx);
+        if (behave.replace && behave.first-- <= 0) {
+          // The visitor presses "cancel" or "speed up" in the wallet: another transaction takes its number.
+          const other = behave.replace === 'cancel' ? { to: account.address, data: '0x', value: 0n } : {};
+          const signed = await account.signTransaction({ ...tx, ...other, gasPrice: gasPrice * 2n } as typeof tx);
+          await reader.sendRawTransaction({ serializedTransaction: signed });
+          return { ok: keccak256(serializedTransaction) }; // the page is told about the first one only
+        }
         return { ok: await reader.sendRawTransaction({ serializedTransaction }) };
       } catch (error) {
         console.log(`  test wallet: ${String(error).slice(0, 600)}`);
@@ -169,11 +176,20 @@ try {
   await client.press('Join as this company');
   await client.press('Compare the names');
   await client.press(/Get \$20,000/);
+  for (const text of ['10,50', '1e4', '0x10']) {
+    await client.page.getByLabel('Amount in test dollars').fill(text);
+    await client.press('Pay the firm');
+    await client.page.locator('.problem', { hasText: 'Type a plain amount' }).waitFor();
+  }
+  check('unclear amounts are refused', true);
   await client.page.getByLabel('Amount in test dollars').fill('50,000');
   await client.press('Pay the firm');
   await client.sees("You have $20,000.00, so you can't pay $50,000.00.");
   check('it warns when the balance is too low', true);
+  await client.press('Get more test dollars');
+  await client.page.getByRole('button', { name: 'Get more test dollars' }).waitFor({ state: 'detached' });
   await client.page.getByLabel('Amount in test dollars').fill('10,000');
+  check('it shows the exact amount', (await client.page.getByText('You will pay exactly $10,000.00.').count()) === 1);
   await client.shot('client-pay');
   await client.press('Pay the firm');
   // Refresh while the payment is on its way: written down in this browser, not confirmed yet.
@@ -189,7 +205,7 @@ try {
   await client.page.getByRole('button', { name: 'Open' }).first().click();
   await client.page.locator('.rows strong').first().waitFor();
   const left = await client.page.locator('.rows strong').first().textContent();
-  check('a refresh while paying pays once, and 1% comes back', left === '$10,100.00', String(left));
+  check('a refresh while paying pays once, and 1% comes back', left === '$30,100.00', String(left));
   await client.shot('client-paid');
 
   // ---------------------------------------------------------------- back to the introducer
@@ -202,7 +218,7 @@ try {
   if (simulated) {
     // -------------------------------------------------------------- the firm, with a browser wallet
     const firm = await person(browser);
-    const behave: Behave = { refuse: true, chainId: 1 };
+    const behave: Behave = { refuse: true, chainId: 1, first: 0 };
     await giveWallet(firm.page, isHex(FIRM_KEY) ? FIRM_KEY : '0x', behave);
     await firm.page.goto(`${BASE}/firm`);
     await firm.sees('Joined as a client');
@@ -222,7 +238,7 @@ try {
 
     // -------------------------------------------------------------- a second wallet of the client
     const other = await person(browser);
-    const fox: Behave = { refuse: false, chainId: 31337 };
+    const fox: Behave = { refuse: false, chainId: 31337, first: 0 };
     await giveWallet(other.page, isHex(OTHER_KEY) ? OTHER_KEY : '0x', fox);
     const address = privateKeyToAccount(OTHER_KEY).address;
     const offer = async () => {
@@ -244,7 +260,23 @@ try {
     const saysPaid = await other.page.getByText('Paid. Now pay').count();
     check('a refused payment does not count as paid', saysPaid === 0);
     fox.refuse = false;
+    fox.replace = 'cancel';
+    const cancelled = async (first: number) => {
+      fox.first = first; // how many go through before one is cancelled
+      await other.press('Pay the firm');
+      await other.sees('That transaction was cancelled or replaced in your wallet');
+    };
+    await cancelled(0);
+    check('a cancelled permission can be given again', true);
+    await cancelled(1);
+    const stillUnpaid = (await other.page.getByText('Paid. Now pay').count()) === 0;
+    check('a payment cancelled in the wallet can be tried again', stillUnpaid);
+    fox.replace = 'speed up';
+    fox.first = 0;
     await other.press('Pay the firm');
+    await other.sees('Paid. Now pay');
+    check('a payment sped up in the wallet counts once', true);
+    fox.replace = undefined;
     await other.press("Pay everyone's claims");
     await other.sees('Everyone on your list got a sealed amount.');
     await ana.press('Check for new payments');
@@ -253,9 +285,15 @@ try {
     check("a second wallet's payment counts too", both === '$800.00', String(both));
 
     // -------------------------------------------------------------- the page closes while the wallet is asking
-    await other.page.evaluate((a) => {
-      localStorage.setItem(`cutin:v1:sending:${a.toLowerCase()}`, JSON.stringify({ kind: 'pay', nonce: 1 }));
-    }, address);
+    const keys = await ana.page.evaluate<string[]>('Object.keys(localStorage)');
+    const contract = /names:(0x[0-9a-f]{40}):0x[0-9a-f]{40}$/.exec(keys.find((k) => k.includes('names:')) ?? '')?.[1];
+    check('saved names belong to one contract', contract !== undefined, keys.join(' '));
+    await other.page.evaluate(
+      (key) => {
+        localStorage.setItem(key, JSON.stringify({ kind: 'pay', nonce: 1 }));
+      },
+      `cutin:v1:sending:${contract ?? ''}:${address.toLowerCase()}`,
+    );
     await other.page.reload();
     await other.sees('Check your wallet first');
     await other.press('I checked, continue');

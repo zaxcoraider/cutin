@@ -1,6 +1,7 @@
 // The private mode switch, the wait for Nym, and the list of connections that anyone can check.
 import { useEffect, useState } from 'react';
 
+import type { Bypass } from '../../../shared/bypass.js';
 import { type Route, routesSoFar, seenAddress, setPrivate, startPrivate, tryBypass, watchRoutes } from './private.js';
 
 export const PrivateOffer = () => (
@@ -99,7 +100,7 @@ const middle = (ms: number[]) => [...ms].sort((a, b) => a - b)[Math.floor(ms.len
 export function PrivateOn() {
   const [address, setAddress] = useState<string>();
   const [routes, setRoutes] = useState<Route[]>(routesSoFar);
-  const [bypass, setBypass] = useState<boolean>();
+  const [bypass, setBypass] = useState<Bypass>();
   useEffect(() => {
     let old = false;
     void seenAddress().then(
@@ -167,10 +168,12 @@ export function PrivateOn() {
         </button>
         <div role="status" className="status">
           {bypass !== undefined && (
-            <p className={bypass ? undefined : 'problem'}>
-              {bypass
+            <p className={bypass === 'got out' ? 'problem' : undefined}>
+              {bypass === 'blocked'
                 ? 'Your browser blocked the direct call.'
-                : 'The direct call got out. Turn off private mode and tell us.'}
+                : bypass === 'got out'
+                  ? 'The direct call got out. Turn off private mode and tell us.'
+                  : 'This test did not work: the call failed, but not because your browser blocked it. Try again.'}
             </p>
           )}
         </div>

@@ -9,6 +9,8 @@ import { USD, setup } from '../test-support/cutin.js';
 import { setupHelper } from '../test-support/helper.js';
 
 const newWallet = () => privateKeyToAccount(generatePrivateKey()).address;
+const post = (body: object) =>
+  new Request('https://cutin.example/api/wallet/help', { method: 'POST', body: JSON.stringify(body) });
 const prepare = async (change: Partial<HelperConfig> = {}, dollars = 100_000n * USD) => {
   const s = await setup();
   const config = await setupHelper(s, dollars);
@@ -43,6 +45,70 @@ void describe('test money for new visitors', () => {
     assert.notEqual(balance, zeroHash);
     assert.equal((await ask({ wallet, kind: 'money' })).error, 'ALREADY');
     assert.equal(await token.read.confidentialBalanceOf([wallet]), balance);
+  });
+
+  void it('waits for the same transaction when the network says it is already known', async () => {
+    const { pub, config } = await prepare();
+    for (const answer of ['already known', 'nonce too low', 'timeout', 'fetch failed']) {
+      let sends = 0;
+      const client = new Proxy(pub, {
+        get: (target, key) =>
+          key === 'sendRawTransaction'
+            ? async (tx: never) => {
+                const hash = await pub.sendRawTransaction(tx);
+                if (sends++ === 0) throw new Error(answer); // it arrived, only the answer got lost
+                return hash;
+              }
+            : (Reflect.get(target, key) as unknown),
+      });
+      const wallet = newWallet();
+      const res = await createHelper({ ...config, client })(post({ wallet, kind: 'gas' }));
+      assert.equal(res.status, 200, answer);
+      assert.equal(await pub.getBalance({ address: wallet }), GAS_GIFT, answer);
+    }
+  });
+
+  void it('never sends a second gift while the first one may still arrive', async () => {
+    const { pub, config } = await prepare();
+    const sent = new Set<string>();
+    let isDown = true;
+    const client = new Proxy(pub, {
+      get: (target, key) =>
+        key === 'sendRawTransaction'
+          ? (tx: { serializedTransaction: `0x${string}` }) => {
+              sent.add(tx.serializedTransaction);
+              return isDown ? Promise.reject(new Error('fetch failed')) : pub.sendRawTransaction(tx);
+            }
+          : (Reflect.get(target, key) as unknown),
+    });
+    const help = createHelper({ ...config, client, patience: { confirm: 300, pause: 20 } });
+    const wallet = newWallet();
+    assert.equal((await help(post({ wallet, kind: 'gas' }))).status, 503);
+    assert.equal((await help(post({ wallet, kind: 'gas' }))).status, 503);
+    isDown = false;
+    assert.equal((await help(post({ wallet, kind: 'gas' }))).status, 200);
+    assert.equal(sent.size, 1); // always the very same transaction
+    assert.equal(await pub.getBalance({ address: wallet }), GAS_GIFT);
+  });
+
+  void it('gives one gift when the same wallet asks twice at the same moment', async () => {
+    const { ask, pub } = await prepare();
+    const wallet = newWallet();
+    await Promise.all([1, 2, 3].map(() => ask({ wallet, kind: 'gas' })));
+    assert.equal(await pub.getBalance({ address: wallet }), GAS_GIFT);
+  });
+
+  void it('gives more test dollars to a wallet that had some, at most twice a day', async () => {
+    let time = 1_000;
+    const { ask, token } = await prepare({ limiter: memoryLimiter(), now: () => time });
+    const wallet = newWallet();
+    assert.equal((await ask({ wallet, kind: 'more' })).error, 'BAD_REQUEST'); // the first gift comes first
+    assert.ok((await ask({ wallet, kind: 'money' })).hash);
+    const before = await token.read.confidentialBalanceOf([wallet]);
+    for (let i = 0; i < 2; i++) assert.ok((await ask({ wallet, kind: 'more' })).hash);
+    assert.notEqual(await token.read.confidentialBalanceOf([wallet]), before);
+    time += 3_700; // the hourly limits are over, the daily one is not
+    assert.equal((await ask({ wallet, kind: 'more' })).error, 'TOO_MANY_REQUESTS');
   });
 
   void it('serves five visitors at the same time', async () => {

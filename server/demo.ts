@@ -47,6 +47,10 @@ const abi = parseAbi([
   'function firstLive() view returns (uint256)',
   'function introductionCount() view returns (uint256)',
   'function introductionInfo(uint256) view returns (address owner, uint64 expiresAt, bool depositRefunded)',
+  'function depositAmount() view returns (uint256)',
+  'function clientOf(address) view returns (uint256)',
+  'function clientInfo(uint256) view returns (address wallet, uint64 joinedAt, uint256 start, uint256 upTo, uint256 checked)',
+  'error UnknownClient()',
   'event Introduced(uint256 indexed introduction, address indexed owner, uint64 expiresAt)',
   'event Joined(uint256 indexed client, address indexed wallet, uint256 start, uint256 upTo)',
   'event Checked(uint256 indexed client, uint256 checked, uint256 upTo)',
@@ -66,6 +70,7 @@ const CLAIM_SIZE = 8;
 const MAX_LIVE = 60; // every client is compared with all of them: more would be slow, and cost more than a kit holds
 const MAX_GAS_PRICE = 120_000_000n; // 0.12 gwei. Usually 0.1. Kits are funded for this price: see scripts/demo-kits.ts
 const DAY = 86_400;
+const RUNS_PER_VISITOR = 12;
 /** Fixed limits, because a retry must produce the same transaction. Measured on testnet, plus at least 20%. */
 const GAS = {
   introduce: 450_000n,
@@ -92,6 +97,8 @@ export type DemoConfig = {
   /** Opens values as this reader. Fails while the network is still computing them. */
   open: (handles: Hex[], reader: LocalAccount) => Promise<bigint[]>;
   runsPerDay: number;
+  /** Started runs per internet address and day. */
+  runsPerVisitor?: number;
   maxGasPrice?: bigint;
   /** The simulator computes on-chain what Zama computes off-chain, so it needs more gas than testnet. */
   gasTimes?: bigint;
@@ -155,7 +162,7 @@ export function createDemoServer(config: DemoConfig) {
 
   // ---------------------------------------------------------------- transactions
 
-  type Call = { functionName: string; args: readonly unknown[]; gas: bigint };
+  type Call = { functionName: string; args: readonly unknown[]; gas: bigint; value?: bigint };
   type Sent = { hash: Hex; receipt: Promise<TransactionReceipt> };
   /** Signs and sends one transaction. The same input always gives the same transaction. */
   async function send(run: Run, account: LocalAccount, nonce: number, call: Call): Promise<Sent> {
@@ -166,6 +173,7 @@ export function createDemoServer(config: DemoConfig) {
       nonce,
       gas: call.gas * (config.gasTimes ?? 1n),
       gasPrice: BigInt(run.gasPrice),
+      value: call.value ?? 0n,
       data: encodeFunctionData({ abi: anyAbi, functionName: call.functionName, args: call.args }),
     });
     const hash = keccak256(raw);
@@ -205,12 +213,24 @@ export function createDemoServer(config: DemoConfig) {
 
   // ---------------------------------------------------------------- what the browser can ask
 
+  let deposit: bigint | undefined;
+  /** Fixed when the contract is made, so a retry still gives the same transaction. */
+  const depositOf = async () => (deposit ??= await client.readContract({ ...read, functionName: 'depositAmount' }));
+
   let kits = { count: 0, at: -Infinity };
   const handedOut = new Map<number, number>(); // kit -> until when this copy of the server avoids giving it again
+  let counting: Promise<void> | undefined;
+  /** Counts the kits at most once a minute, and only once when two parts of a request need it. */
+  const refreshKits = () =>
+    (counting ??= (async () => {
+      if (now() - kits.at > 60) kits = { count: await countKits(client, wallets, contract), at: now() };
+    })().finally(() => {
+      counting = undefined;
+    }));
   /** A free kit, picked at random. If two visitors still get the same one, the blockchain accepts only the first, and
    *  the other is told to start again. */
   async function pickKit() {
-    if (now() - kits.at > 60) kits = { count: await countKits(client, wallets), at: now() };
+    await refreshKits();
     const shuffled = Array.from({ length: kits.count }, (_, kit) => ({ kit, r: randomBytes(4).readUInt32BE() }));
     const reserved = (kit: number) => Number((handedOut.get(kit) ?? 0) > now());
     const order = shuffled.sort((a, b) => reserved(a.kit) - reserved(b.kit) || a.r - b.r).map((x) => x.kit);
@@ -240,10 +260,33 @@ export function createDemoServer(config: DemoConfig) {
     }
     return Number(total - low);
   }
+  const joinedAt = new Map<number, number>(); // kit -> when its client joined. That never changes, so it is asked once
+  /** When this kit's client joined, or 0. */
+  async function joinTime(kit: number) {
+    const known = joinedAt.get(kit);
+    if (known !== undefined) return known;
+    const { address } = wallets(kit, 'client');
+    let id: bigint;
+    try {
+      id = await client.readContract({ ...read, functionName: 'clientOf', args: [address] });
+    } catch (error) {
+      if (String(error).includes('UnknownClient')) return 0;
+      throw error;
+    }
+    const time = Number((await client.readContract({ ...read, functionName: 'clientInfo', args: [id] }))[1]);
+    joinedAt.set(kit, time);
+    return time;
+  }
+  /** `today` counts only our own wallets, so names that outsiders seal cannot use up the daily runs. */
   async function usage() {
     const total = await client.readContract({ ...read, functionName: 'introductionCount' });
-    // All lifetimes are one hour, so "expires after now - 23 hours" means "made in the last 24 hours".
-    const [today, live] = await Promise.all([countSince(now() + 3_600 - DAY, total), countSince(now(), total)]);
+    const live = await countSince(now(), total);
+    await refreshKits();
+    let today = 0;
+    for (let i = 0; i < kits.count; i += 20) {
+      const some = Array.from({ length: Math.min(20, kits.count - i) }, (_, n) => i + n);
+      today += (await Promise.all(some.map(joinTime))).filter((time) => time > now() - DAY).length;
+    }
     return { today, live };
   }
 
@@ -257,7 +300,7 @@ export function createDemoServer(config: DemoConfig) {
       client.getChainId(),
     ]);
     if (seen !== chainId) throw new Error('Wrong chain');
-    if (today >= config.runsPerDay * 2 || live > MAX_LIVE || price > maxGasPrice) throw new Refused('BUSY');
+    if (today >= config.runsPerDay || live > MAX_LIVE || price > maxGasPrice) throw new Refused('BUSY');
     const run: Run = {
       kit,
       company,
@@ -302,11 +345,13 @@ export function createDemoServer(config: DemoConfig) {
 
   const STEPS = {
     async seal(run: Run, ana: Prepared, ben: Prepared): Promise<DemoTx[]> {
+      const value = await depositOf();
       const seal = (role: 'ana' | 'ben', v: Sealed) =>
         send(run, wallets(run.kit, role), 0, {
           functionName: 'introduce',
           args: [v.handle, v.proof],
           gas: GAS.introduce,
+          value,
         });
       if (run.introductions) throw new Refused('BAD_REQUEST');
       const sent = await Promise.all([seal('ana', ana.sealed), seal('ben', ben.sealed)]);
@@ -429,7 +474,7 @@ export function createDemoServer(config: DemoConfig) {
     return { before: isTotal ? before : null, after };
   }
 
-  async function step(body: Record<string, unknown>): Promise<StepAnswer> {
+  async function step(body: Record<string, unknown>, ip: string): Promise<StepAnswer> {
     const run = readRun(body.run);
     const name = body.step;
     if (name !== 'seal' && name !== 'join' && name !== 'pay' && name !== 'claim') throw new Refused('BAD_REQUEST');
@@ -439,6 +484,10 @@ export function createDemoServer(config: DemoConfig) {
       if (prepared?.id !== idOf(run) || prepared.part !== part) throw new Refused('BAD_REQUEST');
       return prepared;
     });
+    // A run costs us something from its first transaction on. Asking for the same one again does not count twice.
+    if (name === 'seal' && limiter(`run ${idOf(run)}`, 1, RUN_LIFETIME * 2, now()))
+      if (!limiter(`day ${ip}`, config.runsPerVisitor ?? RUNS_PER_VISITOR, DAY, now()))
+        throw new Refused('TOO_MANY_REQUESTS');
     const txs = await STEPS[name](run, first, second);
     return { run: notes.write('run', run), txs, compared: run.compared };
   }
@@ -489,7 +538,7 @@ export function createDemoServer(config: DemoConfig) {
         throw new Refused('BAD_REQUEST');
       }
       if (typeof body !== 'object' || body === null) throw new Refused('BAD_REQUEST');
-      return json(await ACTIONS[name].work(body as Record<string, unknown>));
+      return json(await ACTIONS[name].work(body as Record<string, unknown>, ip));
     } catch (error) {
       if (error instanceof Refused) return json({ error: error.code }, STATUS[error.code]);
       console.error(`demo ${name}: ${error instanceof Error ? error.name : 'unknown error'}`);

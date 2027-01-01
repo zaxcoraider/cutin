@@ -51,12 +51,23 @@ export type FetchOptions = {
   timeLimit?: number;
 };
 
-/** Checks that https://<domain>/.well-known/cutin.txt says exactly `expected`. Returns the problem, or null if it does. */
+/**
+ * Checks that https://<domain>/.well-known/cutin.txt says exactly `expected`. Returns the problem, or null if it does.
+ * Many sites send acme.com to www.acme.com. No redirect is ever followed: the www address is asked directly instead,
+ * with all the same checks. It belongs to whoever controls the domain.
+ */
 export async function checkWebsiteFile(
   domain: string,
   expected: string,
   options: FetchOptions = {},
 ): Promise<WebsiteProblem | null> {
+  const problem = await checkOne(domain, expected, options);
+  if (problem !== 'SITE_REDIRECTS') return problem;
+  const www = await checkOne(`www.${domain}`, expected, options);
+  return www === 'SITE_UNREACHABLE' ? problem : www; // without a www address, the redirect is what to tell
+}
+
+async function checkOne(domain: string, expected: string, options: FetchOptions = {}): Promise<WebsiteProblem | null> {
   const { resolve = resolveAll, isAllowed = isPublicAddress, port = 443, ca, timeLimit = TIME_LIMIT } = options;
   let timer: NodeJS.Timeout | undefined;
   const stop = new AbortController();

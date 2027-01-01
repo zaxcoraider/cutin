@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Hex, encodeFunctionData, isAddress, zeroHash } from 'viem';
 
+import { readAmount } from '../../shared/amount.js';
 import { TEST_DOLLARS } from '../../shared/help.js';
 import { DomainError, normalizeDomain } from '../../shared/identity.js';
 import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send, sendTogether } from './app/chain.js';
-import { CUTIN, TOKEN, cutInAbi, tokenAbi } from './app/config.js';
+import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
 import { load, save } from './app/store.js';
 import type { Wallet } from './app/wallet.js';
 import { Address, Button, type Ready, Status, WalletPage, askHelp, usd } from './app/ui.js';
@@ -12,11 +13,6 @@ import { open, openAhead, seal, sealAhead } from './app/zama.js';
 
 const CHECKS = 25n; // the most the contract compares in one transaction
 const CLAIMS = 8n; // the most it pays out in one transaction
-
-const unitsOf = (text: string) => {
-  const amount = Number(text.replace(/[,$\s]/g, ''));
-  return BigInt(Math.round((Number.isFinite(amount) ? amount : 0) * 1e6));
-};
 
 /** Until when this page knows that CutIn may move a wallet's test dollars, in milliseconds. */
 const allowedUntil = new Map<Hex, number>();
@@ -57,8 +53,10 @@ type State = {
 };
 /** Saved when a payment is confirmed, so a refresh cannot make the page forget that others still have to be paid. */
 type Due = { next?: string };
-const dueKey = (id: bigint) => `due:${CUTIN}:${String(id)}`;
-const offeredKey = (address: Hex) => `offered:${address.toLowerCase()}`;
+const dueKey = (id: bigint) => here('due', String(id));
+const offeredKey = (address: Hex) => here('offered', address);
+/** The web address of a proof file that the visitor should still delete. */
+const fileKey = (address: Hex) => here('file', address);
 
 async function readState(address: Hex, at: At): Promise<State> {
   const [id, balance, feeBps, cashbackBps] = await Promise.all([
@@ -150,40 +148,74 @@ function ClientSteps(ready: Ready) {
     );
   const { id } = state;
   if (id === undefined) return <Join {...ready} state={state} act={act} done={done} />;
+  const reminder = <DeleteFile address={address} />;
   if (state.checked < state.upTo) {
     const left = Number(state.upTo - state.checked);
     return (
-      <section className="panel">
-        <p className="muted">Step 2 of 3</p>
-        <h2>Compare the sealed names</h2>
-        <p className="measure">
-          You joined. Now the contract compares your company with {left} sealed {left === 1 ? 'name' : 'names'}, without
-          opening any of them. Nobody sees the result.
-        </p>
-        <Button
-          work={work}
-          onPress={() =>
-            void act(
-              'Comparing the sealed names.',
-              'a few seconds',
-              async () => {
-                for (let at = state.checked; at < state.upTo; at += CHECKS)
-                  await send(wallet, 'check', {
-                    to: CUTIN,
-                    data: encodeFunctionData({ abi: cutInAbi, functionName: 'check', args: [id, CHECKS] }),
-                  });
-              },
-              'All names are compared. The result is sealed.',
-            )
-          }
-        >
-          Compare the names
-        </Button>
-        <Status work={work}>{done && <p>{done}</p>}</Status>
-      </section>
+      <>
+        {reminder}
+        <section className="panel">
+          <p className="muted">Step 2 of 3</p>
+          <h2>Compare the sealed names</h2>
+          <p className="measure">
+            You joined. Now the contract compares your company with {left} sealed {left === 1 ? 'name' : 'names'},
+            without opening any of them. Nobody sees the result.
+          </p>
+          <Button
+            work={work}
+            onPress={() =>
+              void act(
+                'Comparing the sealed names.',
+                'a few seconds',
+                async () => {
+                  for (let at = state.checked; at < state.upTo; at += CHECKS)
+                    await send(wallet, 'check', {
+                      to: CUTIN,
+                      data: encodeFunctionData({ abi: cutInAbi, functionName: 'check', args: [id, CHECKS] }),
+                    });
+                },
+                'All names are compared. The result is sealed.',
+              )
+            }
+          >
+            Compare the names
+          </Button>
+          <Status work={work}>{done && <p>{done}</p>}</Status>
+        </section>
+      </>
     );
   }
-  return <Pay {...ready} id={id} state={state} act={act} done={done} />;
+  return (
+    <>
+      {reminder}
+      <Pay {...ready} id={id} state={state} act={act} done={done} />
+    </>
+  );
+}
+
+/** The file did its job when the company joined. Until it is gone, anyone who opens it sees that the company uses CutIn. */
+function DeleteFile({ address }: { address: Hex }) {
+  const [url, setUrl] = useState(() => load<string>(fileKey(address)));
+  if (!url) return null;
+  return (
+    <section className="panel" aria-labelledby="file-title">
+      <h2 id="file-title">You joined. Now delete the proof file</h2>
+      <p className="measure">
+        It is not needed any more. While it is online, anyone who opens it can see that your company uses CutIn.
+      </p>
+      <pre>{url}</pre>
+      <button
+        type="button"
+        className="button second"
+        onClick={() => {
+          save(fileKey(address), undefined);
+          setUrl(undefined);
+        }}
+      >
+        I deleted it
+      </button>
+    </section>
+  );
 }
 
 type Act = (text: string, usual: string, work: () => Promise<unknown>, after: string) => Promise<boolean>;
@@ -200,7 +232,8 @@ const IDENTITY: Record<string, string> = {
   TOKEN_EXPIRED: 'This proof is too old. Start again to get a new file.',
   FILE_NOT_FOUND: 'We did not find the file yet. Check its address, then try again.',
   FILE_WRONG: 'We found the file, but its text is different. Copy the text again.',
-  SITE_REDIRECTS: 'The website sends us to another address. The file must open without a redirect.',
+  SITE_REDIRECTS:
+    'The website sends us to another address, and www does not work either. The file must open without a redirect.',
   SITE_UNREACHABLE: 'We could not open the website. Check that it is online, then try again.',
   COMPANY_ALREADY_JOINED: 'This company already joined. Use the wallet it joined with, or ask it to link yours.',
   WALLET_ALREADY_JOINED: 'This wallet already belongs to a client. Reload the page.',
@@ -223,7 +256,7 @@ const hasError = (answer: object): answer is { error: string } => 'error' in ans
 
 function Join({ wallet, work, state, act, done }: StepProps) {
   const { address } = wallet;
-  const proofKey = `proof:${address.toLowerCase()}`;
+  const proofKey = here('proof', address);
   const [isPretend, setPretend] = useState(true);
   const [text, setText] = useState(() => `harbor-studio-${String(1000 + Math.floor(Math.random() * 9000))}.example`);
   const [started, setStarted] = useState(() => {
@@ -253,6 +286,7 @@ function Join({ wallet, work, state, act, done }: StepProps) {
             args: [encryptedId, proof, companyTag, BigInt(expiry), signature],
           }),
         });
+        if (started?.file) save(fileKey(address), started.file.url);
         save(proofKey, undefined);
       },
       '',
@@ -316,7 +350,8 @@ function Join({ wallet, work, state, act, done }: StepProps) {
         {started?.file ? (
           <>
             <p className="measure">
-              To prove that <strong>{started.domain}</strong> is yours, put a text file on it.
+              To prove that <strong>{started.domain}</strong> is yours, put a text file on it. You can delete it as soon
+              as you have joined. Until then, anyone who opens it can see that your company uses CutIn.
             </p>
             <dl className="facts">
               <dt>It must open at</dt>
@@ -390,7 +425,7 @@ function Join({ wallet, work, state, act, done }: StepProps) {
               <p id="company-note" className="muted">
                 {isPretend
                   ? 'Any name that ends in .example. To see somebody get paid, type exactly the name an introducer sealed.'
-                  : 'You will put a small text file on this website. Our server sees this name, the public does not.'}
+                  : 'You will put a small text file on this website. Our server sees this name. The blockchain does not show it, but anyone who opens the file can see that your company uses CutIn. Delete it after joining.'}
               </p>
             </div>
             <Button work={work} onPress={() => void start()}>
@@ -415,16 +450,20 @@ function Join({ wallet, work, state, act, done }: StepProps) {
   );
 }
 
+const PLAIN = 'Type a plain amount, like 10000, 10,000 or 10,000.50.';
+
 function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: bigint }) {
   const { address } = wallet;
   const [text, setText] = useState('10000');
   const [problem, setProblem] = useState('');
+  const [isShort, setShort] = useState(false);
   const [shown, setShown] = useState<Partial<Record<Hex, bigint>>>({});
   const { run, say } = work;
   const due = load<Due>(dueKey(id));
   const isMain = state.main?.toLowerCase() === address.toLowerCase();
   const names = state.upTo - state.start;
 
+  const typed = readAmount(text);
   const isPaying = !due && state.balance !== zeroHash;
   // The amount and the balance are prepared while the visitor reads, so that paying is quick.
   useEffect(() => {
@@ -432,8 +471,8 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
   }, [wallet, isPaying, state.balance]);
   const first = useRef(true);
   useEffect(() => {
-    const units = unitsOf(text);
-    if (!isPaying || units <= 0n) return;
+    const units = readAmount(text);
+    if (!isPaying || !units) return;
     const timer = setTimeout(
       () => {
         sealAhead(wallet, units, 'euint64');
@@ -453,9 +492,9 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
   };
   const pressPay = async () => {
     setProblem('');
-    const units = unitsOf(text);
-    if (units <= 0n) {
-      setProblem('Type an amount above zero.');
+    const units = readAmount(text);
+    if (!units) {
+      setProblem(units === undefined ? PLAIN : 'Type an amount above zero.');
       return;
     }
     await act(
@@ -466,6 +505,7 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
         const have = await show(state.balance, TOKEN);
         if (have < units) {
           setProblem(`You have ${usd(have)}, so you can't pay ${usd(units)}. Nothing was sent.`);
+          setShort(true);
           return;
         }
         await allow(wallet, () => {
@@ -604,6 +644,15 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
                   setProblem('');
                 }}
               />
+              <p>
+                {typed ? (
+                  <>
+                    You will pay exactly <strong>{usd(typed)}</strong>.
+                  </>
+                ) : (
+                  PLAIN
+                )}
+              </p>
               <p id="amount-note" className="muted">
                 If somebody introduced you: {Number(state.feeBps) / 100}% goes to them and{' '}
                 {Number(state.cashbackBps) / 100}% comes back to you. If not, the firm gets all of it.
@@ -612,6 +661,24 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
             <Button work={work} onPress={() => void pressPay()}>
               Pay the firm
             </Button>
+            {isShort && (
+              <Button
+                work={work}
+                second
+                onPress={() => {
+                  let text: string | undefined;
+                  void run('Sending you more test dollars.', 'about 5 seconds', async () => {
+                    text = await askHelp('more', address);
+                  }).then(() => {
+                    setProblem(text ?? '');
+                    if (!text) setShort(false);
+                    refresh();
+                  });
+                }}
+              >
+                Get more test dollars
+              </Button>
+            )}
           </>
         )}
         <Status work={work}>

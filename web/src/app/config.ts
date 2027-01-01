@@ -20,6 +20,8 @@ export const chain = SIMULATED
 
 export const CUTIN: Hex = getAddress(env.VITE_CUTIN ?? '0xc263844F0B4E102Ae4f01E3877dFB2C1e6FFEFfa');
 export const TOKEN: Hex = getAddress(env.VITE_TOKEN ?? '0xbD875FBC6048461f703691793049Da082CeF9e78');
+/** For what this browser remembers about one contract. After a new deployment, numbers and names start again. */
+export const here = (kind: string, rest: string) => `${kind}:${CUTIN.toLowerCase()}:${rest.toLowerCase()}`;
 export const explorer = (kind: 'tx' | 'address', id: string) => `https://testnet.bscscan.com/${kind}/${id}`;
 
 export const cutInAbi = parseAbi([

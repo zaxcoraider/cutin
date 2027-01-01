@@ -35,7 +35,7 @@ void describe('live demo', () => {
   });
 
   void it('pays when more than eight sealed names lie between Ana and Ben, and compares more than 25', async () => {
-    const s = await setupDemo(1);
+    const s = await setupDemo(1, {}, { deposit: 0n, maxActive: 10n });
     const { run } = await askDemo(s.demo, 'start', { company: 'harbor-studio' });
     const prepared = await readyFor(s.demo, 'seal', run);
     // Ben's seal arrives late, after 27 others.
@@ -195,6 +195,49 @@ void describe('live demo', () => {
     assert.equal((await askDemo(expensive, 'start', { company: 'harbor-studio' })).error, 'BUSY');
   });
 
+  void it('names sealed by outsiders do not use up the daily runs', async () => {
+    const s = await setupDemo(2, { runsPerDay: 2 }, { deposit: 0n, maxActive: 100n });
+    for (let i = 0; i < 20; i++) await s.introduce(3, 'junk.com', 0n); // ten times the daily limit, one wallet
+    assert.equal((await askDemo(s.demo, 'start', { company: 'harbor-studio' })).error, undefined);
+    assert.deepEqual((await visit(s.demo)).results, EXPECTED);
+    assert.equal((await s.demo.usage()).today, 1);
+  });
+
+  void it('pays the deposit, and an outside wallet can have only one live name', async () => {
+    const s = await setupDemo(1);
+    const deposit = await s.cutIn.read.depositAmount();
+    assert.ok(deposit > 0n);
+    await s.introduce(3, 'junk.com', deposit);
+    await assert.rejects(s.introduce(3, 'junk.com', deposit), /TooManyIntroductions/);
+    await assert.rejects(s.introduce(4, 'junk.com', 0n), /WrongDeposit/);
+    assert.deepEqual((await visit(s.demo)).results, EXPECTED);
+  });
+
+  void it('gives one visitor a limited number of runs a day, and a retry does not count', async () => {
+    const s = await setupDemo(3, { limiter: memoryLimiter(), runsPerVisitor: 1 });
+    const start = () => askDemo(s.demo, 'start', { company: 'harbor-studio' });
+    const [{ run }, second] = [await start(), await start()];
+    const prepared = await readyFor(s.demo, 'seal', run);
+    for (let i = 0; i < 3; i++)
+      assert.equal((await askDemo(s.demo, 'step', { run, step: 'seal', prepared })).error, undefined);
+    const more = { run: second.run, step: 'seal', prepared: await readyFor(s.demo, 'seal', second.run) };
+    assert.equal((await askDemo(s.demo, 'step', more)).error, 'TOO_MANY_REQUESTS');
+    s.clock.ahead += 86_500;
+    const later = (await start()).run;
+    const ready = await readyFor(s.demo, 'seal', later);
+    assert.equal((await askDemo(s.demo, 'step', { run: later, step: 'seal', prepared: ready })).error, undefined);
+  });
+
+  void it('does not use wallets that approved another contract', async () => {
+    const s = await setupDemo(2);
+    const other = await s.viem.deployContract('CutIn', [
+      ...[s.token.address, s.address(0), s.address(7)],
+      ...[400n, 100n, 0n, 1n, 3_600n],
+    ] as never);
+    const moved = createDemoServer({ ...s.config, contract: other.address });
+    assert.equal((await askDemo(moved, 'start', { company: 'harbor-studio' })).error, 'BUSY');
+  });
+
   void it('skips expired names before joining', async () => {
     const s = await setupDemo(2);
     await visit(s.demo);
@@ -223,9 +266,9 @@ void describe('live demo', () => {
 
   void it('counts prepared wallets', async () => {
     const s = await setupDemo(5);
-    assert.equal(await countKits(s.config.client, s.wallets), 5);
+    assert.equal(await countKits(s.config.client, s.wallets, s.cutIn.address), 5);
     const none = await setupDemo(0);
-    assert.equal(await countKits(none.config.client, none.wallets), 0);
+    assert.equal(await countKits(none.config.client, none.wallets, none.cutIn.address), 0);
     assert.equal((await askDemo(none.demo, 'start', { company: 'harbor-studio' })).error, 'BUSY');
     assert.equal(
       new Set([0, 1].flatMap((k) => ['ana', 'ben', 'client'].map((r) => s.wallets(k, r as never).address))).size,
