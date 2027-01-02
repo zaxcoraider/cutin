@@ -78,6 +78,8 @@ Also tested by hand on the live site with real MetaMask and Rabby wallets (Janua
 
 Private mode was also tested by hand with a real Rabby wallet on the same day, with the site running on a Mac: seal through Nym, get paid, and [move the cut to the own wallet](https://testnet.bscscan.com/tx/0xb4243a75fd8015aaf1382fb9eeeca2403786f8f91e1a7bc02918458b502f7fe5). Rabby then showed $800.00, which matches $400 from each of the two Rabby tests.
 
+The same route also worked with a real MetaMask wallet on the live site, up to [moving everything to the own wallet](https://testnet.bscscan.com/tx/0x5b4835f3e46601a44686bf7899422fa1a6cfb46bdcaa66d7dce91b0742997873). MetaMask then showed $10,900.00: $400 from the first MetaMask test, $10,100 this private wallet had left from playing a client, and the new $400 cut.
+
 Not tested yet: the firm's page on the real network.
 
 ## Try it without a real network
