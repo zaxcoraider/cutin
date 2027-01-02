@@ -10,7 +10,7 @@ import { Move } from './app/move.js';
 import { finishOthers } from './app/payouts.js';
 import { PRIVATE } from './app/private.js';
 import { load, save } from './app/store.js';
-import { Address, Button, type Ready, Share, Status, WalletPage, bnb, day, usd } from './app/ui.js';
+import { Address, Button, type Ready, Share, Status, WalletPage, textOf, bnb, day, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
@@ -180,7 +180,11 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
   const [balance, setBalance] = useState<{ handle: Hex; units?: bigint }>();
   const [done, setDone] = useState('');
   const [movedTo, setMovedTo] = useState<Hex>();
+  const [check, setCheck] = useState<{ isBusy: boolean; isBad?: boolean; text: string }>();
+  // Progress and problems are shown next to the button that was pressed.
+  const [place, setPlace] = useState<'seal' | 'names' | 'cut'>('seal');
   const { run, say, setProblem } = work;
+  const status = (at: typeof place) => place === at && <Status work={work}>{done && <p>{done}</p>}</Status>;
   const names = namesOf(address);
   const { domain, problem } = read(text);
   const isRepeat =
@@ -243,6 +247,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
 
   const pressSeal = async () => {
     if (!domain || !settings) return;
+    setPlace('seal');
     setDone('');
     const ok = await run('Sealing the name in this browser.', 'about 10 seconds the first time', async () => {
       const { handle, proof } = await seal(wallet, companyId(domain), 'euint128');
@@ -260,6 +265,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
     refresh();
   };
   const refund = async (id: bigint) => {
+    setPlace('names');
     setDone('');
     const ok = await run('Getting your deposit back.', 'a few seconds', () =>
       send(wallet, 'refund', {
@@ -270,8 +276,46 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
     if (ok) setDone('Your deposit is back in your wallet.');
     refresh();
   };
+  /** Always says what it found. Pressing again while it works does nothing, because that would only start it over. */
+  const checkPayments = async () => {
+    if (check?.isBusy) return;
+    setCheck({ isBusy: true, text: PRIVATE ? 'Checking through Nym. This can take up to a minute.' : 'Checking.' });
+    const read = () =>
+      fresh((at) =>
+        pub.readContract({
+          address: TOKEN,
+          abi: tokenAbi,
+          functionName: 'confidentialBalanceOf',
+          args: [address],
+          ...at,
+        }),
+      );
+    try {
+      let handle = await read();
+      if (handle === balance?.handle && (handle === zeroHash || balance.units !== undefined)) {
+        await finishOthers(); // everybody's, in order, in case a payout got stuck
+        handle = await read();
+      }
+      const isOpen = handle === balance?.handle && balance.units !== undefined;
+      setBalance((b) => (b?.handle === handle ? b : { handle }));
+      setCheck({
+        isBusy: false,
+        text:
+          handle === zeroHash
+            ? 'Checked. Nothing was sent to this wallet yet.'
+            : isOpen
+              ? 'Checked. Nothing new since you opened your balance.'
+              : 'Checked. A sealed amount is here. Press "Open my balance" to see it.',
+      });
+    } catch (error) {
+      setCheck({ isBusy: false, isBad: true, text: textOf(problemOf(error)) });
+    }
+    refresh();
+  };
   const openBalance = async () => {
     if (!balance) return;
+    setPlace('cut');
+    setCheck(undefined);
     setDone('');
     await run('Opening your balance.', 'about 30 seconds', async () => {
       const units = await open(wallet, balance.handle, TOKEN);
@@ -330,7 +374,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
             not.
           </p>
         )}
-        <Status work={work}>{done && <p>{done}</p>}</Status>
+        {status('seal')}
         <p className="muted measure">
           The name is encrypted in this browser. It never reaches our server or the blockchain in readable form.
         </p>
@@ -388,6 +432,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
                 );
               })}
             </ul>
+            {status('names')}
             <p className="muted">Names are saved only on this device. Nobody can look them up for you, not even us.</p>
           </>
         )}
@@ -419,16 +464,35 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
               tell who won.
             </p>
             {wallet.kind === 'test' && balance.units !== undefined && balance.units > 0n && (
-              <Move {...{ wallet, work, refresh }} handle={balance.handle} onMoved={setMovedTo} />
+              <Move
+                {...{ wallet, refresh }}
+                work={{
+                  ...work,
+                  run: (...how) => {
+                    setPlace('cut');
+                    setCheck(undefined);
+                    setDone('');
+                    return run(...how);
+                  },
+                }}
+                handle={balance.handle}
+                onMoved={setMovedTo}
+              />
             )}
           </>
+        )}
+        {status('cut')}
+        {check && (
+          <p role="status" className={check.isBad ? 'problem' : undefined}>
+            {check.text}
+          </p>
         )}
         <button
           className="link flat"
           type="button"
+          aria-disabled={check?.isBusy}
           onClick={() => {
-            refresh();
-            void finishOthers().then(refresh); // everybody's, in order, in case a payout got stuck
+            void checkPayments();
           }}
         >
           Check for new payments

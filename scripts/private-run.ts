@@ -163,6 +163,13 @@ try {
       lap('introducer: came back and signed again');
     }
     await ana.press('Check for new payments');
+    // The page has to say what it is doing and what it found, next to the button.
+    await ana.page
+      .getByText(/^Checking through Nym|^Checking\.|^Checked\. A sealed amount is here/)
+      .first()
+      .waitFor({ timeout: 2_000 });
+    await ana.page.getByText('Checked. A sealed amount is here.').waitFor();
+    lap('introducer: checked for new payments');
     await ana.press('Open my balance');
     result.cut = await ana.page.locator('.amount').textContent();
     lap('introducer: opened the cut');
