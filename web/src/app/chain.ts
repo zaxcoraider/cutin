@@ -282,6 +282,7 @@ export const send = (
               data: call.data,
               value: `0x${(call.value ?? 0n).toString(16)}`,
               gas: `0x${limit.toString(16)}`,
+              gasPrice: `0x${gasPrice.toString(16)}`, // wallets may suggest ten times what the network asks
             },
           ],
         });
