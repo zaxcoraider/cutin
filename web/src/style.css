@@ -1263,16 +1263,39 @@ pre {
   cursor: pointer;
   padding-block: 0.5rem;
 }
+/* The service gets a line of its own, so the four numbers fit in the narrow panel. The table says its roles itself,
+   because browsers forget them when the rows are a grid. */
 .private .scroll {
-  overflow-x: auto;
+  margin-block: 0.5rem 1.25rem;
 }
-.private td,
-.private th {
-  padding: 8px 12px;
+.routes,
+.routes :is(thead, tbody) {
+  display: block;
 }
-.private td:first-child {
-  min-width: 10rem;
+.routes tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+.routes tr + tr,
+.routes tbody tr {
+  border-top: 1px solid var(--line);
+}
+.routes :is(td, th) {
+  border: 0;
+  padding: 0;
+}
+.routes :first-child:is(td, th) {
+  grid-column: 1 / -1;
   overflow-wrap: anywhere;
+}
+.private details .button {
+  margin-top: 1rem;
+}
+.private > .button + .link {
+  margin-left: 12px;
 }
 
 /* Short words in narrow columns stay in one piece. */

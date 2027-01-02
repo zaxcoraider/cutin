@@ -384,6 +384,10 @@ const eventsOf = (receipt: Receipt) =>
     name: e.eventName,
     args: e.args as unknown as { amount: Hex; owner?: Hex; checked?: bigint },
   }));
+const joinedOf = (receipt: Receipt) => {
+  const [event] = parseEventLogs({ abi: cutIn.abi, logs: receipt.logs, eventName: 'Joined' });
+  return event.args as unknown as { client: bigint; start: bigint; upTo: bigint };
+};
 const amountOf = (receipt: Receipt, n = 0) => eventsOf(receipt)[n].args.amount;
 
 /** Sends, then waits until a reader can open the result. This is the wait that a user feels. */
@@ -496,34 +500,39 @@ async function load() {
     );
   state.lastSealAt ??= Number((await pub.getBlock()).timestamp);
   save();
-  check(
-    'introductions on the list',
-    (await cutIn.read.introductionCount()) === 27n,
-    await cutIn.read.introductionCount(),
-  );
-
   await getTestMoney(LOAD_CLIENT, 10_000n);
   await join('load client joins', LOAD_CLIENT, 'load-test.example', CROWD[3]);
-  const full = await call('full check of 25', DEPLOYER, onCutIn('check', [1n, 25n]));
-  check('compared in one call', eventsOf(full)[0].args.checked === 25n, eventsOf(full)[0].args.checked);
-  await call('check the rest', DEPLOYER, onCutIn('check', [1n, 25n]));
+  // The live demo uses this contract too, so the numbers of this client and its names come from the chain.
+  const joined = await step('load client joins', LOAD_CLIENT, () => Promise.reject(new Error('unreachable')));
+  const { client, start, upTo } = joinedOf(joined);
+  const names = Number(upTo - start);
+  check('live names to compare, at least our 25', names >= 25, names);
+  for (let at = 0; at < names; at += 25) {
+    const name = at === 0 ? 'full check of 25' : `check the rest ${String(at / 25)}`;
+    const receipt = await call(name, DEPLOYER, onCutIn('check', [client, 25n]));
+    const end = start + BigInt(Math.min(at + 25, names));
+    const { checked } = eventsOf(receipt)[0].args;
+    check(`${name}: compared up to`, checked === end, checked);
+  }
   const paid = await call('load client pays $10,000', LOAD_CLIENT, await payment(LOAD_CLIENT, 10_000n)());
   await expectValue('load payment', amountOf(paid), cutIn.address, LOAD_CLIENT, 10_000n * USD);
 
-  // Anyone can pay everyone: eight names per call, and the cashback in the last one. The 27 names take four calls.
+  // Anyone can pay everyone: eight names per call, and the cashback in the last one. So 25 names take four calls.
   const winner = CROWD[3];
   const seen: bigint[] = [];
-  for (const [n, size] of [8, 8, 8, 3].entries()) {
-    const claimed = eventsOf(await call(`payOut ${n + 1}`, DEPLOYER, onCutIn('payOut', [1n]))).filter(
+  for (let n = 0; n * 8 < names; n++) {
+    const size = Math.min(8, names - n * 8);
+    const claimed = eventsOf(await call(`payOut ${n + 1}`, DEPLOYER, onCutIn('payOut', [client]))).filter(
       (e) => e.name === 'Claimed',
     );
     check('claims in one call', claimed.length === size, claimed.length);
-    check('different owners in that call', new Set(claimed.map((e) => e.args.owner)).size === size, size);
+    const owners = new Set(claimed.map((e) => e.args.owner)).size;
+    check('different owners in that call', owners === size, owners);
     for (const e of claimed)
       if (e.args.owner?.toLowerCase() === address(winner).toLowerCase())
         seen.push(await read(e.args.amount, cutIn.address, winner));
   }
-  const [, left] = await cutIn.read.payoutOf([1n]);
+  const [, left] = await cutIn.read.payoutOf([client]);
   check('payout steps left', left === 0n, left);
   const total = seen.reduce((a, b) => a + b, 0n);
   check(
@@ -541,7 +550,12 @@ const numberOf = async (n: number) => {
 };
 async function expiry() {
   console.log('\nExpiry: after one hour');
-  const last = await cutIn.read.introductionInfo([26n]);
+  let newest = 0n;
+  for (const n of CROWD.keys()) {
+    const number = await numberOf(n);
+    if (number > newest) newest = number;
+  }
+  const last = await cutIn.read.introductionInfo([newest]);
   if (!live) await networkHelpers.time.increase(3_601);
   const now = (await pub.getBlock()).timestamp;
   if (!has('Ana gets the deposit back') && now <= last[1])
@@ -549,17 +563,17 @@ async function expiry() {
   await call('Ana gets the deposit back', ANA, onCutIn('refundDeposit', [1n])); // one active name per wallet
   await seal('Ana seals a fresh name', ANA, 'late-client.example');
   await join('late client joins', LATE_CLIENT, 'late-client.example', ANA);
-  check('joining skipped the expired names', (await cutIn.read.firstLive()) === 27n, await cutIn.read.firstLive());
-  const info = await cutIn.read.clientInfo([2n]);
-  check('the new client starts at', info[2] === 27n, info[2]);
-  check('introductions it must check', info[3] - info[2] === 1n, info[3] - info[2]);
-  const checked = await call('check for the late client', DEPLOYER, onCutIn('check', [2n, 25n]));
+  const joined = await step('late client joins', LATE_CLIENT, () => Promise.reject(new Error('unreachable')));
+  const { client, start, upTo } = joinedOf(joined);
+  check('joining skipped all 25 expired names, starts at', start > newest, start);
+  check('introductions it must check, without visitors 1', upTo - start >= 1n && upTo - start <= 25n, upTo - start);
+  const checked = await call('check for the late client', DEPLOYER, onCutIn('check', [client, 25n]));
   // Read at the block of the transaction: a public RPC can answer from a node that is slightly behind.
-  const after = await cutIn.read.clientInfo([2n], { blockNumber: checked.blockNumber });
+  const after = await cutIn.read.clientInfo([client], { blockNumber: checked.blockNumber });
   check('ready to pay (all checked)', after[4] === after[3], `${after[4]} of ${after[3]}`);
   let refused = '';
   try {
-    await pub.simulateContract({ ...onCutIn('claimBatch', [2n, 0n, 8n]), account: address(DEPLOYER) } as never);
+    await pub.simulateContract({ ...onCutIn('claimBatch', [client, 0n, 8n]), account: address(DEPLOYER) } as never);
   } catch (e) {
     refused = String(e);
   }

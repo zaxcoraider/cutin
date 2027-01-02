@@ -58,6 +58,7 @@ const PROBLEMS: Record<AppError['code'], string> = {
   NETWORK: PRIVATE
     ? "Nym isn't answering. We stopped, so your address wasn't shown. Nothing is lost. Reload the page to connect again."
     : "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
+  WALLET: 'Your wallet gave an error.',
   SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
   FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
   BUSY: 'Another tab is using this wallet. Finish there first.',
@@ -68,7 +69,10 @@ const PROBLEMS: Record<AppError['code'], string> = {
   UNREADABLE: 'Zama has not opened this amount yet. It stays safe on the network. Try again in a minute.',
   UNSEALED: 'Sealing did not work, so nothing was sent. Check your connection, then try again.',
 };
-export const textOf = ({ code, detail }: AppError) => (detail && REASONS[detail]) ?? PROBLEMS[code];
+export const textOf = ({ code, detail }: AppError) =>
+  code === 'WALLET' && detail
+    ? `Your wallet gave an error: ${detail}`
+    : ((detail && REASONS[detail]) ?? PROBLEMS[code]);
 
 /** One action at a time, with what is being waited for and what went wrong. */
 export function useWork() {
@@ -506,9 +510,10 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                   </Button>
                   <Status work={work} />
                 </section>
-              ) : isUnsure ? (
+              ) : isUnsure || work.problem?.code === 'WALLET' ? (
                 <section className="panel">
                   <h2>Check your wallet first</h2>
+                  <Status work={work} />
                   <p className="measure">
                     We can't see how your last transaction ended. If {wallet.name} still shows a question, reject it. If
                     you already confirmed, sped up or cancelled one, wait a few seconds, then look at your{' '}
@@ -522,6 +527,7 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                     onPress={() => {
                       forgetSending(wallet.address);
                       setUnsure(false);
+                      setProblem(undefined);
                       refresh();
                     }}
                   >

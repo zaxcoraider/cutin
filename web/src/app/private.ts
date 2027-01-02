@@ -173,6 +173,11 @@ async function loadCode() {
   await Promise.all(((await answer.json()) as string[]).map(load));
 }
 
+/** What private mode was doing when it stopped. The page can only see that much, not who is to blame. */
+export type Stage = 'files' | 'connect' | 'answer';
+let stage: Stage = 'files';
+export const stoppedAt = () => stage;
+
 let starting: Promise<void> | undefined;
 /** Works once per page. After a failure the page has to be loaded again. */
 export const startPrivate = (say: (text: string) => void): Promise<void> => (starting ??= start(say));
@@ -182,10 +187,12 @@ async function start(say: (text: string) => void) {
   try {
     say('Getting public files.');
     const [nym] = await Promise.all([import('@nymproject/mix-fetch'), within(60_000, loadFiles()), loadCode()]);
+    stage = 'connect';
     say('Connecting to Nym.');
     await within(90_000, nym.setupMixTunnel()); // Nym's own settings: its fake traffic and random delays stay on
     mixFetch = nym.mixFetch;
     lock();
+    stage = 'answer';
     say('Checking that answers come back.');
     await within(45_000, firstAnswer(nym.mixFetch));
     sessionStorage.removeItem(TRIES);
@@ -196,7 +203,7 @@ async function start(say: (text: string) => void) {
     const tries = Number(sessionStorage.getItem(TRIES) ?? 0) + 1;
     if (tries < 3) {
       sessionStorage.setItem(TRIES, String(tries));
-      say('That part of Nym did not answer. Choosing another one.');
+      say('That did not work. Starting again.');
       location.reload();
       return new Promise<void>(() => undefined);
     }

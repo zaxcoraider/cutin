@@ -2,7 +2,17 @@
 import { useEffect, useState } from 'react';
 
 import type { Bypass } from '../../../shared/bypass.js';
-import { type Route, routesSoFar, seenAddress, setPrivate, startPrivate, tryBypass, watchRoutes } from './private.js';
+import {
+  type Route,
+  type Stage,
+  routesSoFar,
+  seenAddress,
+  setPrivate,
+  startPrivate,
+  stoppedAt,
+  tryBypass,
+  watchRoutes,
+} from './private.js';
 
 export const PrivateOffer = () => (
   <section className="panel private" aria-labelledby="private-title">
@@ -39,10 +49,18 @@ const TurnOff = () => (
   </button>
 );
 
+const BLOCKER =
+  'If it keeps happening, turn off your ad blocker, Brave Shields or VPN for this site, or use another browser.';
+const WHY: Record<Stage, string> = {
+  files: `Some files did not load. ${BLOCKER}`,
+  connect: `Your browser could not connect to Nym. ${BLOCKER}`,
+  answer: 'Nym connected, but no answer came back. Some of its routes are slow. Trying again picks another one.',
+};
+
 /** Shown until Nym is ready. Nothing else of the page runs before that. */
 export function Connecting({ onReady }: { onReady: () => void }) {
   const [text, setText] = useState('Getting public files.');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<Stage>();
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     let old = false;
@@ -53,7 +71,7 @@ export function Connecting({ onReady }: { onReady: () => void }) {
         if (!old) onReady();
       },
       () => {
-        if (!old) setFailed(true);
+        if (!old) setFailed(stoppedAt());
       },
     );
     const since = Date.now();
@@ -71,11 +89,12 @@ export function Connecting({ onReady }: { onReady: () => void }) {
       <div role="status" className="status">
         {failed ? (
           <div className="problem">
-            <p>Nym isn't answering. We stopped, so your address wasn't shown with your wallet.</p>
+            <p>{WHY[failed]}</p>
+            <p>We stopped, so your address wasn't shown with your wallet.</p>
           </div>
         ) : (
           <p>
-            {text} This usually takes about 20 seconds. <span aria-hidden="true">{seconds} seconds so far.</span>
+            {text} This usually takes about 30 seconds. <span aria-hidden="true">{seconds} seconds so far.</span>
           </p>
         )}
       </div>
@@ -133,24 +152,24 @@ export function PrivateOn() {
       <details>
         <summary>See every connection</summary>
         <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Service</th>
-                <th scope="col">Through Nym</th>
-                <th scope="col">Blocked</th>
-                <th scope="col">No answer</th>
-                <th scope="col">Usual time</th>
+          <table className="routes" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">Service</th>
+                <th role="columnheader">Through Nym</th>
+                <th role="columnheader">Blocked</th>
+                <th role="columnheader">No answer</th>
+                <th role="columnheader">Usual time</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {routes.map((r) => (
-                <tr key={r.host}>
-                  <td>{r.host}</td>
-                  <td>{r.nym}</td>
-                  <td>{r.blocked}</td>
-                  <td>{r.failed}</td>
-                  <td>{r.ms.length ? `${(middle(r.ms) / 1000).toFixed(1)} s` : ''}</td>
+                <tr role="row" key={r.host}>
+                  <td role="cell">{r.host}</td>
+                  <td role="cell">{r.nym}</td>
+                  <td role="cell">{r.blocked}</td>
+                  <td role="cell">{r.failed}</td>
+                  <td role="cell">{r.ms.length ? `${(middle(r.ms) / 1000).toFixed(1)} s` : ''}</td>
                 </tr>
               ))}
             </tbody>

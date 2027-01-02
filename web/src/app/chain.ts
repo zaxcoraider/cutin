@@ -36,6 +36,7 @@ export type Problem =
   | 'NO_GAS'
   | 'WRONG_NETWORK'
   | 'NETWORK'
+  | 'WALLET' // the visitor's own wallet gave an error; `detail` is what it said
   | 'SLOW' // sent, not confirmed yet
   | 'FAILED' // refused by the contract; `detail` names the reason
   | 'BUSY' // another tab is sending
@@ -74,6 +75,15 @@ export function problemOf(error: unknown): AppError {
   if (/insufficient funds|exceeds the balance|gas required exceeds/i.test(text)) return new AppError('NO_GAS');
   if (/revert/i.test(text)) return new AppError('FAILED');
   return new AppError('NETWORK');
+}
+
+/** An error that came from the visitor's wallet, not from our own connection, so the network is not blamed for it. */
+function walletProblem(error: unknown): AppError {
+  const problem = problemOf(error);
+  if (problem.code !== 'NETWORK') return problem;
+  const cause = (error instanceof BaseError ? error.walk() : error) as { code?: number; message?: string };
+  const said = (cause.message ?? String(error)).split('\n')[0].slice(0, 200);
+  return new AppError('WALLET', cause.code === undefined ? said : `${said} (${cause.code})`);
 }
 
 /** The block of this visitor's own newest transaction, and the next free number of each wallet. */
@@ -249,26 +259,31 @@ export const send = (
       const [since, sealedBalance] = await Promise.all([pub.getBlockNumber({ cacheTime: 0 }), balanceOf(address)]);
       sending.call = { to: call.to, data: call.data, since: String(since), balance: sealedBalance };
       if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
-      const hash = await client.request({
-        method: 'eth_sendTransaction',
-        params: [
-          {
-            from: address,
-            to: call.to,
-            data: call.data,
-            value: `0x${(call.value ?? 0n).toString(16)}`,
-            gas: `0x${limit.toString(16)}`,
-          },
-        ],
-      });
+      const hash = await client
+        .request({
+          method: 'eth_sendTransaction',
+          params: [
+            {
+              from: address,
+              to: call.to,
+              data: call.data,
+              value: `0x${(call.value ?? 0n).toString(16)}`,
+              gas: `0x${limit.toString(16)}`,
+            },
+          ],
+        })
+        .catch((error: unknown) => {
+          throw walletProblem(error);
+        });
       save(keyOf(address), { ...sending, hash });
       sent(hash);
       return await finish(address, { ...sending, hash });
     } catch (error) {
       const problem = problemOf(error);
       const now = sendingOf(address);
-      // With a hash it may have been sent, even if the answer got lost: keep it. Without one the wallet refused it.
-      if (now && !now.hash && problem.code !== 'NETWORK') forgetSending(address);
+      // With a hash it may have been sent, even if the answer got lost: keep it. Without one the wallet refused it, but
+      // after an unknown wallet error the visitor looks in the wallet first.
+      if (now && !now.hash && problem.code !== 'NETWORK' && problem.code !== 'WALLET') forgetSending(address);
       if (now?.hash && problem.code === 'NO_GAS') forgetSending(address);
       throw problem;
     }

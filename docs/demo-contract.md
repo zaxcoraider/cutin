@@ -34,7 +34,11 @@ Measured on this contract. The demo's fixed limits in [`server/demo.ts`](../serv
 | `pay`                                     | 931,242 to 998,404     |
 | `claimBatch` of 8, eight different owners | 3,176,645 to 3,379,857 |
 
-A full `check` of 25 and expiry after one hour passed on the first version and in the simulator. On this contract they have not been run on testnet yet.
+A full load test and the expiry test also passed on this contract (January 2, 2027):
+
+- **25 names compared in one transaction:** 4,763,052 gas, [0x0780e05b…](https://testnet.bscscan.com/tx/0x0780e05b86a946e932fbef4cbd8e9d85d5fa03750e2cd8ec5ecb4d65659f1353). Everybody on the list was then paid out, and the introducer whom the client named opened $400.
+- **Expiry after one hour:** a client who joined later skipped all 25 expired names, [0x3782f60c…](https://testnet.bscscan.com/tx/0x3782f60c0dbafc5f405c0017dfc79f2a0c9c52116ef4a6fa954f6aed72f02a8e). Claiming a skipped name was refused.
+- **Deposits:** 27 of 27 refunds worked after the names expired.
 
 ## How long users wait
 
