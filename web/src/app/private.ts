@@ -188,8 +188,9 @@ async function freshIdentity(): Promise<string> {
         return new Promise(() => undefined);
       });
     });
-    const used = new Set((await navigator.locks.query()).held?.map((l) => l.name));
     const saved = await indexedDB.databases().catch(() => []); // some browsers can't list them
+    // Asked second: whatever was saved by then already had its lock, so an open page never loses its identity.
+    const used = new Set((await navigator.locks.query()).held?.map((l) => l.name));
     for (const { name } of saved) if (name?.startsWith(STORE) && !used.has(name)) indexedDB.deleteDatabase(name);
   }
   return id;
@@ -216,7 +217,7 @@ async function start(say: (text: string) => void) {
     lock();
     stage = 'answer';
     say('Checking that answers come back.');
-    await within(45_000, firstAnswer(nym.mixFetch));
+    await within(25_000, firstAnswer(nym.mixFetch));
     sessionStorage.removeItem(TRIES);
     greeted = greet(nym.mixFetch); // after the first answer: more at once would make "on" come later
     open();

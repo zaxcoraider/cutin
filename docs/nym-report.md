@@ -7,6 +7,7 @@ Zama hides **what** an introducer wrote. Nym hides **where it came from**: with 
 - **Result:** 3 of 3 runs finished and gave the introducer the right $400.00. Nym's fake traffic and random delays stayed on.
 - **On the public website:** a fourth private run, on https://cutin-eight.vercel.app itself, also gave $400.00, and all four bypass attempts were blocked. It was much slower: 479 seconds. Three calls got no answer and were sent again through Nym.
 - **With the current contract:** on January 2, 2027, one private run on the public website gave $400.00 in 258 seconds. The client named the introducer, and our server paid everyone. No call failed. A direct `fetch` from a clean frame, a WebSocket and a new worker were blocked. In a separate visit to the site the same day, the page's own button reported its direct call as blocked too. The speed table below is from the first version.
+- **With the visitor's own wallet:** the same day, another private run on the public website used a browser wallet (a pretend one, made by our test). It was only asked to connect and sign. After a refresh, one signature opened the same private wallet. It gave $400.00 and moved the cut to the browser wallet, in 289 seconds. No call failed, the browser reported no direct call, and all four bypass attempts were blocked. A person also did this with [a real Rabby wallet](own-wallet.md), with the site running on a Mac.
 - **Code:** [`web/src/app/private.ts`](../web/src/app/private.ts) with `@nymproject/mix-fetch` 3.1.2. It is based on our earlier project [SameTray](https://github.com/zaxcoraider/sametray).
 
 ## 1. Every connection
@@ -28,6 +29,8 @@ Loaded directly **before** Nym starts, when the page has not used a wallet yet:
 | --------------------------------------------------------------- | ----------------------------------------- |
 | Our own website: the page and all its code                      | Nym has to be loaded from somewhere       |
 | Zama's list of public keys, and the key files it names (Amazon) | Large public files, the same for everyone |
+
+Every page gets a new Nym identity, so Nym can't use it to tie a visitor's visits together, and two tabs can be open at once.
 
 Cannot be covered: browser wallets like MetaMask and Rabby use their own connection. So in private mode they never send anything. The visitor's wallet only signs one fixed message, and the page makes a separate private wallet from that signature. The same wallet always opens the same private wallet, the key stays in the page's memory, and the private wallet sends everything through Nym. While it signs, the visitor's wallet may contact its own servers. They can learn that this wallet visited CutIn, but the page does not tell them the private wallet's address. Code: [`shared/private-wallet.ts`](../shared/private-wallet.ts).
 
