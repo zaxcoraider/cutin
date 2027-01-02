@@ -8,6 +8,7 @@ import { AppError, type Done, arrived, forgetSending, fresh, problemOf, pub, res
 import { SIMULATED, chain, explorer } from './config.js';
 import { PRIVATE } from './private.js';
 import { Connecting, PrivateOffer, PrivateOn, RouteLost } from './private-ui.js';
+import { OwnWalletHelp } from './phone.js';
 import { privateWallet } from './private-wallet.js';
 import { load, save } from './store.js';
 import {
@@ -242,6 +243,8 @@ type Props = {
   lead: string;
   /** What the visitor sees before choosing a wallet. */
   before?: ReactNode;
+  /** The private link this visitor came with, to open the page again somewhere else. */
+  link?: string;
   /** An earlier transaction was finished after a refresh. */
   onResumed?: (done: Done, wallet: Wallet) => void;
   children: (ready: Ready) => ReactNode;
@@ -290,7 +293,7 @@ const Frame = ({ role, title, lead, children }: Pick<Props, 'role' | 'title' | '
   </Page>
 );
 
-function WalletSteps({ role, title, lead, before, onResumed, children }: Props) {
+function WalletSteps({ role, title, lead, before, link, onResumed, children }: Props) {
   const [found, setFound] = useState<Found[]>([]);
   const [wallet, setWallet] = useState<Wallet>();
   const [wrongChain, setWrongChain] = useState(false);
@@ -462,11 +465,7 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                   </p>
                 </>
               )}
-              {found.length === 0 && (
-                <p className="muted">
-                  To use your own wallet, open this page in a browser that has one, like MetaMask or Rabby.
-                </p>
-              )}
+              {found.length === 0 && <OwnWalletHelp link={link} />}
               <Status work={work} />
             </section>
           )}

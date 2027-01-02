@@ -1115,6 +1115,9 @@ pre {
   gap: 10px;
   margin-top: 14px;
 }
+.wallets + .muted {
+  margin-top: 16px;
+}
 .wallets .button {
   padding-inline: 12px;
   font-size: 17px;

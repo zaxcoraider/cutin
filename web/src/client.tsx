@@ -4,7 +4,7 @@ import { type Hex, encodeFunctionData, isAddress, zeroAddress, zeroHash } from '
 import { readAmount } from '../../shared/amount.js';
 import { TEST_DOLLARS } from '../../shared/help.js';
 import { DomainError, normalizeDomain } from '../../shared/identity.js';
-import { introducerIn, introducerLink } from '../../shared/links.js';
+import { clientLink, introducerIn, introducerLink } from '../../shared/links.js';
 import { type At, clientOf, cutIn, fresh, inGroups, newest, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
 import { finishAfter, useFinish } from './app/payouts.js';
@@ -99,12 +99,14 @@ function readLink() {
   history.replaceState(null, '', location.pathname); // so that it is not copied or shown by accident
 }
 readLink();
+const cameFrom = load<Hex>(fromKey);
 
 export const Client = () => (
   <WalletPage
     role="client"
     title="Pay in private, get cashback"
     lead="Prove which company you are, pay the firm through CutIn, and get 1% back if somebody introduced you."
+    link={cameFrom && clientLink(location.origin, cameFrom)}
   >
     {(ready) => <ClientSteps key={ready.wallet.address} {...ready} />}
   </WalletPage>
