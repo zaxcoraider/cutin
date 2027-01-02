@@ -268,7 +268,8 @@ type Confirmed = { encryptedId: Hex; proof: Hex; companyTag: Hex; expiry: number
 const IDENTITY: Record<string, string> = {
   INVALID_DOMAIN: 'That is not a website name. Type something like acme.com.',
   FREE_EMAIL_PROVIDER: 'Anyone can have an address there. Use the company’s own website.',
-  NOT_A_PRETEND_COMPANY: 'Pretend company names must end in .example.',
+  NOT_A_PRETEND_COMPANY:
+    'This is a real website name. If it is yours, choose "My real company" above. To only try CutIn, type a name that ends in .example.',
   PRETEND_COMPANY: 'Names that end in .example are pretend companies. Choose "A pretend company".',
   TOKEN_INVALID: 'This proof belongs to another wallet or website. Start again.',
   TOKEN_EXPIRED: 'This proof is too old. Start again to get a new file.',
