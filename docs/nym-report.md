@@ -90,6 +90,8 @@ Middle value of 3 runs, in seconds, with the range in brackets. Each row is a wh
 
 Opening the cut looks faster with Nym, but Nym does not speed it up. The likely reason: a new amount can only be read about 15 seconds after the payout, and with Nym more of that wait falls in the step before.
 
+With the current contract, on the public website on January 2, 2027: one run with Nym took 289 seconds, and one without took 85.
+
 Speed depends on the route Nym picks. The run on the public website is not in this table and took 479 seconds.
 
 Some Nym exits accept a connection and then never answer. This happened in our first trial. Private mode now says "on" only after a real answer has come back, and it tries up to three exits.

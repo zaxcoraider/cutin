@@ -4,77 +4,84 @@
 
 [Live demo](https://cutin-eight.vercel.app/demo) · [Website](https://cutin-eight.vercel.app) · [Proof](https://cutin-eight.vercel.app/proof) · [Contract](https://testnet.bscscan.com/address/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2)
 
-## What is CutIn?
+## The problem
 
-You know a company that needs a web designer. You tell a design firm its name. The firm says thanks, signs the client, and your fee never comes.
+You tell a design firm about a company that needs a website. The firm signs the company, says thanks, and **your fee never comes**.
 
-With CutIn, you **seal the client's name before you share it**. Nobody else can read it. When the client signs up, it confirms that you introduced it. From then on, each payment it makes through CutIn is split by itself: your cut goes to you.
+You could post the company's name publicly to prove it was your lead. But then anyone can take the client.
+
+## What CutIn does
+
+1. You **seal the company's name** before you tell the firm. Nobody can read it.
+2. The company joins and **confirms that you introduced it**. That is secret too.
+3. Each time it pays the firm through CutIn, **your cut comes to you by itself**.
+
+On a $10,000 payment: **$400 to you**, $100 back to the company, $9,500 to the firm.
 
 It is for freelancers, consultants and agencies who bring clients to other businesses.
 
-![Ana opens $400, Ben gets nothing](docs/images/results.png)
+## See it in 60 seconds
 
-## Try it in 60 seconds
+No wallet, no sign-up. The people are pretend, the testnet transactions are real.
 
-No wallet and no sign-up. The people are pretend, the testnet transactions are real.
-
-1. Open the [live demo](https://cutin-eight.vercel.app/demo) and press **Seal both names**. Ana made the introduction. Ben only guessed the name, but he seals it first.
-2. Press **Compare the names**, **Pay $10,000**, then **Pay everyone's claims**.
+1. Open the [live demo](https://cutin-eight.vercel.app/demo). **Ana** made the introduction. **Ben** only guessed the name, but he seals it first.
+2. Press the gold button four times: the names are sealed, compared, and everyone is paid.
 3. Press **Open as Ana**: $400. Press **Open as Ben**: nothing.
 
 Is the test network slow? Press **Recorded** at the top to replay a real run at once.
 
-## Does it work?
-
-|                                            | Ana, who made the introduction | Ben, who guessed first |
-| ------------------------------------------ | ------------------------------ | ---------------------- |
-| Our first version: the first to seal wins  | $0                             | $400                   |
-| **CutIn now: the client confirms who did** | **$400**                       | **$0**                 |
-
-- **Test it:** `npx hardhat test test/CutIn.introducer.ts` runs both rows in a simulator.
-- **On the real testnet:** with a $1,000 payment, Ana opened $40 and Ben $0. [See all 23 transactions](docs/testnet-run.md).
-- **The public can't see who won:** we compared the public records of 40 results and [found no difference](docs/same-record.md).
+![Ana opens $400, Ben gets nothing](docs/images/results.png)
 
 ## How it works
 
-1. **Seal.** Ana's browser encrypts the company's name and stores it on BNB Smart Chain.
-2. **Confirm.** The company proves its website and names Ana. That is encrypted too.
-3. **Match.** The contract compares both without opening them. Only Ana can see that she is confirmed. Now she tells the firm.
-4. **Pay.** The company pays through CutIn: 4% goes to Ana, 1% back to the company, 95% to the firm.
+1. **Seal.** Ana's browser encrypts the company's name and saves it on BNB Smart Chain.
+2. **Confirm.** The company joins, proves its website, and says that Ana introduced it. That is encrypted too.
+3. **Tell.** Only Ana can see that she is confirmed. Now it is safe to tell the firm.
+4. **Pay.** The company pays through CutIn, and the contract splits the money.
+
+Ben loses because the company never named him. Everyone on the list is sent a sealed amount, even if it is zero, so **the public can't see who won**. We compared the public records of 40 results and [found no difference](docs/same-record.md).
 
 ## Why it needs Zama
 
-**If the names were public, anyone could read the list and take the client.** Zama lets the contract compare names and split money while both stay encrypted.
+**Would it work if the data were public? No.** Anyone could read the list and take the clients. With Zama, the contract compares names and splits money while both stay encrypted.
 
-| Who can read it?                     |              |
-| ------------------------------------ | ------------ |
-| The company's name, and who it named | Nobody       |
-| Your fee, and if you were confirmed  | Only you     |
-| The payment                          | The payer    |
-| Which wallets took part, and when    | **Everyone** |
+| What                                   | Who can read it on the blockchain |
+| -------------------------------------- | --------------------------------- |
+| The company's name, and whom it named  | Nobody                            |
+| Your fee, and whether you're confirmed | Only you                          |
+| The payment                            | The company that pays             |
+| Which wallets took part, and when      | **Everyone**                      |
 
-Code: [compare](contracts/CutIn.sol#L308) · [pay](contracts/CutIn.sol#L263) · [pay out](contracts/CutIn.sol#L338)
+Our server learns one thing: the name of a company that joins, because it checks that company's website.
+
+Code: [compare the names](contracts/CutIn.sol#L308) · [pay](contracts/CutIn.sol#L263) · [pay everyone](contracts/CutIn.sol#L338)
 
 ## Why it uses Nym
 
-Zama hides **what** you wrote. Nym hides **where it came from**. Press **Turn on private mode** on the introducer's or client's page, and BNB Chain, Zama and our server no longer see your internet address. If Nym fails, the calls stop. They never go out directly. You can still connect MetaMask or Rabby: your wallet signs one message, which opens a separate private wallet. Nothing on the blockchain links the two, until you move your cut to your own wallet.
+Zama hides **what** you wrote. Nym hides **where you are**.
 
-It is slower: 278 seconds for a whole run instead of 100, on our first version. [Routing report](docs/nym-report.md) · [Code](web/src/app/private.ts)
+Press **Turn on private mode**, and BNB Chain, Zama and our server see a shared Nym address when you seal, pay or open your money, not yours. If Nym fails, the calls stop. They never go out directly.
+
+**You can use your own wallet.** MetaMask or Rabby signs one message (twice the first time), and that opens a separate private wallet. We never get the key to yours.
+
+It is slower: a whole run on the live site took 289 seconds with Nym and 85 without. [Routing report](docs/nym-report.md) · [Code](web/src/app/private.ts)
 
 ## For judges
 
-| Question                                | Answer                                                                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| What stays private, and what leaks?     | [Every detail](docs/DETAILS.md)                                                                                                            |
-| Can I check it myself?                  | [Two minutes, three checks](https://cutin-eight.vercel.app/proof)                                                                          |
-| Is the code tested?                     | 126 automated tests, and the [published source matches](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2) |
-| Does all traffic really go through Nym? | [Every connection, with the exceptions](docs/nym-report.md#1-every-connection)                                                             |
-| What is missing before real money?      | An outside audit, a real confidential dollar, more than one signer for company checks, and a deposit from the firm                         |
+| You look for                        | Where to check it                                                                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Privacy is essential to the idea    | [Why it needs Zama](#why-it-needs-zama)                                                                                                                                        |
+| What is encrypted, and what leaks   | [Every detail](docs/DETAILS.md)                                                                                                                                                |
+| It works on BNB Smart Chain testnet | [All 23 transactions of one run](docs/testnet-run.md), or [three checks in two minutes](https://cutin-eight.vercel.app/proof)                                                  |
+| All traffic goes through Nym        | [Every connection, with the exceptions](docs/nym-report.md#1-every-connection), and [four attempts to get around it](docs/nym-report.md#3-what-stops-a-call-from-skipping-nym) |
+| Real wallets                        | [Tested by hand with MetaMask and Rabby](docs/own-wallet.md), with and without private mode                                                                                    |
+| Clean and tested code               | 131 automated tests, and the [published source matches the contract](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2)                        |
+| The way to real money               | Still needed: an outside audit, a real confidential dollar, more than one signer for company checks, and a deposit from the firm                                               |
 
 ## Honest limits
 
-- If the firm and the client pay each other outside CutIn, it can't see that.
-- A dishonest client can name its own second wallet and keep the fee. You would see that you weren't confirmed, before you tell the firm.
+- If the firm and the company pay each other outside CutIn, it can't see that.
+- A dishonest company can name its own second wallet and keep the fee. You would see that you aren't confirmed, before you tell the firm.
 - This runs on a testnet with test money, and it is not audited.
 
 ## Run it yourself
@@ -83,8 +90,8 @@ Needs Node.js 22.23.4 or later.
 
 ```sh
 npm install
-npx hardhat test                     # 126 tests, in a simulator without real encryption
+npx hardhat test                     # 131 tests, in a simulator without real encryption
 node scripts/same-record-check.ts    # checks the real testnet: can the public see who won?
 ```
 
-[Use it with your own wallet](docs/own-wallet.md) · Built on Zama's Hardhat template. The Nym code is based on our earlier project [SameTray](https://github.com/zaxcoraider/sametray).
+Built on Zama's Hardhat template. The Nym code is based on our earlier project [SameTray](https://github.com/zaxcoraider/sametray).
