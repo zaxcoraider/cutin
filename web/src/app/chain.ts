@@ -80,11 +80,20 @@ export function problemOf(error: unknown): AppError {
   return new AppError('NETWORK');
 }
 
-/** Code 4100: the wallet refused before sending anything. */
-export const isNotAllowed = (error: unknown) =>
-  error instanceof BaseError
-    ? error.walk((e) => (e as { code?: unknown }).code === 4100) !== null
-    : (error as { code?: unknown }).code === 4100;
+/**
+ * The wallet refused before sending anything, because this page may not use the account. Most wallets say 4100. MetaMask's
+ * phone app says -32602 about an "Ethereum address" when the page has just added the network: it then knows the network but
+ * not which account may be used there (https://github.com/MetaMask/metamask-mobile/issues/40127).
+ */
+export const isNotAllowed = (error: unknown) => {
+  const refused = (e: unknown) => {
+    const { code, message } = e as { code?: unknown; message?: unknown };
+    return (
+      code === 4100 || (code === -32602 && /must provide an? (permitted )?ethereum address/i.test(String(message)))
+    );
+  };
+  return error instanceof BaseError ? error.walk(refused) !== null : refused(error);
+};
 
 /** An error that came from the visitor's wallet, not from our own connection, so the network is not blamed for it. */
 export function walletProblem(error: unknown): AppError {
