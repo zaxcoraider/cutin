@@ -5,6 +5,7 @@ import type { Bypass } from '../../../shared/bypass.js';
 import {
   type Route,
   type Stage,
+  isRouteLost,
   routesSoFar,
   seenAddress,
   setPrivate,
@@ -111,6 +112,40 @@ export function Connecting({ onReady }: { onReady: () => void }) {
       )}
       <TurnOff />
     </section>
+  );
+}
+
+/** Some routes stop for 20 seconds and come back, others don't. Stays in view wherever the visitor is on the page, because everything else just seems to wait. */
+export function RouteLost() {
+  const [isLost, setLost] = useState(isRouteLost);
+  useEffect(
+    () =>
+      watchRoutes(() => {
+        setLost(isRouteLost());
+      }),
+    [],
+  );
+  return (
+    <div role="status" className="route-lost">
+      {isLost && (
+        <div className="panel">
+          <p>
+            <strong>Nym is not answering right now.</strong> It may come back by itself. If not, connect again for a new
+            route. Your sealed names and money are safe. With MetaMask or Rabby, you sign once more to open your private
+            wallet.
+          </p>
+          <button
+            className="button"
+            type="button"
+            onClick={() => {
+              location.reload();
+            }}
+          >
+            Connect again
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

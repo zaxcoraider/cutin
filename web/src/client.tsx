@@ -10,7 +10,7 @@ import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
 import { finishAfter, useFinish } from './app/payouts.js';
 import { load, save } from './app/store.js';
 import type { Wallet } from './app/wallet.js';
-import { Address, Button, type Ready, Share, Status, WalletPage, askHelp, usd } from './app/ui.js';
+import { Address, Button, READING, type Ready, Share, Status, WalletPage, askHelp, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 
 const CHECKS = 25n; // the most the contract compares in one transaction
@@ -148,7 +148,7 @@ function ClientSteps(ready: Ready) {
     return (
       <section className="panel">
         <Status work={work}>
-          <p>Reading the network.</p>
+          <p>{READING}</p>
         </Status>
         <button className="link flat" type="button" onClick={refresh}>
           Read again

@@ -7,7 +7,7 @@ import { Page } from '../parts.js';
 import { AppError, type Done, arrived, forgetSending, fresh, problemOf, pub, resume, sendingOf } from './chain.js';
 import { SIMULATED, chain, explorer } from './config.js';
 import { PRIVATE } from './private.js';
-import { Connecting, PrivateOffer, PrivateOn } from './private-ui.js';
+import { Connecting, PrivateOffer, PrivateOn, RouteLost } from './private-ui.js';
 import { privateWallet } from './private-wallet.js';
 import { load, save } from './store.js';
 import {
@@ -77,6 +77,10 @@ export const textOf = ({ code, detail }: AppError) =>
   code === 'WALLET' && detail
     ? `Your wallet gave an error: ${detail}`
     : ((detail && REASONS[detail]) ?? PROBLEMS[code]);
+
+export const READING = PRIVATE
+  ? 'Reading the network. In private mode this can take a minute.'
+  : 'Reading the network.';
 
 /** One action at a time, with what is being waited for and what went wrong. */
 export function useWork() {
@@ -597,6 +601,7 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
         {PRIVATE ? (
           <aside className="is-on">
             <PrivateOn />
+            <RouteLost />
           </aside>
         ) : (
           !SIMULATED &&

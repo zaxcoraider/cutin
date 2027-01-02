@@ -10,7 +10,7 @@ import { Move } from './app/move.js';
 import { finishOthers } from './app/payouts.js';
 import { PRIVATE } from './app/private.js';
 import { load, save } from './app/store.js';
-import { Address, Button, type Ready, Share, Status, WalletPage, textOf, bnb, day, usd } from './app/ui.js';
+import { Address, Button, READING, type Ready, Share, Status, WalletPage, textOf, bnb, day, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
@@ -141,7 +141,7 @@ function Confirmation({
       )}
       {answer === undefined && (
         <>
-          {!found && <p>Reading the network.</p>}
+          {!found && <p>{READING}</p>}
           {found?.state === 'none' && <p>There is no such client yet. Check the link, or try again in a minute.</p>}
           {found?.state === 'early' && (
             <p className="problem">
@@ -402,7 +402,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
 
       <section className="panel" aria-labelledby="mine-title">
         <h2 id="mine-title">Your sealed names</h2>
-        {mine === undefined && <p>Reading the network.</p>}
+        {mine === undefined && <p>{READING}</p>}
         {mine?.length === 0 && <p>None yet. Seal your first name above.</p>}
         {mine && mine.length > 0 && (
           <>

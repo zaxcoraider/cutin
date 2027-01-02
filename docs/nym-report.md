@@ -94,6 +94,8 @@ Speed depends on the route Nym picks. The run on the public website is not in th
 
 Some Nym exits accept a connection and then never answer. This happened in our first trial. Private mode now says "on" only after a real answer has come back, and it tries up to three exits.
 
+A working route can also hang later. On January 2, 2027, we kept six private pages busy for a minute each, asking BNB Chain 22 times per page. Before we changed anything, five routes answered within 2.5 seconds every time. The sixth hung for about 20 seconds at a time, and 131 of 132 questions were answered. Private mode now asks again after 8 seconds. In a second round all 132 were answered, with two slow routes and 29 seconds as the slowest. If nothing comes back at all, the page says so and offers a new route. With the connection cut on purpose, that took 24 seconds.
+
 ## What Nym does not hide
 
 - Moving the cut from the private wallet to the visitor's own wallet links the two in public, for good. The page says so first. The amount stays sealed.

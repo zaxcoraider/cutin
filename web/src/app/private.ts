@@ -19,6 +19,7 @@ export function setPrivate(on: boolean) {
 
 const KEY_LIST = 'https://relayer.testnet.zama.org/v2/keyurl';
 const SEPOLIA = 'https://ethereum-sepolia-rpc.publicnode.com'; // Zama's SDK checks its keys there
+const NODES = new Set([...RPCS, SEPOLIA].map((url) => new URL(url).host));
 const ECHO = 'https://api.ipify.org'; // tells a visitor which address it sees
 /** Nym cannot reach a test server on this computer, so a local build names the public one. */
 const SERVER = (import.meta.env as Record<string, string | undefined>).VITE_SERVER ?? location.origin;
@@ -30,10 +31,16 @@ const files = new Map<string, ArrayBuffer>();
 export type Route = { host: string; nym: number; blocked: number; failed: number; ms: number[] };
 const routes = new Map<string, Route>();
 const watchers = new Set<() => void>();
+let lastAnswer = Date.now();
+let unanswered = 0;
+/** Nym's route can die while the page is open. Nothing comes back then, whichever service is asked. */
+export const isRouteLost = () => unanswered > 1 && Date.now() - lastAnswer > 20_000;
 function count(host: string, how: 'nym' | 'blocked' | 'failed', ms?: number) {
   const route = routes.get(host) ?? { host, nym: 0, blocked: 0, failed: 0, ms: [] };
   const next = { ...route, [how]: route[how] + 1, ms: ms === undefined ? route.ms : [...route.ms, ms] };
   routes.set(host, next);
+  if (how === 'nym') [lastAnswer, unanswered] = [Date.now(), 0];
+  if (how === 'failed') unanswered++;
   for (const tell of watchers) tell();
 }
 /** Every service this page called since private mode started. */
@@ -94,8 +101,11 @@ async function routed(input: RequestInfo | URL, init: RequestInit = {}): Promise
   const size = typeof body === 'string' ? body.length : ((body as ArrayBuffer | null | undefined)?.byteLength ?? 0);
   const isBig = size > BIG;
   // Asking again is safe. A signed transaction counts only once, and our server gives no money to a wallet that has some.
-  const limit = isOurs ? 60_000 : isBig ? 90_000 : routes.get(url.host)?.nym ? 20_000 : 40_000;
-  for (let left = isOurs || isBig ? 2 : 3; ; left--) {
+  const isKnown = (routes.get(url.host)?.nym ?? 0) > 0;
+  // Reading BNB Chain took 2.5 seconds at most on a good route. A longer silence means a stuck one, and asking again helps.
+  const isQuick = isKnown && !isBig && NODES.has(url.host);
+  const limit = isOurs ? 60_000 : isBig ? 90_000 : isQuick ? 8_000 : isKnown ? 20_000 : 40_000;
+  for (let left = isOurs || isBig ? 2 : isQuick ? 5 : 3; ; left--) {
     try {
       const call = async () => {
         const start = performance.now();
