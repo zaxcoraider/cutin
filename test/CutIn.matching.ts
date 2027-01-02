@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { CLIENT, CLIENT2, DEPOSIT, FIRM, LIFETIME, STRANGER, USD, setup } from '../test-support/cutin.js';
+import { CLIENT, CLIENT2, DEPOSIT, FIRM, LIFETIME, STRANGER, USD, setup } from '../scripts/test-support/cutin.js';
 
 void describe('CutIn: matching, expiry and money split', () => {
   void it('1. the first introducer wins and the second gets zero', async () => {

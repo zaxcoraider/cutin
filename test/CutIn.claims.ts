@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Hex } from 'viem';
 
-import { CLIENT, CLIENT2, DEPOSIT, FIRM, LIFETIME, STRANGER, USD, setup } from '../test-support/cutin.js';
+import { CLIENT, CLIENT2, DEPOSIT, FIRM, LIFETIME, STRANGER, USD, setup } from '../scripts/test-support/cutin.js';
 
 /** Wallet 1 loses, wallet 2 wins, wallet 3 loses; the client has paid $10,000. */
 async function paid() {

@@ -6,9 +6,9 @@ The website's demo uses this copy, so visitors never slow down the main contract
 - **Source code:** [verified on Sourcify, exact match](https://sourcify.dev/server/repo-ui/97/0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921). Same `CutIn.sol` as the main contract.
 - **Settings:** fee 4%, cashback 1%, deposit 0.001 test BNB, 1 active introduction per wallet, 1-hour lifetime
 - **Own identity signer and firm wallet**, separate from the main contract
-- **Data:** [`demo-run.json`](demo-run.json) (the story, for the recorded demo) and [`bsc-testnet-demo.json`](../deployments-public/bsc-testnet-demo.json) (everything)
+- **Data:** [`demo-run.json`](demo-run.json) (the story, for the recorded demo) and [`bsc-testnet-demo.json`](deployments/bsc-testnet-demo.json) (everything)
 
-The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`deployments-public/first-version`](../deployments-public/first-version). See the README for the story.
+The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). See the README for the story.
 
 ## The story
 

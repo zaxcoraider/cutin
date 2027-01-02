@@ -10,7 +10,6 @@ const typescriptFiles = [
   'shared/**/*.ts',
   'tasks/**/*.ts',
   'test/**/*.ts',
-  'test-support/**/*.ts',
   'web/src/**/*.{ts,tsx}',
   'web/vite.config.ts',
 ];

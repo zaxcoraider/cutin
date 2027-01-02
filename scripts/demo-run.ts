@@ -8,7 +8,7 @@
 //   PART=story npx hardhat run scripts/demo-run.ts --network bscTestnet --build-profile production
 //
 // Without --network it rehearses all parts locally, without encryption. Finished steps are saved in
-// deployments-public/bsc-testnet-demo.json, so a stopped run continues where it was.
+// docs/deployments/bsc-testnet-demo.json, so a stopped run continues where it was.
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -118,7 +118,7 @@ type State = {
   timings: Timing[];
   encryptSeconds: number[];
 };
-const FILE = 'deployments-public/bsc-testnet-demo.json';
+const FILE = 'docs/deployments/bsc-testnet-demo.json';
 const state: State =
   live && existsSync(FILE)
     ? (JSON.parse(readFileSync(FILE, 'utf8')) as State)

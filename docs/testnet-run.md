@@ -8,7 +8,7 @@ One full CutIn flow with real Zama encryption, on chain 97. Test money only. Sta
 - **Settings:** fee 4%, cashback 1%, deposit 0.001 test BNB, 10 active introductions per wallet, 14-day lifetime
 - **Total:** 23 transactions, 10,955,142 gas, 0.001096 test BNB in gas
 
-The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`deployments-public/first-version`](../deployments-public/first-version). See the README for the story.
+The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). See the README for the story.
 
 ## What happened
 

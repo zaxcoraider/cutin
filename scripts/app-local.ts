@@ -8,8 +8,8 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { createHelper } from '../server/helper.js';
 import { createIdentityServer } from '../server/identity.js';
 import { createPayouts } from '../server/payouts.js';
-import { USD, setup } from '../test-support/cutin.js';
-import { setupHelper } from '../test-support/helper.js';
+import { USD, setup } from './test-support/cutin.js';
+import { setupHelper } from './test-support/helper.js';
 
 /** Hardhat's public test key number 7. Worth nothing anywhere. */
 const SIGNER_KEY = '0x4bbbf85ce3377467afe5d46f804f221813b2bb87f24d81f60f1fcdbf7cbf4356';

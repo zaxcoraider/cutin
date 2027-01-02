@@ -5,7 +5,6 @@
 !/shared
 !/web
 /web/dist
-!/deployments-public
 !/docs
 !/package.json
 !/package-lock.json

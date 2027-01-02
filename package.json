@@ -26,8 +26,8 @@
     "compile": "hardhat build",
     "lint": "npm run lint:ts && npm run prettier:check",
     "lint:ts": "eslint .",
-    "prettier:check": "prettier --check \"**/*.{js,json,md,ts,yml}\"",
-    "prettier:write": "prettier --write \"**/*.{js,json,md,ts,yml}\"",
+    "prettier:check": "prettier --check \"**/*.{js,json,md,ts,yml}\" \"!test/FirstIntroV2.ts\"",
+    "prettier:write": "prettier --write \"**/*.{js,json,md,ts,yml}\" \"!test/FirstIntroV2.ts\"",
     "test": "hardhat test",
     "test:coverage": "hardhat test --coverage",
     "web": "vite web",
@@ -77,5 +77,9 @@
     "@openzeppelin/confidential-contracts": {
       "@fhevm/solidity": "$@fhevm/solidity"
     }
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 120
   }
 }

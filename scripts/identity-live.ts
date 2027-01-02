@@ -122,7 +122,7 @@ try {
     check('join', receipt.status === 'success', `${receipt.status}, gas ${receipt.gasUsed}`);
     const at = { blockNumber: receipt.blockNumber };
     const client = await cutIn.read.clientOf([wallet], at);
-    const file = 'deployments-public/bsc-testnet-identity.json';
+    const file = 'docs/deployments/bsc-testnet-identity.json';
     const saved = { contract: CONTRACT, company: COMPANY, pretend: true, wallet, client: String(client), hash };
     writeFileSync(
       file,

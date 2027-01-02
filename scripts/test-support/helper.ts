@@ -1,7 +1,7 @@
 // The helper wallet on the local simulator: used by the tests and by scripts/app-local.ts.
 import { privateKeyToAccount } from 'viem/accounts';
 
-import type { HelperConfig } from '../server/helper.js';
+import type { HelperConfig } from '../../server/helper.js';
 import type { setup } from './cutin.js';
 
 /** Hardhat's public test key number 11. Worth nothing anywhere. */

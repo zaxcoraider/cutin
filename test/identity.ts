@@ -18,7 +18,7 @@ import { secretsFromEnvironment } from '../server/live.js';
 import { checkToken, fileContent, makeCompanyTag, makeToken } from '../server/token.js';
 import { type FetchOptions, checkWebsiteFile, isPublicAddress } from '../server/website.js';
 import { DomainError, companyId, isPretendCompany, normalizeDomain } from '../shared/identity.js';
-import { SERVER, USD, setup } from '../test-support/cutin.js';
+import { SERVER, USD, setup } from '../scripts/test-support/cutin.js';
 
 const problemOf = (input: string) => {
   try {

@@ -6,7 +6,7 @@ import { parseEther } from 'viem';
 
 import { memoryLimiter } from '../server/limits.js';
 import { type PayoutConfig, createPayouts } from '../server/payouts.js';
-import { CLIENT, CLIENT2, STRANGER, USD, setup } from '../test-support/cutin.js';
+import { CLIENT, CLIENT2, STRANGER, USD, setup } from '../scripts/test-support/cutin.js';
 
 const world = async (change: Partial<PayoutConfig> = {}) => {
   const t = await setup();

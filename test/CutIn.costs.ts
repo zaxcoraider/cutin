@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Hex } from 'viem';
 
-import { CLIENT, CLIENT2, FIRM, LIFETIME, USD, setup } from '../test-support/cutin.js';
+import { CLIENT, CLIENT2, FIRM, LIFETIME, USD, setup } from '../scripts/test-support/cutin.js';
 
 const MAX_HCU = 20_000_000; // read from the live BSC testnet HCULimit contract on 2026-12-31
 const MAX_DEPTH = 5_000_000;

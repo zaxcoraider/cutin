@@ -5,8 +5,8 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { GAS_GIFT, type HelperConfig, createHelper } from '../server/helper.js';
 import { memoryLimiter } from '../server/limits.js';
-import { USD, setup } from '../test-support/cutin.js';
-import { setupHelper } from '../test-support/helper.js';
+import { USD, setup } from '../scripts/test-support/cutin.js';
+import { setupHelper } from '../scripts/test-support/helper.js';
 
 const newWallet = () => privateKeyToAccount(generatePrivateKey()).address;
 const post = (body: object) =>

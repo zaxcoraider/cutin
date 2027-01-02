@@ -15,7 +15,7 @@ import {
   USD,
   companyTag,
   setup,
-} from '../test-support/cutin.js';
+} from '../scripts/test-support/cutin.js';
 
 const [GUESSER, ANA] = [3, 4];
 type T = Awaited<ReturnType<typeof setup>>;

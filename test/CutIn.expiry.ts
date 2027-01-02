@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { CLIENT, CLIENT2, LIFETIME, STRANGER, USD, setup } from '../test-support/cutin.js';
+import { CLIENT, CLIENT2, LIFETIME, STRANGER, USD, setup } from '../scripts/test-support/cutin.js';
 
 const DAY = 24 * 3600;
 

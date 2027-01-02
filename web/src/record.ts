@@ -1,5 +1,5 @@
 // The recorded run. Every number and link on the site comes from these two files, written by the testnet scripts.
-import main from '../../deployments-public/bsc-testnet.json';
+import main from '../../docs/deployments/bsc-testnet.json';
 import demo from '../../docs/demo-run.json';
 import sameResult from '../../docs/same-record-result.json';
 import sameTest from '../../docs/same-record.json';

@@ -4,7 +4,7 @@
 //   npx hardhat run scripts/testnet-run.ts --network bscTestnet          the real run (test BNB only)
 //   npx hardhat run scripts/testnet-run.ts                               a local rehearsal without encryption
 //
-// Finished steps are saved in deployments-public/bsc-testnet.json, so a stopped run continues where it was.
+// Finished steps are saved in docs/deployments/bsc-testnet.json, so a stopped run continues where it was.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -89,14 +89,14 @@ type State = {
   decryptions: Decryption[];
   encryptSeconds: Record<string, number>;
 };
-const FILE = 'deployments-public/bsc-testnet.json';
+const FILE = 'docs/deployments/bsc-testnet.json';
 const state: State =
   live && existsSync(FILE)
     ? (JSON.parse(readFileSync(FILE, 'utf8')) as State)
     : { startedAt: new Date().toISOString(), txs: [], decryptions: [], encryptSeconds: {} };
 const save = () => {
   if (!live) return;
-  mkdirSync('deployments-public', { recursive: true });
+  mkdirSync('docs/deployments', { recursive: true });
   writeFileSync(FILE, JSON.stringify(state, null, 2) + '\n');
 };
 

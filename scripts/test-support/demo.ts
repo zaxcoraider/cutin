@@ -3,10 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { type Hex, encodeFunctionData, pad, parseAbi, parseEther, toHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
-import { type DemoConfig, createDemoServer } from '../server/demo.js';
-import { type Role, kitWallets } from '../server/demo-kits.js';
-import { NEEDS } from '../shared/demo.js';
-import type { DemoError, Reader, StepAnswer, StepName } from '../shared/demo.js';
+import { type DemoConfig, createDemoServer } from '../../server/demo.js';
+import { type Role, kitWallets } from '../../server/demo-kits.js';
+import { NEEDS } from '../../shared/demo.js';
+import type { DemoError, Reader, StepAnswer, StepName } from '../../shared/demo.js';
 import { USD, setup } from './cutin.js';
 
 /** Hardhat's public test keys number 0 (the firm) and 7 (the identity signer). Worth nothing anywhere. */

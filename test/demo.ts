@@ -6,8 +6,8 @@ import { parseTransaction, recoverTransactionAddress } from 'viem';
 import { createDemoServer } from '../server/demo.js';
 import { countKits } from '../server/demo-kits.js';
 import { memoryLimiter } from '../server/limits.js';
-import { USD } from '../test-support/cutin.js';
-import { askDemo, readyFor, setupDemo, visit } from '../test-support/demo.js';
+import { USD } from '../scripts/test-support/cutin.js';
+import { askDemo, readyFor, setupDemo, visit } from '../scripts/test-support/demo.js';
 
 const EXPECTED = { ana: 400, ben: 0, client: 100, firm: 9_500 };
 

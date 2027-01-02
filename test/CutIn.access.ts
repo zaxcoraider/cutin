@@ -14,7 +14,7 @@ import {
   USD,
   companyTag,
   setup,
-} from '../test-support/cutin.js';
+} from '../scripts/test-support/cutin.js';
 
 type T = Awaited<ReturnType<typeof setup>>;
 const refuse = (t: T, p: Promise<Hex>, error: string) =>

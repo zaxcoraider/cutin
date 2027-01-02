@@ -3,7 +3,7 @@
 // SLOW=milliseconds adds a wait to every answer, DOWN=1 answers as if the network were down. Only here, never online.
 import { createServer } from 'node:http';
 
-import { setupDemo } from '../test-support/demo.js';
+import { setupDemo } from './test-support/demo.js';
 
 const slow = Number(process.env.SLOW ?? 0);
 const { demo } = await setupDemo(Number(process.env.KITS ?? 30));
