@@ -134,10 +134,10 @@ function ClientSteps(ready: Ready) {
 
   /** Runs one action, shows how it ended and reads the network again. */
   const act = useCallback(
-    async (text: string, usual: string, work: () => Promise<unknown>, after: string) => {
+    async (text: string, usual: string, work: () => Promise<unknown>, after: string | (() => string)) => {
       setDone('');
       const ok = await run(text, usual, work);
-      if (ok) setDone(after);
+      if (ok) setDone(typeof after === 'string' ? after : after());
       refresh();
       return ok;
     },
@@ -260,7 +260,12 @@ function DeleteFile({ address }: { address: Hex }) {
   );
 }
 
-type Act = (text: string, usual: string, work: () => Promise<unknown>, after: string) => Promise<boolean>;
+type Act = (
+  text: string,
+  usual: string,
+  work: () => Promise<unknown>,
+  after: string | (() => string),
+) => Promise<boolean>;
 type StepProps = Ready & { state: State; act: Act; done: string };
 
 type Started = { domain: string; token: string; until: number; file: { url: string; content: string } | null };
@@ -653,6 +658,7 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
       setProblem(units === undefined ? PLAIN : 'Type an amount above zero.');
       return;
     }
+    let paid = '';
     await act(
       'Checking your balance.',
       'about 10 seconds',
@@ -687,8 +693,10 @@ function Pay({ wallet, work, state, id, act, done, refresh }: StepProps & { id: 
             finishAfter(hash, id);
           },
         );
+        paid = `You paid ${usd(units)}. Everyone on your list gets a sealed amount.`;
       },
-      '',
+      // Our server can be done before the page looks again. Without this, nothing would show that it worked.
+      () => paid,
     );
   };
   const line = (label: string, handle: Hex, contract: Hex) => (

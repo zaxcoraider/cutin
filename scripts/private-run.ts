@@ -2,15 +2,22 @@
 //   VITE_SERVER=https://cutin-eight.vercel.app npm run web:build && npm run web:preview     (or BASE=the public website)
 //   node scripts/private-run.ts            one run through Nym
 //   DIRECT=1 node scripts/private-run.ts   the same without Nym
+// WALLET=1 also connects a browser wallet (a pretend one with a fresh key), opens its private wallet, comes back to it
+// after a refresh, and moves the cut to the own wallet at the end.
 // READ=5 waits 5 seconds before each press, like a person who reads. Those seconds are left out of the times.
 // SHORT=1 stops after the introducer's part. OUT=file.json saves the result, without the visitor's real address.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { type Page, chromium } from 'playwright';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 const BASE = process.env.BASE ?? 'http://localhost:4173';
 const isDirect = process.env.DIRECT === '1';
 const isShort = process.env.SHORT === '1';
+const hasWallet = process.env.WALLET === '1' && !isDirect;
+const own = privateKeyToAccount(generatePrivateKey());
+/** What the page asked the pretend wallet. It must never be asked to send anything. */
+const asked: string[] = [];
 const READING = Number(process.env.READ ?? 0) * 1_000; // a person reads before pressing; not counted as waiting
 const PATIENCE = 120_000; // for one step
 
@@ -51,6 +58,27 @@ async function person(path: string) {
   page.on('request', (r) => {
     if (ready.has(page) && /^(https?|wss):/.test(r.url())) late.push(r.url());
   });
+  if (hasWallet && path === '/introduce') {
+    await page.exposeFunction('walletAnswer', (method: string, params: string[]) => {
+      asked.push(method);
+      if (/^eth_(requestA|a)ccounts$/.test(method)) return [own.address];
+      if (method === 'eth_chainId') return '0x61';
+      if (method !== 'eth_signTypedData_v4') return null;
+      type Typed = { domain: object; types: Record<string, []>; primaryType: string; message: Record<string, unknown> };
+      const { domain, types, primaryType, message } = JSON.parse(params[1]) as Typed;
+      delete types.EIP712Domain;
+      return own.signTypedData({ domain, types, primaryType, message });
+    });
+    await page.addInitScript(`{
+      const request = async ({ method, params }) => {
+        const answer = await window.walletAnswer(method, params ?? []);
+        if (answer === null) throw Object.assign(new Error('Refused by the test: ' + method), { code: 4200 });
+        return answer;
+      };
+      const detail = { info: { rdns: 'test.wallet', name: 'Trial Wallet' }, provider: { request, on() {}, removeListener() {} } };
+      addEventListener('eip6963:requestProvider', () => dispatchEvent(new CustomEvent('eip6963:announceProvider', { detail })));
+    }`);
+  }
   if (!isDirect) await page.addInitScript(`localStorage.setItem('cutin:v1:private', 'true')`);
   await page.goto(BASE + path);
   const press = async (name: string | RegExp) => {
@@ -89,7 +117,10 @@ let client: Awaited<ReturnType<typeof person>> | undefined;
 try {
   await isOn(ana);
   lap('introducer: page and Nym ready');
-  await ana.press('Make a test wallet here');
+  const connect = () => ana.press(hasWallet ? 'Use my wallet: Trial Wallet' : 'Make a test wallet here');
+  const address = () => ana.page.locator('.wallet [title]').getAttribute('title');
+  await connect();
+  const first = hasWallet ? await address() : undefined;
   await ana.press('Get free test BNB');
   await ana.page.getByLabel(/website or work/).fill(company);
   await ana.page.getByText(/^Deposit/).waitFor();
@@ -114,17 +145,40 @@ try {
     await client.page.getByLabel(/Amount/).waitFor();
     lap('client: got test dollars');
     await client.press('Pay the firm');
-    await client.page.getByText('Paid. We pay everyone').waitFor();
+    await client.page
+      .getByText(/^(Paid\. We pay everyone|You paid \$10,000\.00)/)
+      .first()
+      .waitFor();
     lap('client: paid');
     await client.page.getByLabel(/Amount/).waitFor();
     lap('our server paid everyone');
     result.clientSeen = await seen(client);
+    if (hasWallet) {
+      // Like a person who comes back later: nothing of the key is left in the page, so the wallet signs again.
+      ready.delete(ana.page);
+      await ana.page.reload();
+      await isOn(ana);
+      await connect();
+      result.isSameWallet = (await address()) === first;
+      lap('introducer: came back and signed again');
+    }
     await ana.press('Check for new payments');
     await ana.press('Open my balance');
     result.cut = await ana.page.locator('.amount').textContent();
     lap('introducer: opened the cut');
+    if (hasWallet) {
+      result.isOwnFilledIn = (await ana.page.getByLabel('Address of your own wallet').inputValue()) === own.address;
+      await ana.press('Send all of it');
+      await ana.page.getByText('Everything was sent to').waitFor();
+      lap('introducer: moved the cut to the own wallet');
+      result.walletAsked = [...new Set(asked)];
+      const onlySigned = asked.every(
+        (m) => /accounts$/i.test(m) || m === 'eth_signTypedData_v4' || m === 'eth_chainId',
+      );
+      result.isWalletFine = result.isSameWallet && result.isOwnFilledIn && onlySigned;
+    }
   }
-  ok = isShort || result.cut === '$400.00';
+  ok = isShort || (result.cut === '$400.00' && (!hasWallet || result.isWalletFine === true));
 } catch (error) {
   console.log(`FAIL ${String(error).split('\n')[0]}`);
   for (const p of [ana, client])

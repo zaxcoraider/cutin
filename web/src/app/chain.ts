@@ -37,6 +37,7 @@ export type Problem =
   | 'WRONG_NETWORK'
   | 'NETWORK'
   | 'NOT_ALLOWED' // the visitor's wallet does not let this page use the account
+  | 'UNSTEADY' // the wallet's signature can't be used to make a private wallet
   | 'WALLET' // the visitor's own wallet gave an error; `detail` is what it said
   | 'SLOW' // sent, not confirmed yet
   | 'FAILED' // refused by the contract; `detail` names the reason
@@ -80,13 +81,13 @@ export function problemOf(error: unknown): AppError {
 }
 
 /** Code 4100: the wallet refused before sending anything. */
-const isNotAllowed = (error: unknown) =>
+export const isNotAllowed = (error: unknown) =>
   error instanceof BaseError
     ? error.walk((e) => (e as { code?: unknown }).code === 4100) !== null
     : (error as { code?: unknown }).code === 4100;
 
 /** An error that came from the visitor's wallet, not from our own connection, so the network is not blamed for it. */
-function walletProblem(error: unknown): AppError {
+export function walletProblem(error: unknown): AppError {
   if (isNotAllowed(error)) return new AppError('NOT_ALLOWED');
   const problem = problemOf(error);
   if (problem.code !== 'NETWORK') return problem;

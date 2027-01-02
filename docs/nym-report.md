@@ -29,7 +29,7 @@ Loaded directly **before** Nym starts, when the page has not used a wallet yet:
 | Our own website: the page and all its code                      | Nym has to be loaded from somewhere       |
 | Zama's list of public keys, and the key files it names (Amazon) | Large public files, the same for everyone |
 
-Cannot be covered: browser wallets like MetaMask use their own connection. Private mode therefore works only with a wallet made in the page, and it makes a separate one.
+Cannot be covered: browser wallets like MetaMask and Rabby use their own connection. So in private mode they never send anything. The visitor's wallet only signs one fixed message, and the page makes a separate private wallet from that signature. The same wallet always opens the same private wallet, the key stays in the page's memory, and the private wallet sends everything through Nym. While it signs, the visitor's wallet may contact its own servers. They can learn that this wallet visited CutIn, but the page does not tell them the private wallet's address. Code: [`shared/private-wallet.ts`](../shared/private-wallet.ts).
 
 Calls through Nym in runs 2 and 3: 49 by each introducer and 87 by each client. None failed. In run 1 our script did not read the counts.
 
@@ -93,6 +93,7 @@ Some Nym exits accept a connection and then never answer. This happened in our f
 
 ## What Nym does not hide
 
+- Moving the cut from the private wallet to the visitor's own wallet links the two in public, for good. The page says so first. The amount stays sealed.
 - Wallet addresses, the times and the fact that somebody sealed a name or paid are public on BNB Chain.
 - Our server still sees which company a client proves, and which wallet asks for test money.
 - Our website sees the visitor's address when the page loads, before any wallet is used. Somebody who watches both the page load and the later calls could compare the times.

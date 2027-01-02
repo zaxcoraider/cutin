@@ -18,8 +18,8 @@ export const PrivateOffer = () => (
   <section className="panel private" aria-labelledby="private-title">
     <h2 id="private-title">Private mode is off</h2>
     <p className="measure">
-      Services this page calls can see your internet address. Private mode hides it with Nym. It is slower, and it uses
-      a separate test wallet, so nobody can link it to one you used before.
+      Services this page calls can see your internet address. Private mode hides it with Nym. It is slower. You can
+      still connect your own wallet, like MetaMask or Rabby.
     </p>
     <button
       className="button second"
@@ -31,8 +31,8 @@ export const PrivateOffer = () => (
       Turn on private mode
     </button>
     <p className="muted measure">
-      It only works with a wallet made in this page. Wallets like MetaMask use their own connection, which a web page
-      can't hide.
+      Your wallet then only signs a message, which opens a separate private wallet. Your wallet's own connection can't
+      go through Nym, so it never sends anything for CutIn.
     </p>
   </section>
 );

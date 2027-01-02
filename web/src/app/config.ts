@@ -74,4 +74,5 @@ export const tokenAbi = parseAbi([
   'function confidentialBalanceOf(address account) view returns (bytes32)',
   'function isOperator(address holder, address spender) view returns (bool)',
   'function setOperator(address operator, uint48 until)',
+  'function confidentialTransfer(address to, bytes32 amount) returns (bytes32)',
 ]);

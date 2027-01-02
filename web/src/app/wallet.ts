@@ -12,12 +12,20 @@ export type Wallet = {
   name: string;
   address: Hex;
   client: ReturnType<typeof testClient> | ReturnType<typeof browserClient>;
+  /** The visitor's own wallet, whose signature made this one. Only in private mode. */
+  from?: { name: string; address: Hex };
 };
 
 const testClient = (key: Hex) =>
   createWalletClient({ account: privateKeyToAccount(key), chain, transport: http(RPCS[0]) });
 const browserClient = (provider: EIP1193Provider, address: Hex) =>
   createWalletClient({ account: address, chain, transport: custom(provider, { retryCount: 0 }) });
+
+/** A wallet whose key is in this page. Kind 'test' stands for all of them: nothing asks the visitor before sending. */
+export const localWallet = (key: Hex, name: string, from?: Wallet['from']): Wallet => {
+  const client = testClient(key);
+  return { kind: 'test', name, address: client.account.address, client, from };
+};
 
 /** Private mode has its own wallets: the others were already seen together with the visitor's internet address. */
 export const slot = (role: Role) => (PRIVATE ? `${role}:private` : role);
@@ -29,8 +37,7 @@ export function testWallet(role: Role, make: boolean): Wallet | undefined {
     key = generatePrivateKey();
     if (!save(`test-key:${slot(role)}`, key)) return undefined; // a wallet that would be lost is worse than none
   }
-  const client = testClient(key);
-  return { kind: 'test', name: 'Test wallet', address: client.account.address, client };
+  return localWallet(key, 'Test wallet');
 }
 
 export type Found = { id: string; name: string; provider: EIP1193Provider };

@@ -6,9 +6,11 @@ import { clientIn, clientLink } from '../../shared/links.js';
 import { DomainError, companyId, isPretendCompany, normalizeDomain } from '../../shared/identity.js';
 import { type At, type Done, cutIn, fresh, inGroups, problemOf, pub, send } from './app/chain.js';
 import { CUTIN, TOKEN, cutInAbi, here, tokenAbi } from './app/config.js';
+import { Move } from './app/move.js';
 import { finishOthers } from './app/payouts.js';
+import { PRIVATE } from './app/private.js';
 import { load, save } from './app/store.js';
-import { Button, type Ready, Share, Status, WalletPage, bnb, day, usd } from './app/ui.js';
+import { Address, Button, type Ready, Share, Status, WalletPage, bnb, day, usd } from './app/ui.js';
 import { open, openAhead, seal, sealAhead } from './app/zama.js';
 import { Bar } from './parts.js';
 
@@ -177,6 +179,7 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
   const [mine, setMine] = useState<OwnName[]>();
   const [balance, setBalance] = useState<{ handle: Hex; units?: bigint }>();
   const [done, setDone] = useState('');
+  const [movedTo, setMovedTo] = useState<Hex>();
   const { run, say, setProblem } = work;
   const names = namesOf(address);
   const { domain, problem } = read(text);
@@ -395,6 +398,12 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
         <p className="measure">
           When a client pays, everyone on its list gets a sealed amount. Only you can open yours.
         </p>
+        {movedTo && (
+          <p role="status">
+            Everything was sent to <Address of={movedTo} />. To see it, {PRIVATE && 'turn off private mode and '}
+            connect that wallet on this page.
+          </p>
+        )}
         {balance?.handle === zeroHash && <p>Nothing was sent to this wallet yet.</p>}
         {balance && balance.handle !== zeroHash && (
           <>
@@ -409,6 +418,9 @@ function Introducer({ wallet, work, version, refresh }: Ready) {
               This is all the private test dollars in this wallet. A sealed amount can also be zero, so the public can't
               tell who won.
             </p>
+            {wallet.kind === 'test' && balance.units !== undefined && balance.units > 0n && (
+              <Move {...{ wallet, work, refresh }} handle={balance.handle} onMoved={setMovedTo} />
+            )}
           </>
         )}
         <button

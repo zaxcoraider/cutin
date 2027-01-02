@@ -8,6 +8,7 @@ import { AppError, type Done, arrived, forgetSending, fresh, problemOf, pub, res
 import { SIMULATED, chain, explorer } from './config.js';
 import { PRIVATE } from './private.js';
 import { Connecting, PrivateOffer, PrivateOn } from './private-ui.js';
+import { privateWallet } from './private-wallet.js';
 import { load, save } from './store.js';
 import {
   type Found,
@@ -59,6 +60,8 @@ const PROBLEMS: Record<AppError['code'], string> = {
     : "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
   NOT_ALLOWED:
     'Your wallet does not let this page use this account, so nothing was sent. Press "Change wallet", then connect this account again.',
+  UNSTEADY:
+    'This wallet does not sign the same way every time, so you could lose your private wallet. Nothing was done. Use another wallet, like MetaMask or Rabby.',
   WALLET: 'Your wallet gave an error.',
   SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
   FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
@@ -299,14 +302,14 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
   const resumed = useRef(onResumed);
   resumed.current = onResumed;
 
-  useEffect(() => (PRIVATE ? undefined : findWallets(setFound)), []);
+  useEffect(() => findWallets(setFound), []);
   // Use the same wallet as last time, without asking.
   const choice = load<string>(`wallet:${slot(role)}`);
   useEffect(() => {
     if (wallet) return;
     if (choice === 'test') setWallet(testWallet(role, false));
     const known = found.find((f) => f.id === choice);
-    if (known)
+    if (known && !PRIVATE)
       void browserWallet(known, false)
         .then(setWallet)
         .catch(() => undefined);
@@ -387,7 +390,11 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
   };
   const useBrowser = (f: Found) =>
     void run(`Waiting for ${f.name}.`, 'until you answer there', async () => {
-      const chosen = await browserWallet(f, true);
+      const chosen = PRIVATE
+        ? await privateWallet(f, (text) => {
+            work.say(text, 'until you answer there');
+          })
+        : await browserWallet(f, true);
       if (!chosen) return;
       save(`wallet:${slot(role)}`, f.id);
       setWallet(chosen);
@@ -415,25 +422,20 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
           {!wallet && (
             <section className="panel" aria-labelledby="choose-wallet">
               <h2 id="choose-wallet">Choose a wallet</h2>
-              {role !== 'firm' && (
-                <>
-                  <Button work={work} onPress={useTest}>
-                    Make a test wallet here
-                  </Button>
-                  <p className="muted">
-                    Nothing to install. It is made in this page and stored only in this browser. Test money only.
-                  </p>
-                </>
-              )}
               {found.length > 0 && (
                 <>
-                  {role !== 'firm' && <h3>Or use your own</h3>}
+                  {PRIVATE && (
+                    <p className="measure">
+                      Your wallet only signs a message. That opens a separate private wallet, and only your signature
+                      can open it again. Nothing on the blockchain links the two. We never get the key of your own
+                      wallet.
+                    </p>
+                  )}
                   <div className="wallets">
                     {found.map((f) => (
                       <Button
                         key={f.id}
                         work={work}
-                        second
                         label={`Use my wallet: ${f.name}`}
                         onPress={() => {
                           useBrowser(f);
@@ -445,16 +447,20 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                   </div>
                 </>
               )}
-              {PRIVATE && (
-                <p className="muted">
-                  Your own wallet, like MetaMask or Rabby, can't be used in private mode. It has its own internet
-                  connection, which we can't send through Nym, so it could show your address. To use it, turn off
-                  private mode.
-                </p>
+              {role !== 'firm' && (
+                <>
+                  {found.length > 0 && <h3>No wallet?</h3>}
+                  <Button work={work} second={found.length > 0} onPress={useTest}>
+                    Make a test wallet here
+                  </Button>
+                  <p className="muted">
+                    Nothing to install. It is made in this page and stored only in this browser. Test money only.
+                  </p>
+                </>
               )}
-              {found.length === 0 && !PRIVATE && (
+              {found.length === 0 && (
                 <p className="muted">
-                  To use your own wallet, open this page in a browser that has one, like MetaMask.
+                  To use your own wallet, open this page in a browser that has one, like MetaMask or Rabby.
                 </p>
               )}
               <Status work={work} />
@@ -465,7 +471,13 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
               <section className="panel wallet" aria-label="Your wallet">
                 <p>
                   <strong>{wallet.name}</strong> <Address of={wallet.address} />
-                  {wallet.kind === 'test' && <span className="muted"> Test money only, kept in this browser</span>}
+                  {wallet.kind === 'test' && (
+                    <span className="muted">
+                      {wallet.from
+                        ? ` Opened with your ${wallet.from.name} signature. Test money only`
+                        : ' Test money only, kept in this browser'}
+                    </span>
+                  )}
                 </p>
                 <p>
                   {balance === undefined ? 'Reading the balance.' : `${bnb(balance)} test BNB`}
