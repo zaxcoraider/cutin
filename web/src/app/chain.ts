@@ -16,7 +16,7 @@ import { type Waiting, whatHappened } from '../../../shared/replaced.js';
 import { CUTIN, RPCS, TOKEN, chain, cutInAbi, here, tokenAbi } from './config.js';
 import { PRIVATE } from './private.js';
 import { load, save } from './store.js';
-import { type Wallet, chainOf } from './wallet.js';
+import { type Wallet, chainOf, mayUse } from './wallet.js';
 
 // Through Nym every call is slow, so many small reads travel as one, and private.ts sets the time limits.
 export const viaNym = { batch: { wait: 20 }, timeout: 300_000, retryCount: 0 };
@@ -36,6 +36,7 @@ export type Problem =
   | 'NO_GAS'
   | 'WRONG_NETWORK'
   | 'NETWORK'
+  | 'NOT_ALLOWED' // the visitor's wallet does not let this page use the account
   | 'WALLET' // the visitor's own wallet gave an error; `detail` is what it said
   | 'SLOW' // sent, not confirmed yet
   | 'FAILED' // refused by the contract; `detail` names the reason
@@ -78,8 +79,15 @@ export function problemOf(error: unknown): AppError {
   return new AppError('NETWORK');
 }
 
+/** Code 4100: the wallet refused before sending anything. */
+const isNotAllowed = (error: unknown) =>
+  error instanceof BaseError
+    ? error.walk((e) => (e as { code?: unknown }).code === 4100) !== null
+    : (error as { code?: unknown }).code === 4100;
+
 /** An error that came from the visitor's wallet, not from our own connection, so the network is not blamed for it. */
 function walletProblem(error: unknown): AppError {
+  if (isNotAllowed(error)) return new AppError('NOT_ALLOWED');
   const problem = problemOf(error);
   if (problem.code !== 'NETWORK') return problem;
   const cause = (error instanceof BaseError ? error.walk() : error) as { code?: number; message?: string };
@@ -230,6 +238,10 @@ export const send = (
     if (sendingOf(wallet.address)) throw new AppError('SLOW'); // finish the earlier one first
     const { address, client } = wallet;
     try {
+      const isAllowed = await mayUse(wallet).catch((error: unknown) => {
+        throw walletProblem(error);
+      });
+      if (!isAllowed) throw new AppError('NOT_ALLOWED');
       if ((await chainOf(wallet)) !== chain.id) throw new AppError('WRONG_NETWORK');
       // Asking first shows a refusal before the wallet opens, and costs nothing.
       const [gas, counted, gasPrice, balance] = await Promise.all([
@@ -260,8 +272,8 @@ export const send = (
       const [since, sealedBalance] = await Promise.all([pub.getBlockNumber({ cacheTime: 0 }), balanceOf(address)]);
       sending.call = { to: call.to, data: call.data, since: String(since), balance: sealedBalance };
       if (!save(keyOf(address), sending)) throw new AppError('NO_STORAGE');
-      const hash = await client
-        .request({
+      const ask = () =>
+        client.request({
           method: 'eth_sendTransaction',
           params: [
             {
@@ -272,6 +284,13 @@ export const send = (
               gas: `0x${limit.toString(16)}`,
             },
           ],
+        });
+      const hash = await ask()
+        .catch(async (error: unknown) => {
+          // Refused before sending, because the wallet does not let this page use the account: ask for that, then once more.
+          if (!isNotAllowed(error)) throw error;
+          if (!(await mayUse(wallet, true))) throw new AppError('NOT_ALLOWED');
+          return ask();
         })
         .catch((error: unknown) => {
           throw walletProblem(error);

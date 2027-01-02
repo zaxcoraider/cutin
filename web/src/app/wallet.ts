@@ -64,6 +64,29 @@ export async function browserWallet({ provider, name }: Found, ask: boolean): Pr
   return { kind: 'browser', name, address: client.account.address, client };
 }
 
+/** Asks the wallet to let this page use an account on our network. MetaMask gives that for each network separately. */
+async function askAgain({ client }: Wallet) {
+  const account = { eth_accounts: {} };
+  const network = { caveats: [{ type: 'restrictNetworkSwitching', value: [numberToHex(chain.id)] }] };
+  const both = { ...account, 'endowment:permitted-chains': network };
+  try {
+    await client.request({ method: 'wallet_requestPermissions', params: [both] });
+  } catch (error) {
+    if (/\b4001\b|rejected|denied/i.test(String(error))) throw error;
+    await client.request({ method: 'wallet_requestPermissions', params: [account] }); // a wallet without the network part
+  }
+}
+
+/** Whether the visitor's wallet lets this page use its account. It asks when that was lost, and with `again` always. */
+export async function mayUse(wallet: Wallet, again = false): Promise<boolean> {
+  if (wallet.kind === 'test') return true;
+  const { address, client } = wallet;
+  const has = (accounts: readonly Hex[]) => accounts.some((a) => a.toLowerCase() === address.toLowerCase());
+  if (again) await askAgain(wallet);
+  else if (has(await client.request({ method: 'eth_accounts' }))) return true;
+  return has(await client.request({ method: 'eth_requestAccounts' }));
+}
+
 export const chainOf = async (wallet: Wallet) => (wallet.kind === 'test' ? chain.id : wallet.client.getChainId());
 
 export async function switchChain({ client }: Wallet) {

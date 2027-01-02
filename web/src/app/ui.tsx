@@ -57,6 +57,8 @@ const PROBLEMS: Record<AppError['code'], string> = {
   NETWORK: PRIVATE
     ? "Nym isn't answering. We stopped, so your address wasn't shown. Nothing is lost. Reload the page to connect again."
     : "The test network isn't answering. Nothing is lost. Wait a moment, then try again.",
+  NOT_ALLOWED:
+    'Your wallet does not let this page use this account, so nothing was sent. Press "Change wallet", then connect this account again.',
   WALLET: 'Your wallet gave an error.',
   SLOW: 'Your transaction was sent, but the network has not confirmed it yet. Check again in a moment. Do not send it twice.',
   FAILED: 'The contract refused this, so nothing changed. Reload the page to see the latest state.',
