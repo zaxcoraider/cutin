@@ -3,12 +3,12 @@
 One full CutIn flow with real Zama encryption, on chain 97. Test money only. Started 2027-01-01 14:42 UTC.
 
 - **Contract:** [0xadf666B534e7f392341556b4C0C6EF2DC151E1e2](https://testnet.bscscan.com/address/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2)
-- **Source code:** [verified on Sourcify, exact match](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2). It was not submitted to BscScan, which needs an API key.
+- **Source code:** [verified on Sourcify, exact match](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2).
 - **Token:** Zama's [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78)
 - **Settings:** fee 4%, cashback 1%, deposit 0.001 test BNB, 10 active introductions per wallet, 14-day lifetime
 - **Total:** 23 transactions, 10,955,142 gas, 0.001096 test BNB in gas
 
-The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). See the README for the story.
+The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). [What happened, and how we fixed it](DETAILS.md#the-bug-we-found-and-how-we-fixed-it).
 
 ## What happened
 

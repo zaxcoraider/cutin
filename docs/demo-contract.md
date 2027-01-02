@@ -8,7 +8,7 @@ The website's demo uses this copy, so visitors never slow down the main contract
 - **Own identity signer and firm wallet**, separate from the main contract
 - **Data:** [`demo-run.json`](demo-run.json) (the story, for the recorded demo) and [`bsc-testnet-demo.json`](deployments/bsc-testnet-demo.json) (everything)
 
-The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). See the README for the story.
+The first version of the contract had a bug: whoever sealed a name first got the fee. Its records are kept in [`docs/deployments/first-version`](deployments/first-version). [What happened, and how we fixed it](DETAILS.md#the-bug-we-found-and-how-we-fixed-it).
 
 ## The story
 
