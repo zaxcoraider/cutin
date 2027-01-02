@@ -515,5 +515,123 @@
       "wss://kh1.oceanus-nym-vpn-exit.ch:9001",
       "https://csp.withgoogle.com"
     ]
+  },
+  {
+    "date": "2027-01-02T05:34:23.624Z",
+    "base": "https://cutin-eight.vercel.app",
+    "isDirect": false,
+    "company": "nym-trial-8063624-1311.example",
+    "introducerSeen": "141.227.135.100",
+    "clientSeen": "128.140.106.90",
+    "cut": "$400.00",
+    "introducerCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 23,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 6,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 3,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 3,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 5,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "clientCalls": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "nym": 35,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "nym": 7,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "cutin-eight.vercel.app",
+        "nym": 9,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "ethereum-sepolia-rpc.publicnode.com",
+        "nym": 3,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "relayer.testnet.zama.org",
+        "nym": 11,
+        "blocked": 0,
+        "failed": 0
+      },
+      {
+        "host": "api.ipify.org",
+        "nym": 1,
+        "blocked": 0,
+        "failed": 0
+      }
+    ],
+    "directAfterReady": [],
+    "bypass": {
+      "button": null,
+      "frame": "blocked",
+      "socket": "blocked",
+      "worker": "blocked"
+    },
+    "times": {
+      "introducer: page and Nym ready": 72.7,
+      "introducer: got test BNB": 23,
+      "introducer: sealed a name": 22.9,
+      "client: page and Nym ready": 26.7,
+      "client: got test BNB": 25.2,
+      "client: joined, and our server compared the names": 29.6,
+      "client: got test dollars": 9.9,
+      "client: paid": 27.4,
+      "our server paid everyone": 2.6,
+      "introducer: opened the cut": 17.7
+    },
+    "readingPause": 0,
+    "total": 258,
+    "ok": true,
+    "browserHosts": [
+      "https://www.google.com",
+      "https://cutin-eight.vercel.app",
+      "https://relayer.testnet.zama.org",
+      "https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com",
+      "https://validator.nymtech.net",
+      "wss://bwnymgama.gutss.website:9001",
+      "wss://nym-exit.ua13.bhsysmx.st:9001",
+      "https://csp.withgoogle.com"
+    ],
+    "note": "Current contract. The script read the button's answer too early; a separate visit the same day showed: Your browser blocked the direct call."
   }
 ]

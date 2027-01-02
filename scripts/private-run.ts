@@ -161,7 +161,7 @@ if (!isDirect) {
     });
     return { frame: call, socket, worker };
   })()`);
-  const button = await ana.page.locator('.private details .status').innerText();
+  const button = await ana.page.locator('.private details .status p').innerText(); // waits for the answer
   result.bypass = { button, ...attempts };
   console.log('bypass attempts:', result.bypass);
   console.log('seen by an echo service:', result.introducerSeen, result.clientSeen ?? '');

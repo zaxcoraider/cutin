@@ -6,6 +6,7 @@ Zama hides **what** an introducer wrote. Nym hides **where it came from**: with 
 - **Each run is the whole story:** an introducer seals a name, the company joins, pays $10,000 and pays out the claims, and the introducer opens the cut. Introducer and client each have their own browser profile and their own Nym connection.
 - **Result:** 3 of 3 runs finished and gave the introducer the right $400.00. Nym's fake traffic and random delays stayed on.
 - **On the public website:** a fourth private run, on https://cutin-eight.vercel.app itself, also gave $400.00, and all four bypass attempts were blocked. It was much slower: 479 seconds. Three calls got no answer and were sent again through Nym.
+- **With the current contract:** on January 2, 2027, one private run on the public website gave $400.00 in 258 seconds. The client named the introducer, and our server paid everyone. No call failed. A direct `fetch` from a clean frame, a WebSocket and a new worker were blocked. In a separate visit to the site the same day, the page's own button reported its direct call as blocked too. The speed table below is from the first version.
 - **Code:** [`web/src/app/private.ts`](../web/src/app/private.ts) with `@nymproject/mix-fetch` 3.1.2. It is based on our earlier project [SameTray](https://github.com/zaxcoraider/sametray).
 
 ## 1. Every connection
