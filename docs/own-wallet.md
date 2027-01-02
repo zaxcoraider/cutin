@@ -5,7 +5,7 @@ Three pages work on the main contract: `/introduce`, `/client` and `/firm`.
 ## Wallets
 
 - **Test wallet:** made in the page and kept only in that browser (`localStorage`). There is one per page, so one person can play the introducer and the client. Test money only.
-- **Browser wallet:** found with EIP-6963, for example MetaMask. The page offers to switch to BNB Smart Chain testnet.
+- **Browser wallet:** found with EIP-6963, for example MetaMask or Rabby. The page offers to switch to BNB Smart Chain testnet.
 
 New wallets can ask our server for 0.002 test BNB, and for 20,000 test dollars once. The server's wallet holds only a little, and that is the most anyone could take.
 
@@ -72,7 +72,9 @@ The introducer got $400.00 and the client had $10,100.00 of $20,000 left after p
 
 A second full run on the public website and the main contract gave the same amounts in 100 s. None of its 149 requests from the introducer's browser held the name or the number made from it.
 
-Not tested yet: a real MetaMask, and the firm's page on the real network.
+Also tested by hand on the live site with real MetaMask and Rabby wallets (January 2, 2027): seal, join, pay $10,000 and open the cut. MetaMask's introducer opened $400.00. On that day MetaMask showed a phishing warning for our address, which we [reported as a false alarm](https://github.com/MetaMask/eth-phishing-detect/issues/330542). Rabby showed none.
+
+Not tested yet: the firm's page on the real network.
 
 ## Try it without a real network
 
