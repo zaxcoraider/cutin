@@ -173,6 +173,28 @@ async function loadCode() {
   await Promise.all(((await answer.json()) as string[]).map(load));
 }
 
+const STORE = 'wasm-client-storage-'; // how Nym names what it saves in this browser
+/**
+ * A new Nym identity for every page. Nym refuses the same one twice, so a second tab could not connect, and one that
+ * stays the same would tie a visitor's visits together. Identities of closed pages are deleted.
+ */
+async function freshIdentity(): Promise<string> {
+  const id = `cutin-${crypto.randomUUID()}`;
+  if ('locks' in navigator) {
+    // Held until the page closes, so other tabs know that this identity is in use.
+    await new Promise<void>((held) => {
+      void navigator.locks.request(STORE + id, () => {
+        held();
+        return new Promise(() => undefined);
+      });
+    });
+    const used = new Set((await navigator.locks.query()).held?.map((l) => l.name));
+    const saved = await indexedDB.databases().catch(() => []); // some browsers can't list them
+    for (const { name } of saved) if (name?.startsWith(STORE) && !used.has(name)) indexedDB.deleteDatabase(name);
+  }
+  return id;
+}
+
 /** What private mode was doing when it stopped. The page can only see that much, not who is to blame. */
 export type Stage = 'files' | 'connect' | 'answer';
 let stage: Stage = 'files';
@@ -189,7 +211,7 @@ async function start(say: (text: string) => void) {
     const [nym] = await Promise.all([import('@nymproject/mix-fetch'), within(60_000, loadFiles()), loadCode()]);
     stage = 'connect';
     say('Connecting to Nym.');
-    await within(90_000, nym.setupMixTunnel()); // Nym's own settings: its fake traffic and random delays stay on
+    await within(90_000, nym.setupMixTunnel({ clientId: await freshIdentity() })); // Nym's own settings: its fake traffic and random delays stay on
     mixFetch = nym.mixFetch;
     lock();
     stage = 'answer';
