@@ -57,7 +57,7 @@ Code: [compare](contracts/CutIn.sol#L308) · [pay](contracts/CutIn.sol#L263) · 
 
 ## Why it uses Nym
 
-Zama hides **what** you wrote. Nym hides **where it came from**. Press **Turn on private mode** on the introducer's or client's page, and BNB Chain, Zama and our server no longer see your internet address. If Nym fails, the calls stop. They never go out directly.
+Zama hides **what** you wrote. Nym hides **where it came from**. Press **Turn on private mode** on the introducer's or client's page, and BNB Chain, Zama and our server no longer see your internet address. If Nym fails, the calls stop. They never go out directly. It works with a test wallet made in the page, because wallets like MetaMask use their own connection.
 
 It is slower: 278 seconds for a whole run instead of 100, on our first version. [Routing report](docs/nym-report.md) · [Code](web/src/app/private.ts)
 

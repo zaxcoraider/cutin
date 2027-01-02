@@ -445,6 +445,13 @@ function WalletSteps({ role, title, lead, before, onResumed, children }: Props) 
                   </div>
                 </>
               )}
+              {PRIVATE && (
+                <p className="muted">
+                  Your own wallet, like MetaMask or Rabby, can't be used in private mode. It has its own internet
+                  connection, which we can't send through Nym, so it could show your address. To use it, turn off
+                  private mode.
+                </p>
+              )}
               {found.length === 0 && !PRIVATE && (
                 <p className="muted">
                   To use your own wallet, open this page in a browser that has one, like MetaMask.
