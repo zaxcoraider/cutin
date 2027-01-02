@@ -885,6 +885,17 @@ tbody th {
 .status.at-end {
   min-height: 0;
 }
+.next-up {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.next-up p {
+  margin-top: 10px;
+}
+.next-up .button {
+  margin-top: 16px;
+}
 
 /* Proof */
 .intro .button {

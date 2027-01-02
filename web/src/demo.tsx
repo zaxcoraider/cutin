@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { COMPANIES, type DemoError, type DemoTx, PAYMENT, type Reader, type StepName } from '../../shared/demo.js';
+import { save } from './app/store.js';
 import { useLive } from './live.js';
 import { Bar, Page, type Piece, SealedName } from './parts.js';
 import { GoldSlice } from './slice.js';
@@ -398,6 +399,19 @@ function Run({ isLive }: { isLive: boolean }) {
               Start again
             </button>
           </p>
+        )}
+        {finished && (
+          <div className="next-up">
+            <h2>Next: hide where you are, too</h2>
+            <p>
+              This demo uses our own test wallets. When you seal a name yourself, private mode also hides your internet
+              address with Nym. You can connect MetaMask or Rabby, or make a test wallet.
+            </p>
+            {/* Turns it on first, so the page opens in private mode. It can be turned off there. */}
+            <a className="button second" href="/introduce" onClick={() => void save('private', true)}>
+              Try private mode
+            </a>
+          </div>
         )}
       </section>
 
