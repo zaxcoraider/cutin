@@ -61,6 +61,10 @@ export default defineConfig({
       accounts: WALLETS.map((name) => configVariable(name)),
     },
   },
-  // Sourcify needs no API key.
-  verify: { etherscan: { enabled: false }, blockscout: { enabled: false }, sourcify: { enabled: true } },
+  // Sourcify needs no API key. BscScan does: `npx hardhat keystore set --dev ETHERSCAN_API_KEY`.
+  verify: {
+    etherscan: { apiKey: configVariable('ETHERSCAN_API_KEY') },
+    blockscout: { enabled: false },
+    sourcify: { enabled: true },
+  },
 });

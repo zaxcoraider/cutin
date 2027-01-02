@@ -68,15 +68,15 @@ It is slower: a whole run on the live site took 289 seconds with Nym and 85 with
 
 ## For judges
 
-| You look for                        | Where to check it                                                                                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Privacy is essential to the idea    | [Why it needs Zama](#why-it-needs-zama)                                                                                                                                        |
-| What is encrypted, and what leaks   | [Every detail](docs/DETAILS.md)                                                                                                                                                |
-| It works on BNB Smart Chain testnet | [All 23 transactions of one run](docs/testnet-run.md), or [three checks in two minutes](https://cutin-eight.vercel.app/proof)                                                  |
-| All traffic goes through Nym        | [Every connection, with the exceptions](docs/nym-report.md#1-every-connection), and [four attempts to get around it](docs/nym-report.md#3-what-stops-a-call-from-skipping-nym) |
-| Real wallets                        | [Tested by hand with MetaMask and Rabby](docs/own-wallet.md), with and without private mode                                                                                    |
-| Clean and tested code               | 131 automated tests, and the [published source matches the contract](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2)                        |
-| The way to real money               | Still needed: an outside audit, a real confidential dollar, more than one signer for company checks, and a deposit from the firm                                               |
+| You look for                        | Where to check it                                                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy is essential to the idea    | [Why it needs Zama](#why-it-needs-zama)                                                                                                                                                                                                                        |
+| What is encrypted, and what leaks   | [Every detail](docs/DETAILS.md)                                                                                                                                                                                                                                |
+| It works on BNB Smart Chain testnet | [All 23 transactions of one run](docs/testnet-run.md), or [three checks in two minutes](https://cutin-eight.vercel.app/proof)                                                                                                                                  |
+| All traffic goes through Nym        | [Every connection, with the exceptions](docs/nym-report.md#1-every-connection), and [four attempts to get around it](docs/nym-report.md#3-what-stops-a-call-from-skipping-nym)                                                                                 |
+| Real wallets                        | [Tested by hand with MetaMask and Rabby](docs/own-wallet.md), with and without private mode                                                                                                                                                                    |
+| Clean and tested code               | 131 automated tests, and the contract's source is verified on [BscScan](https://testnet.bscscan.com/address/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2#code) and [Sourcify](https://sourcify.dev/server/repo-ui/97/0xadf666B534e7f392341556b4C0C6EF2DC151E1e2) |
+| The way to real money               | Still needed: an outside audit, a real confidential dollar, more than one signer for company checks, and a deposit from the firm                                                                                                                               |
 
 ## Honest limits
 

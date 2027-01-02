@@ -3,7 +3,7 @@
 The website's demo uses this copy, so visitors never slow down the main contract. Chain 97, test money, pretend people.
 
 - **Contract:** [0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921](https://testnet.bscscan.com/address/0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921)
-- **Source code:** [verified on Sourcify, exact match](https://sourcify.dev/server/repo-ui/97/0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921). Same `CutIn.sol` as the main contract.
+- **Source code:** verified on [BscScan](https://testnet.bscscan.com/address/0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921#code) and on [Sourcify, exact match](https://sourcify.dev/server/repo-ui/97/0x3271A2D3b5e4b0B3b6E3B655700C998489Eb4921). Same `CutIn.sol` as the main contract.
 - **Settings:** fee 4%, cashback 1%, deposit 0.001 test BNB, 1 active introduction per wallet, 1-hour lifetime
 - **Own identity signer and firm wallet**, separate from the main contract
 - **Data:** [`demo-run.json`](demo-run.json) (the story, for the recorded demo) and [`bsc-testnet-demo.json`](deployments/bsc-testnet-demo.json) (everything)
