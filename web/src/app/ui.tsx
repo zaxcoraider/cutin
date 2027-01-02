@@ -52,8 +52,7 @@ const REASONS: Record<string, string> = {
 };
 const PROBLEMS: Record<AppError['code'], string> = {
   REJECTED: 'You said no in your wallet, so nothing was sent. Press the button again when you are ready.',
-  NO_GAS:
-    'This wallet has too little test BNB for the network fee. Press "Get more" next to your balance, then try again.',
+  NO_GAS: 'This wallet has too little test BNB for this. Press "Get more" next to your balance, then try again.',
   WRONG_NETWORK: `Your wallet is on another network. Switch it to ${chain.name}, then try again.`,
   NETWORK: PRIVATE
     ? "Nym isn't answering. We stopped, so your address wasn't shown. Nothing is lost. Reload the page to connect again."

@@ -72,7 +72,8 @@ export function problemOf(error: unknown): AppError {
     }
   }
   if (/user rejected|user denied|rejected the request|\b4001\b/i.test(text)) return new AppError('REJECTED');
-  if (/insufficient funds|exceeds the balance|gas required exceeds/i.test(text)) return new AppError('NO_GAS');
+  if (/insufficient funds|out ?of ?funds|exceeds the balance|gas required exceeds/i.test(text))
+    return new AppError('NO_GAS');
   if (/revert/i.test(text)) return new AppError('FAILED');
   return new AppError('NETWORK');
 }
